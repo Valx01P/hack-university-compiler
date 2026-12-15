@@ -269,8 +269,15 @@ const PCH_FLAGS = "-std=c++23 -pthread";
 function addPch(dir) {
   const home = `${dir}/hu-gcc15`;
   const stamp = `${GCC15.version} ${PCH_FLAGS}`;
+  // The header itself sits beside its precompiled copy, passing on to the
+  // real one: g++ takes a precompiled header only as a file's first include,
+  // and a second "#include <bits/stdc++.h>" (a hidden harness has one, and
+  // the snippet wrapper adds one) finds this folder first and needs a header
+  // to read there, or it stops with "No such file or directory".
+  const passOn = () =>
+    inContainer("sh", "-c", `cd ${home}/hu-pch/bits && [ -f stdc++.h ] || { printf '#include_next <bits/stdc++.h>\n' > stdc++.h && chown root:root stdc++.h; }`);
   try {
-    if (inContainer("cat", `${home}/hu-pch/.hu-pch`).trim() === stamp) return;
+    if (inContainer("cat", `${home}/hu-pch/.hu-pch`).trim() === stamp) return passOn();
   } catch {
     /* not there yet */
   }
@@ -281,6 +288,7 @@ function addPch(dir) {
       `env -u LD_LIBRARY_PATH bin/g++ ${PCH_FLAGS} -x c++-header ${header} -o hu-pch/bits/stdc++.h.gch && ` +
       `chown -R root:root hu-pch && echo '${stamp}' > hu-pch/.hu-pch`
   );
+  passOn();
 }
 // A step is docker's arguments, or a function to await.
 const EXTRAS = {
