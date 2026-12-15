@@ -1,0 +1,99 @@
+{
+  "id": "text-encodings",
+  "title": "Text Is Bytes Too: Encodings",
+  "section": "Data Is Bits",
+  "summary": "Learn how characters become numbers and then bytes, why UTF-8 won, where garbled text comes from, and the habit that prevents it.",
+  "format": "read",
+  "intro": "A customer named José shows up in your database as JosÃ©. A file a client sent refuses to open, with an error about a byte that can't be decoded. An apostrophe on a web page has turned into three odd symbols. These are all the same bug, and it's one of the most common in software, since every file you read and every message a program sends crosses from text to bytes and back. This lesson covers how a character becomes a number, how UTF-8 packs those numbers into bytes, what happens when bytes are read with the wrong rule, and the one habit that keeps your own programs out of trouble.",
+  "steps": [
+    {
+      "title": "Characters are numbers",
+      "body": "Memory and disks hold bytes, and a byte is a number from 0 to 255. So text can't be stored as letters. Every character has to be a number underneath, and people had to agree on which number goes with which character. The history of that agreement explains every text bug you'll meet.\n\n## ASCII: the first agreement\n\nThe oldest agreement still in use is **ASCII**, the American Standard Code for Information Interchange, from the 1960s. It gives a number to each of 128 characters: the English letters, the digits, common punctuation, and a few controls such as the line break.\n\n| Character | Number |\n| --- | --- |\n| `A` | 65 |\n| `B` | 66 |\n| `a` | 97 |\n| `0` | 48 |\n| space | 32 |\n| line break | 10 |\n\nEvery ASCII number is under 128, so each fits in one byte. One character, one byte. That's what the lesson on bytes was showing when `bytes([72, 105, 33])` printed as `b'Hi!'`: 72, 105, and 33 are the ASCII numbers for `H`, `i`, and `!`.\n\n## Unicode: every character there is\n\nASCII has no é, no ñ, no Greek, no Chinese, no emoji. For decades each part of the world filled the gap with its own table, and a file written with one table was garbage when read with another.\n\n**Unicode** is the agreement that replaced them all: one table with a number for every character in every writing system. The number is called a **code point**. Unicode kept ASCII's numbers, so `A` is still 65, and went on from there: é is 233, the euro sign is 8,364, and the snake emoji is 128,013. The table has room for over a million code points.\n\nUnicode only answers one question: which number is which character. It says nothing about how to store those numbers as bytes. That's a separate job, and the next part covers it.\n\n## In Python\n\nA Python string is a sequence of code points. Two built-in functions go between a character and its number:\n\n- `ord(character)` gives the code point.\n- `chr(number)` gives the character.\n\n`len` of a string counts code points. That's nearly always the number of characters you see. A few things that look like one character are built from several code points, such as a thumbs-up emoji with a skin tone, which is two.\n\nSince letters are numbers, they can be compared and counted with. The letters of the alphabet have consecutive code points, which is why `\"a\" < \"b\"` is `True`, and why capital letters sort before small ones: `Z` is 90 and `a` is 97.",
+      "examples": [
+        {
+          "title": "From characters to numbers and back",
+          "prompt": "`ord` and `chr` on plain letters, an accented letter, and an emoji.",
+          "language": "python",
+          "code": "print(ord(\"A\"))\nprint(ord(\"a\"))\nprint(ord(\"é\"))\nprint(ord(\"🐍\"))\n\nprint(chr(66))\nprint(chr(233))\nprint(chr(ord(\"A\") + 2))",
+          "output": "65\n97\n233\n128013\nB\né\nC",
+          "explanation": "`A` is 65 and `a` is 97: capital and small letters are different characters with different numbers. `é` is 233, past the end of ASCII but still under 256. The snake is 128,013, far too big for one byte, or even two. Going the other way, `chr(66)` is `B` and `chr(233)` is `é`. The last line does arithmetic on a letter: two past `A` is `C`. That only works since the alphabet's code points are in order."
+        }
+      ]
+    },
+    {
+      "title": "UTF-8: packing code points into bytes",
+      "body": "A code point is a number, and some of them are big. 128,013 doesn't fit in a byte, which stops at 255. To store text or send it anywhere, you need a rule that turns each code point into one or more bytes, and the same rule to turn them back. Which rule was used is the question behind every garbled character.\n\n## Encodings\n\nA rule for turning code points into bytes is an **encoding**. To **encode** is to go from text to bytes. To **decode** is to go from bytes back to text. In Python:\n\n- `text.encode(\"utf-8\")` gives the bytes.\n- `data.decode(\"utf-8\")` gives the string back.\n\n## UTF-8\n\nThe simplest encoding would give every character four bytes, enough for any code point. It would also make every English file four times bigger than it needs to be.\n\n**UTF-8** is smarter. It uses fewer bytes for the characters that are used most:\n\n| Characters | Bytes each |\n| --- | --- |\n| ASCII: English letters, digits, punctuation | 1 |\n| Accented letters, Greek, Cyrillic, Arabic, Hebrew | 2 |\n| Most Chinese, Japanese, and Korean, and the euro sign | 3 |\n| Emoji and rarer characters | 4 |\n\n```diagram text-encodings-cafe-bytes\nFour characters, five bytes. Only the last character needs more than one.\n```\n\nTwo more things made UTF-8 win, to the point where nearly every web page and almost all new software uses it:\n\n- **ASCII text is already UTF-8.** The 128 ASCII characters are stored as the same single byte they always were. Every old English file was valid UTF-8 from the first day.\n- **You can always find where a character starts.** A byte under 128 is a whole character. In a longer character, the first byte's top bits say how many bytes follow, and every byte after it starts with the bits `10`. A program can jump into the middle of a file and still find its place. The second example prints those bits.\n\n## Characters and bytes are different counts\n\n`len(text)` counts characters. `len(text.encode(\"utf-8\"))` counts bytes. For plain English they're equal, which hides the difference until the first accent arrives.\n\nThe byte count is the one the outside world cares about. It's the file's size on the disk and the amount sent over a network. A database column limited to 20 bytes holds 20 English letters, and fewer of anything else. And cutting bytes at an arbitrary point can slice a character in half, leaving bytes that no longer decode.",
+      "examples": [
+        {
+          "title": "When the two counts disagree",
+          "prompt": "One word with an accent, measured as characters and as bytes.",
+          "language": "python",
+          "code": "word = \"café\"\nprint(len(word))\n\ndata = word.encode(\"utf-8\")\nprint(data)\nprint(len(data))\nprint(data.decode(\"utf-8\"))",
+          "output": "4\nb'caf\\xc3\\xa9'\n5\ncafé",
+          "explanation": "Four characters, five bytes. The first three letters are ASCII, so each is one byte and Python shows it as its letter. `é` takes two bytes, shown as `\\xc3\\xa9`: the bytes `c3` and `a9` in hex, 195 and 169. Neither of those is 233, the code point of `é`. UTF-8 spreads the code point's bits across the two bytes. The last line decodes the five bytes with the same rule and gets the word back, unchanged."
+        },
+        {
+          "title": "One to four bytes",
+          "prompt": "Five characters, each with its code point, the number of bytes UTF-8 uses, and those bytes as bits.",
+          "language": "python",
+          "code": "for character in [\"A\", \"é\", \"€\", \"中\", \"🐍\"]:\n    data = character.encode(\"utf-8\")\n    bits = \" \".join(f\"{byte:08b}\" for byte in data)\n    print(character, ord(character), len(data), bits)",
+          "output": "A 65 1 01000001\né 233 2 11000011 10101001\n€ 8364 3 11100010 10000010 10101100\n中 20013 3 11100100 10111000 10101101\n🐍 128013 4 11110000 10011111 10010000 10001101",
+          "explanation": "`f\"{byte:08b}\"` writes a byte as eight binary digits. `A` is one byte that starts with `0`, the mark of an ASCII character. `é` is two bytes, and its first byte starts `110`: two 1s for two bytes. The euro sign and the Chinese character take three, and their first bytes start `1110`. The snake takes four, starting `11110`. In every case the bytes after the first start with `10`. Those leading bits are how a reader tells where each character begins and how long it is, and the bits after them hold the code point."
+        }
+      ]
+    },
+    {
+      "title": "Mojibake: reading with the wrong rule",
+      "body": "Bytes don't say which encoding made them. A file is only numbers, and nothing in it announces that it's UTF-8. The reader has to know, or guess. When the guess is wrong, you get text where some characters have turned into nonsense. It's common enough to have a name, **mojibake**, from the Japanese for character changing.\n\n## The classic case\n\n**Latin-1** is one of the old tables from before Unicode. It covers Western European languages, and it's as simple as an encoding gets: every byte is one character, and all 256 byte values mean something.\n\nTake the five bytes of `café` in UTF-8 and decode them as Latin-1. The first three bytes are ASCII, which Latin-1 agrees on. Then come `c3` and `a9`. UTF-8 meant them as one character. Latin-1 reads them one at a time: `c3` is `Ã`, and `a9` is `©`. The word comes out as `cafÃ©`.\n\n```diagram text-encodings-mojibake\nThe same two bytes, read by two rules. The file didn't change.\n```\n\nNothing was damaged. The bytes are exactly what was written. The mistake is entirely in the reader, and that tells you where to look when text arrives garbled: find the place that reads the bytes, and see which encoding it assumes.\n\n## The apostrophe that became three symbols\n\nThe other mojibake you'll see everywhere is `â€™` in place of an apostrophe, as in `itâ€™s`. Word processors replace the plain apostrophe with a curly one, `’`. That's code point 8,217, and in UTF-8 it's three bytes. Read by **Windows-1252**, Microsoft's close relative of Latin-1 and for years the default on Windows, the three bytes become `â`, `€`, and `™`.\n\n## Why it's so hard to notice\n\nLatin-1 and Windows-1252 can decode almost any bytes. Every byte is a character to them, so the wrong rule doesn't fail. It succeeds, and gives the wrong answer with no warning. English text survives untouched, since it's all ASCII. So the bug passes every test written with English data and appears the first time a real name comes through.\n\n## Can it be undone?\n\nOften, yes. If the text was only read wrongly, read it again with the right encoding. If the wrong text was already saved, you can usually reverse the steps: encode it with the wrong rule to get the original bytes back, then decode those with the right one. The third example does that.\n\nIt's lost for good when some step threw information away, for instance by replacing each character it couldn't handle with `?`. So when you find garbled text, fix the reader first, and don't let anything tidy the damaged data.",
+      "examples": [
+        {
+          "title": "One set of bytes, two readings",
+          "prompt": "The bytes of `café`, decoded once with the rule that made them and once with Latin-1.",
+          "language": "python",
+          "code": "data = \"café\".encode(\"utf-8\")\nprint(data)\n\nprint(data.decode(\"utf-8\"))\nprint(data.decode(\"latin-1\"))",
+          "output": "b'caf\\xc3\\xa9'\ncafé\ncafÃ©",
+          "explanation": "`data` is the same five bytes in both calls. Decoded as UTF-8, the last two bytes are one `é`. Decoded as Latin-1, each byte is its own character, so the word gains a letter and ends in `Ã©`. Notice that the second call raised no error. As far as Latin-1 is concerned, those are five perfectly good characters."
+        },
+        {
+          "title": "The curly apostrophe",
+          "prompt": "A curly apostrophe encoded as UTF-8, then decoded as Windows-1252, which Python calls `cp1252`.",
+          "language": "python",
+          "code": "text = \"it’s\"\ndata = text.encode(\"utf-8\")\n\nprint(data)\nprint(len(text), len(data))\nprint(data.decode(\"cp1252\"))",
+          "output": "b'it\\xe2\\x80\\x99s'\n4 6\nitâ€™s",
+          "explanation": "The apostrophe is one character and three bytes: `e2`, `80`, and `99`. That's why four characters became six bytes. Windows-1252 reads those three bytes as three characters, `â`, `€`, and `™`, and the result is `itâ€™s`. When you see those three symbols together on a web page or in an email, you know what happened: UTF-8 text was read as Windows-1252 somewhere along the way."
+        },
+        {
+          "title": "Reversing the damage",
+          "prompt": "Garble a word on purpose, then undo it by running the steps backwards.",
+          "language": "python",
+          "code": "garbled = \"café\".encode(\"utf-8\").decode(\"latin-1\")\nprint(garbled)\n\noriginal_bytes = garbled.encode(\"latin-1\")\nprint(original_bytes)\nprint(original_bytes.decode(\"utf-8\"))",
+          "output": "cafÃ©\nb'caf\\xc3\\xa9'\ncafé",
+          "explanation": "The first line makes the mojibake `cafÃ©`. To undo it, `garbled.encode(\"latin-1\")` turns each wrong character back into the byte it came from, which rebuilds the original five bytes. Decoding those as UTF-8 gives `café`. This works since Latin-1 never loses anything: every byte maps to a character and back. If any step had swapped an unreadable character for `?`, the byte it stood for would be gone, and no rule could bring it back."
+        }
+      ]
+    },
+    {
+      "title": "Errors, and the habit that prevents them",
+      "body": "Mojibake is the quiet failure. There's a loud one too, an error that stops your program, and it's the better of the two since it tells you where the problem is. Both come from the same place, and one habit removes nearly all of them.\n\n## UnicodeDecodeError\n\nNot every sequence of bytes is valid UTF-8. The rules about leading bits mean some bytes can only appear in certain places. So when you decode bytes as UTF-8 and they were really written in some other encoding, Python usually finds a byte that breaks the rules and raises `UnicodeDecodeError`. The first example does this with a Latin-1 file.\n\nThe message names the byte and its position. The fix is never to hide the error. It's to find out what encoding the data is really in, and decode with that.\n\nThe reverse error is `UnicodeEncodeError`: you asked to encode text into an encoding that has no way to write one of its characters, such as `é` into ASCII.\n\n## Bytes at the edges, text in the middle\n\nThe habit that prevents all of this:\n\n- **Decode the moment bytes come in**, from a file, a network, or another program, with the encoding you know they're in.\n- **Work with strings** everywhere inside your program.\n- **Encode the moment text goes out.**\n\nAnd at both edges, say the encoding out loud. Never let it be guessed.\n\n## Always pass encoding to open\n\n`open` in text mode decodes for you when you read and encodes when you write. Which encoding it uses, if you don't say, depends on the computer. On a Mac or Linux it's UTF-8. On Windows, in Python versions before 3.15, it's the system's older Windows encoding, often Windows-1252.\n\nSo a program that writes a file on a Mac and reads it on Windows, with no encoding named, can turn `café` into `cafÃ©` without anyone doing anything wrong. One argument fixes it for good:\n\n```python\nwith open(\"names.txt\", encoding=\"utf-8\") as f:\n    text = f.read()\n```\n\nWrite it every time you open a text file, for reading or for writing. The second example shows a file written and read with the encoding named, and what happens with the wrong one.\n\nTo see a file's bytes exactly as they are, with no decoding at all, open it in binary mode by adding `b` to the mode: `open(\"names.txt\", \"rb\")`. Reading then gives you `bytes`.\n\n## Where else the encoding is named\n\n- **Web pages** announce it. A server sends `charset=utf-8` along with a page so the browser knows how to decode it.\n- **JSON**, the usual format for data sent between programs, is UTF-8 by its own rules.\n- **Databases** have an encoding setting for each database or column. If it isn't UTF-8, that's the first thing to check when names come out wrong.\n- **Spreadsheet exports** are a frequent source of files in older encodings. When a file from someone else won't decode, try `cp1252`.",
+      "examples": [
+        {
+          "title": "Bytes that aren't UTF-8",
+          "prompt": "A phrase encoded as Latin-1, then decoded as UTF-8.",
+          "language": "python",
+          "code": "data = \"café au lait\".encode(\"latin-1\")\nprint(data)\n\ntry:\n    print(data.decode(\"utf-8\"))\nexcept UnicodeDecodeError as error:\n    print(\"UnicodeDecodeError:\", error)\n\nprint(data.decode(\"latin-1\"))",
+          "output": "b'caf\\xe9 au lait'\nUnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 3: invalid continuation byte\ncafé au lait",
+          "explanation": "In Latin-1, `é` is the single byte `e9`. In UTF-8, a byte like `e9` announces a three-byte character, so the two bytes after it must each start with the bits `10`. The next byte here is a space, which doesn't, and Python stops: byte `0xe9` at position 3, invalid continuation byte. The error is doing you a favor. It names the exact byte that proves these aren't UTF-8. Decoded with the encoding that made them, the bytes read correctly."
+        },
+        {
+          "title": "A file, read three ways",
+          "prompt": "Write a word to a file as UTF-8, then read the file as raw bytes, as UTF-8, and as Latin-1.",
+          "language": "python",
+          "code": "with open(\"menu.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"café\")\n\nwith open(\"menu.txt\", \"rb\") as f:\n    print(f.read())\n\nwith open(\"menu.txt\", encoding=\"utf-8\") as f:\n    print(f.read())\n\nwith open(\"menu.txt\", encoding=\"latin-1\") as f:\n    print(f.read())",
+          "output": "b'caf\\xc3\\xa9'\ncafé\ncafÃ©",
+          "explanation": "The first `open` encodes the word as UTF-8 on its way to the disk. Reading with `\"rb\"` shows what's really in the file: five bytes, with `é` as `\\xc3\\xa9`. Reading with `encoding=\"utf-8\"` decodes them back to `café`. Reading with `encoding=\"latin-1\"` gives `cafÃ©`. The file is the same in all three reads. A text file is only bytes, and the encoding you pass to `open` is the rule for turning them into characters."
+        }
+      ]
+    }
+  ],
+  "recap": "- Every character is a number. ASCII covers 128 of them, and Unicode gives every character in every language a code point.\n- `ord` gives a character's code point, and `chr` gives the character for a number.\n- An encoding is a rule for turning code points into bytes. Encoding goes from text to bytes, and decoding from bytes to text.\n- UTF-8 uses one byte for ASCII and two to four for everything else, so characters and bytes are different counts.\n- Bytes don't say which encoding made them. Decoding with the wrong one gives mojibake, such as `cafÃ©` or `â€™`.\n- Mojibake means the reader used the wrong rule. The bytes are usually fine, and the damage can be reversed unless something was thrown away.\n- A `UnicodeDecodeError` means the bytes aren't valid in the encoding you named. Find the real encoding.\n- Always pass `encoding=\"utf-8\"` to `open`, since the default depends on the computer."
+}

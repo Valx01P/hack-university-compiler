@@ -1,0 +1,115 @@
+{
+  "id": "floating-point",
+  "title": "Why 0.1 + 0.2 Is Not 0.3",
+  "section": "Data Is Bits",
+  "summary": "See what a float really stores, why most decimals can't be stored exactly, and how to compare, count money, and avoid the traps.",
+  "format": "read",
+  "intro": "Add 0.1 and 0.2 in Python and you get 0.30000000000000004. Compare that to 0.3 and the answer is `False`. Nearly every programmer is caught by this once, usually in a test that fails for no visible reason or a total that's off by a cent. It isn't a bug in Python, and switching languages won't help: the answer is the same in all of them. The cause is how numbers with a decimal point are stored in bits. This lesson shows what's really stored when you write 0.1, why it can't be stored exactly, the three standard ways to write code that doesn't care, and a few other places where these numbers behave strangely.",
+  "steps": [
+    {
+      "title": "The sum that isn't 0.3",
+      "body": "Programs compare numbers all the time: is the total equal to the amount paid, did the measurement reach the limit, do these two results match? With whole numbers, those comparisons are safe. With decimals they can quietly go wrong, and the first step to trusting your code again is seeing exactly what goes wrong.\n\n## The surprise\n\nThe first example is three lines. The sum of 0.1 and 0.2 prints with a stray 4 at the end, and comparing it with 0.3 gives `False`.\n\nNothing is broken. The sum was done correctly, on numbers that were never quite 0.1 and 0.2 in the first place.\n\n## Floats\n\nA number with a decimal point is a **float** in Python, short for floating point number. Learn Python used them from the first lessons. What it didn't say is that a float is stored in a fixed 64 bits, in binary, and that most decimals have no exact form there. When you write `0.1`, Python stores the nearest number that 64 bits can hold. It's extremely close to a tenth, and it isn't a tenth.\n\n## Seeing what's stored\n\nPython hides this from you when it prints. `print(0.1)` shows `0.1`, since Python prints the shortest decimal that picks out the stored number from every other float. That's a kindness most of the time, and it's also why the problem stays invisible until two such numbers meet.\n\nTo see the whole stored value, hand the float to `Decimal`. `Decimal` is a type in Python's standard library that holds decimal digits exactly, and given a float, it shows every digit the float really holds. The second example does that for all four numbers involved:\n\n- The float for 0.1 is a little **more** than a tenth.\n- The float for 0.2 is a little more than two tenths.\n- Their sum is a little more than three tenths.\n- The float for 0.3 is a little **less** than three tenths.\n\nSo the two sides of `0.1 + 0.2 == 0.3` are two different floats, neighbors, and `==` reports that honestly. They differ by about 5.5 × 10^-17. That's far too small to matter in any measurement, and exactly big enough to fail a test for equality.\n\n## How big the error is\n\nA float is right to about 15 to 17 digits. For a distance, a temperature, or a score, that's far more accuracy than the data had to begin with, which is why floats are the normal choice for measurements. The trouble only comes where you need an answer to be exactly right: comparing with `==`, and counting money.",
+      "examples": [
+        {
+          "title": "Three lines, one surprise",
+          "prompt": "The sum, the comparison, and the stored value of 0.1 to twenty places.",
+          "language": "python",
+          "code": "print(0.1 + 0.2)\nprint(0.1 + 0.2 == 0.3)\nprint(f\"{0.1:.20f}\")",
+          "output": "0.30000000000000004\nFalse\n0.10000000000000000555",
+          "explanation": "The first line is the famous result. The second shows why it matters: the sum and 0.3 are not equal. The third line asks for 0.1 with twenty digits after the point, which makes Python stop tidying the number up. The stored value is `0.10000000000000000555`, a little over a tenth. The extra digits were there all along. Normal printing just doesn't show them."
+        },
+        {
+          "title": "Every digit of the four numbers",
+          "prompt": "`Decimal`, given a float, shows the exact value the float holds.",
+          "language": "python",
+          "code": "from decimal import Decimal\n\nprint(Decimal(0.1))\nprint(Decimal(0.2))\nprint(Decimal(0.1 + 0.2))\nprint(Decimal(0.3))",
+          "output": "0.1000000000000000055511151231257827021181583404541015625\n0.200000000000000011102230246251565404236316680908203125\n0.3000000000000000444089209850062616169452667236328125\n0.299999999999999988897769753748434595763683319091796875",
+          "explanation": "These are the exact numbers in the machine, with nothing rounded for display. The first two start `0.1000000000000000055` and `0.2000000000000000111`: each a little over what you typed. The third line is their sum as a float, `0.3000000000000000444`. The last is what `0.3` stores, and it starts `0.2999999999999999888`: a little under. The third and fourth lines are different numbers, so `==` says `False`. Each of them ends after about fifty digits because a float is a sum of halves, quarters, eighths, and so on, and any such sum has a decimal form that ends."
+        }
+      ]
+    },
+    {
+      "title": "Why a tenth can't be stored",
+      "body": "It's tempting to think of this as sloppiness that a better computer would fix. It isn't. It's the same thing that happens when you try to write a third in decimal, and once you see that, the whole problem becomes predictable.\n\n## Fractions in binary\n\nIn decimal, the places after the point are tenths, hundredths, thousandths. In binary they're halves, quarters, eighths, sixteenths. A binary fraction is a sum of some of those.\n\nSome numbers fit perfectly. A half is one place. Three quarters is a half plus a quarter. Those are stored exactly.\n\nA tenth doesn't fit. Try to build it from halves, quarters, and eighths and you never finish: in binary it comes out as `0.000110011001100110011...`, with `0011` repeating forever. It's the same trouble as a third in decimal, `0.3333...`. Decimal can't write a third in a finite number of digits, and binary can't write a tenth.\n\n| Number | Ends in decimal | Ends in binary |\n| --- | --- | --- |\n| 1/2 | Yes, 0.5 | Yes |\n| 1/4 | Yes, 0.25 | Yes |\n| 3/4 | Yes, 0.75 | Yes |\n| 1/3 | No | No |\n| 1/10 | Yes, 0.1 | No |\n| 1/5 | Yes, 0.2 | No |\n\nThe rule: a fraction is exact in binary only when its bottom number is a power of 2. Halves, quarters, and eighths are safe. Tenths, fifths, and hundredths, the ones money is made of, are not.\n\n## 64 bits, three fields\n\nA float has 64 bits to work with, split into three fields.\n\n```diagram floating-point-64-bits\nA float's 64 bits. The fraction has room for 52 binary digits and no more.\n```\n\nThe **fraction** holds the number's binary digits, 52 of them. The **exponent** says where the binary point goes, the way 6.02 × 10^23 says where the decimal point goes. That moving point is what floating point means, and it lets the same 64 bits hold both tiny and huge numbers. The **sign** is one bit for plus or minus.\n\nA tenth's binary digits go on forever, and there's room for 52. So the digits are cut off and rounded, and what's stored is the closest number that fits.\n\n```diagram floating-point-nearest\nThe two floats nearest to a tenth. Python stores the closer one.\n```\n\n## The same in every language\n\nThis layout is a standard called **IEEE 754**, and it's built into the CPU itself: the chip does float arithmetic this way. So Python, JavaScript, Java, C++, and Go all give 0.30000000000000004. A language that seems to avoid the problem is only rounding when it prints.\n\nThat also means the fix is never a different language. It's a different technique, and the next part has three.",
+      "examples": [
+        {
+          "title": "Which sums are exact",
+          "prompt": "The same comparison with fractions built from powers of 2, then with tenths.",
+          "language": "python",
+          "code": "print(0.5 + 0.25)\nprint(0.5 + 0.25 == 0.75)\n\nprint(0.1 + 0.1 + 0.1)\nprint(0.1 + 0.1 + 0.1 == 0.3)",
+          "output": "0.75\nTrue\n0.30000000000000004\nFalse",
+          "explanation": "A half, a quarter, and three quarters are all sums of binary places, so each is stored exactly and the comparison is `True`. Tenths aren't, so three of them added together miss 0.3 by a hair and the comparison is `False`. This is why the bug seems to come and go. Code that works with 0.5 and 0.25 passes every test, and the same code fails the day someone feeds it 0.1."
+        },
+        {
+          "title": "The 64 bits of 0.1",
+          "prompt": "`struct.pack(\">d\", 0.1)` returns the eight bytes a float is stored in. The program prints them in hex, then as bits, split into the three fields.",
+          "language": "python",
+          "code": "import struct\n\nraw = struct.pack(\">d\", 0.1)\nprint(len(raw), \"bytes:\", raw.hex())\n\nbits = \"\".join(f\"{byte:08b}\" for byte in raw)\nprint(\"sign:    \", bits[0])\nprint(\"exponent:\", bits[1:12])\nprint(\"fraction:\", bits[12:])",
+          "output": "8 bytes: 3fb999999999999a\nsign:     0\nexponent: 01111111011\nfraction: 1001100110011001100110011001100110011001100110011010",
+          "explanation": "The `struct` module converts between Python values and raw bytes, and `\">d\"` asks for a 64-bit float with its first byte first. `f\"{byte:08b}\"` writes each byte as eight binary digits. The sign bit is 0, for plus. The fraction is the interesting field. It reads `1001` over and over: the repeating pattern of a tenth in binary. At the very end it breaks, finishing `1010` where the pattern would have gone on `1001 1001...`. That's where the digits ran out and the last one was rounded up. The whole error in 0.1 is in that last bit."
+        }
+      ]
+    },
+    {
+      "title": "Three ways to live with it",
+      "body": "You can't make floats exact, and you don't need to. There are three standard techniques, and between them they cover nearly every case. Which one you want depends on what the number is for.\n\n| What you need | Use |\n| --- | --- |\n| To check that two measurements agree | `math.isclose` |\n| To count money | Whole numbers of cents |\n| Exact arithmetic on decimal fractions | `Decimal` |\n\n## 1. Never compare floats with ==\n\nThe rule that prevents most float bugs: don't ask if two floats are equal. Ask if they're close enough.\n\n`math.isclose(a, b)`, which you met in Learn Python, does this properly. It returns `True` when the two numbers differ by less than about one part in a billion of their size. A calculation's tiny error passes, and a real difference doesn't.\n\nOne catch: next to zero, one part in a billion of the size is itself almost zero, so `math.isclose(0.0000000001, 0)` is `False`. When you compare against zero, give it a fixed margin too: `math.isclose(x, 0, abs_tol=1e-9)`.\n\nThe same goes for tests. A test that says a result `== 0.3` will fail on a correct program. Test frameworks have their own close-enough checks for exactly this reason.\n\n## 2. For money, count cents\n\nMoney has to be exact, and it has a smallest unit. So don't store $19.99 as the float `19.99`. Store it as the whole number `1999`, a count of cents. Whole numbers are exact in binary, and no amount of adding and multiplying will make them drift. You turn cents back into dollars only at the moment you show the amount to a person.\n\nThis is what most payment systems do. It's exact, it's fast, and it needs no library. The second example shows a float losing a cent, and the same sum in cents getting it right.\n\n## 3. For exact decimals, use Decimal\n\nSome sums can't stay in whole cents: a tax rate of 8.25%, an interest rate, a price for a third of a unit. For those, use `Decimal`, the type that showed the stored digits earlier. A `Decimal` keeps a number as decimal digits, the way you'd write it on paper, so a tenth is exactly a tenth.\n\nTwo rules for using it:\n\n- **Build it from a string**, `Decimal(\"0.1\")`, never from a float. `Decimal(0.1)` copies the float's error faithfully, and the damage is done before `Decimal` sees the number.\n- **Round on purpose**, with `quantize`, when you need a set number of places.\n\n`Decimal` is slower than a float, since the CPU has no built-in support for it. That's the price of being exact, and for money it's worth paying.",
+      "examples": [
+        {
+          "title": "Close enough",
+          "prompt": "Three ways to ask if the sum is 0.3.",
+          "language": "python",
+          "code": "import math\n\nprint(0.1 + 0.2 == 0.3)\nprint(math.isclose(0.1 + 0.2, 0.3))\nprint(round(0.1 + 0.2, 9) == round(0.3, 9))",
+          "output": "False\nTrue\nTrue",
+          "explanation": "`==` says `False`, as before. `math.isclose` says `True`, since the two numbers differ by about two parts in 10^16, far inside its margin. The third line is the same idea done by hand: round both sides to nine places before comparing. The error lives around the seventeenth place, so rounding to the ninth throws it away. Prefer `isclose`. It scales its margin to the size of the numbers, where a fixed number of places is too strict for huge numbers and too loose for tiny ones."
+        },
+        {
+          "title": "A lost cent, and the fix",
+          "prompt": "Turning a price into cents the wrong way, then doing the sum in cents from the start.",
+          "language": "python",
+          "code": "price = 19.99\nprint(price * 100)\nprint(int(price * 100))\n\nprice_cents = 1999\ntotal_cents = price_cents * 3\nprint(total_cents)\nprint(f\"${total_cents // 100}.{total_cents % 100:02d}\")",
+          "output": "1998.9999999999998\n1998\n5997\n$59.97",
+          "explanation": "The float `19.99` is stored as a little under 19.99, so a hundred times it is `1998.9999999999998`, and `int` cuts that down to 1998. One cent has vanished, on a single price. Starting from the whole number 1999 has no such problem: three of them are exactly 5997. `//` gives the dollars and `%` the cents left over, and `:02d` pads the cents to two digits, so 5 cents would print as `05`."
+        },
+        {
+          "title": "Decimal, built from strings",
+          "prompt": "Exact decimal arithmetic, a price with 8.25% tax, and the mistake to avoid.",
+          "language": "python",
+          "code": "from decimal import Decimal\n\nprint(Decimal(\"0.1\") + Decimal(\"0.2\"))\nprint(Decimal(\"0.1\") + Decimal(\"0.2\") == Decimal(\"0.3\"))\n\nwith_tax = Decimal(\"19.99\") * Decimal(\"1.0825\")\nprint(with_tax)\nprint(with_tax.quantize(Decimal(\"0.01\")))\n\nprint(Decimal(0.1) + Decimal(0.2))",
+          "output": "0.3\nTrue\n21.639175\n21.64\n0.3000000000000000166533453694",
+          "explanation": "Built from strings, a tenth plus two tenths is exactly `0.3`, and the comparison is `True`. The price with tax comes out as `21.639175`, every digit correct, and `quantize(Decimal(\"0.01\"))` rounds it to two places: `21.64`. The last line is the mistake. `Decimal(0.1)` starts from the float, error included, so the sum is wrong again, only with more digits. The quotes are what make `Decimal` exact."
+        }
+      ]
+    },
+    {
+      "title": "The edges: big numbers, drift, inf, and nan",
+      "body": "The 0.1 problem is the famous one. Floats have a few other habits that cause real bugs, and each of them follows from the same 64 bits.\n\n## Whole numbers past 2^53\n\nA float's fraction has 52 binary digits, plus one that's always 1 and isn't stored. So a float can hold every whole number up to 2^53, which is 9,007,199,254,740,992, about 9 × 10^15. Past that, it can only hold every second whole number, then every fourth, and so on. Add 1 to a float that big and nothing happens.\n\nThis matters more than it sounds. Python's own whole numbers are exact at any size, so you're safe until one is turned into a float. JavaScript is not: every number in JavaScript is a float. A 64-bit id from a database, sent to a browser as a number, can arrive as a different id. That's why services with big ids send them as strings.\n\n## Small errors add up\n\nOne addition is off by a hair. A million additions can be off by something you can see. The second example adds 0.01 a million times and misses 10,000 by a visible amount. When you total a long list of floats, `math.fsum` keeps track of the lost bits and gives the correctly rounded answer.\n\nFor the same reason, never use a float to count the turns of a loop. A loop that adds 0.1 until the total `== 1.0` never stops, since the total goes from 0.9999999999999999 to 1.0999999999999999 and never lands on 1.\n\n## inf and nan\n\nFloats have a biggest value, about 1.8 × 10^308. Go past it and you get `inf`, infinity, a special float that's bigger than every number. It doesn't raise an error. It flows on through your calculation.\n\nSome sums have no answer at all, like infinity minus infinity. Those give `nan`, short for not a number. `nan` has one very odd property: it isn't equal to anything, including itself. So `x == x` is `False` when `x` is `nan`, and the only reliable test is `math.isnan(x)`.\n\nBoth tend to appear far from where they were made. A `nan` that slips into a list of sensor readings turns the average into `nan`, and every number computed from the average after it. When a result is `nan`, look upstream for the first place one appeared.\n\n## What to remember\n\n- Floats are for measurements, where 15 digits is plenty.\n- Use whole numbers for anything you count: money, ids, loop turns.\n- Compare floats with `math.isclose`, never `==`.",
+      "examples": [
+        {
+          "title": "Where floats stop holding whole numbers",
+          "prompt": "The whole number 2^53, as a float, with 1 and then 2 added.",
+          "language": "python",
+          "code": "big = float(2**53)\n\nprint(big)\nprint(big + 1)\nprint(big + 2)\nprint(big + 1 == big)",
+          "output": "9007199254740992.0\n9007199254740992.0\n9007199254740994.0\nTrue",
+          "explanation": "`float(2**53)` is exact. Adding 1 should give a number ending in 993, and it prints as 992: the float can't hold the odd number, so the answer is rounded back to where it started. The last line confirms it, since `big + 1 == big` is `True`. Adding 2 works, giving 994. Up here, floats only exist at every second whole number. An id or a count this big must stay a whole number."
+        },
+        {
+          "title": "A million small errors",
+          "prompt": "Add 0.1 ten times, then 0.01 a million times, then let `math.fsum` do the first sum.",
+          "language": "python",
+          "code": "import math\n\ntotal = 0.0\nfor _ in range(10):\n    total += 0.1\nprint(total)\nprint(total == 1.0)\n\ntotal = 0.0\nfor _ in range(1_000_000):\n    total += 0.01\nprint(total)\n\nprint(math.fsum([0.1] * 10))",
+          "output": "0.9999999999999999\nFalse\n10000.000000171856\n1.0",
+          "explanation": "Ten tenths come to `0.9999999999999999`, and the comparison with 1.0 is `False`. A million hundredths should be exactly 10,000, and the total is off in the seventh place after the point. No single addition was off by anywhere near that much. The errors piled up, and the total is now wrong by enough to show in a report. `math.fsum` adds the same ten tenths and returns `1.0`, since it carries the rounding errors along and corrects for them at the end."
+        },
+        {
+          "title": "inf and nan",
+          "prompt": "A number too big for a float, a sum with no answer, and the comparison that's always false.",
+          "language": "python",
+          "code": "import math\n\ntoo_big = 1e308 * 10\nprint(too_big)\n\nnothing = too_big - too_big\nprint(nothing)\nprint(nothing == nothing)\nprint(math.isnan(nothing))",
+          "output": "inf\nnan\nFalse\nTrue",
+          "explanation": "`1e308` is a 1 followed by 308 zeros, near the top of what a float can hold. Ten times that doesn't fit, so the result is `inf`, with no error raised. Infinity minus infinity has no meaningful answer, and the result is `nan`. The third line is the strange one: `nan == nan` is `False`. A check like `if x == float(\"nan\")` can never be true, which is why `math.isnan` exists."
+        }
+      ]
+    }
+  ],
+  "recap": "- A float is 64 bits: a sign, an exponent, and 52 binary digits. It's the same in every language, since the CPU does the arithmetic.\n- Only fractions built from halves, quarters, eighths, and so on are stored exactly. A tenth isn't one, so `0.1` holds the nearest float to it.\n- `0.1 + 0.2` and `0.3` are two different floats about 5.5 × 10^-17 apart, so `==` says `False`.\n- Compare floats with `math.isclose`, and add `abs_tol` when comparing against zero.\n- Count money in whole cents, and turn it into dollars only to show it.\n- For exact decimal arithmetic, use `Decimal` built from strings, never from floats.\n- Past 2^53 a float can't hold every whole number, so ids and counts must stay whole numbers.\n- `inf` is what a float becomes past its biggest value, and `nan` is not equal to anything, itself included."
+}
