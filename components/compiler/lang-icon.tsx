@@ -3,6 +3,7 @@ import {
   siCplusplus,
   siExpress,
   siFastapi,
+  siGit,
   siGnubash,
   siGo,
   siHtml5,
@@ -31,6 +32,13 @@ const MATH_SIGMA = {
   path: "M3.5 2h17v3.8h-10.17l5.27 6.2-5.27 6.2H20.5V22h-17v-1.65L10.6 12 3.5 3.65z",
 };
 
+// Data Structures' own mark, a subject with no brand like Math: a node over
+// its two children, one filled shape on the 24 by 24 grid, as heavy as the
+// sum sign.
+const DATA_TREE = {
+  path: "M8.5 2h7v6.5H13V11h6v5h2.5v6h-7v-6H17v-3H7v3h2.5v6h-7v-6H5v-5h6V8.5H8.5z",
+};
+
 // Monochrome brand glyphs (rendered in currentColor) for the compiler rail
 // and the Learn icon rows, by each course's `icon` in content/courses.json.
 const ICONS: Record<string, { path: string; viewBox?: string }> = {
@@ -48,7 +56,9 @@ const ICONS: Record<string, { path: string; viewBox?: string }> = {
   siExpress,
   siFastapi,
   siSpringboot,
+  siGit,
   mathSigma: MATH_SIGMA,
+  dataTree: DATA_TREE,
 };
 
 export function LangIcon({
