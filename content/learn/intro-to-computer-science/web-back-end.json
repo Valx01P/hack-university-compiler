@@ -1,0 +1,102 @@
+{
+  "id": "web-back-end",
+  "title": "The Web: Back End",
+  "section": "A Tour of Computer Science",
+  "summary": "See what a server's code does: read a request, answer with data as JSON, and refuse input that breaks the rules.",
+  "intro": "The **back end** is the code that runs on a server. It receives requests, decides who may do what, reads and writes the database, and sends responses. Users never see it, and everything they see depends on it. You modeled a server earlier with a function called `respond`. This lesson gets closer to the real thing: what a request looks like, what a modern server sends back, and why it trusts nobody.",
+  "steps": [
+    {
+      "title": "A request is a line of text",
+      "body": "The web's rules for requests and responses are called **HTTP**. An HTTP request starts with a line like this:\n\n```text\nGET /courses HTTP/1.1\n```\n\nIt has three parts with spaces between them. The **method** says what kind of action is wanted: `GET` reads something, `POST` sends something new, and `DELETE` removes something. The path says which thing. The last part is the version of HTTP.\n\nThe string method `split` breaks text at its spaces and gives a list of the pieces:\n\n```python\nline = \"GET /courses HTTP/1.1\"\nparts = line.split()\nprint(parts)\nprint(parts[0], parts[1])\n```\n\nThe server's first job is this: read the line, pull out the method and the path, and choose the code to run for that pair. Choosing code by method and path is called **routing**.\n\nA request for a path that exists with a method it does not support gets the status code 405, \"method not allowed\".",
+      "example": {
+        "title": "Routing a request",
+        "prompt": "Read a request line, split it into its method and path, and answer for the one route this server has.",
+        "code": "line = input()\nparts = line.split()\nmethod = parts[0]\npath = parts[1]\nprint(\"Method:\", method)\nprint(\"Path:\", path)\n\nif path == \"/hello\" and method == \"GET\":\n    print(\"200 OK\")\nelif path == \"/hello\":\n    print(\"405 Method Not Allowed\")\nelse:\n    print(\"404 Not Found\")\n",
+        "stdin": "GET /hello HTTP/1.1\n",
+        "output": "Method: GET\nPath: /hello\n200 OK",
+        "explanation": "`split` turns the line into three pieces, and the first two are the method and the path.\n\nThe route `/hello` answers `GET`, so this request gets 200. Send `DELETE /hello HTTP/1.1` and the path matches but the method does not, so the second branch answers 405. Any other path falls through to 404.\n\nThe order of the branches matters, as in every `elif` chain: the exact match is checked first."
+      },
+      "practice": {
+        "title": "A route for posts",
+        "prompt": "Read a request line and answer for a server whose only route is `/posts`, which accepts `GET` and `POST`.\n\n1. Split the line and take the method and the path from it.\n2. If the path is `/posts` and the method is `GET`, print `200 OK`.\n3. If the path is `/posts` and the method is `POST`, print `201 Created`.\n4. For `/posts` with any other method, print `405 Method Not Allowed`.\n5. For any other path, print `404 Not Found`.\n\nInput:\n\n```text\nPOST /posts HTTP/1.1\n```\n\nExpected output:\n\n```text\n201 Created\n```",
+        "starter": "line = input()\n# Split the line, then answer by method and path\n",
+        "solution": "line = input()\nparts = line.split()\nmethod = parts[0]\npath = parts[1]\n\nif path == \"/posts\" and method == \"GET\":\n    print(\"200 OK\")\nelif path == \"/posts\" and method == \"POST\":\n    print(\"201 Created\")\nelif path == \"/posts\":\n    print(\"405 Method Not Allowed\")\nelse:\n    print(\"404 Not Found\")\n",
+        "tests": [
+          {
+            "stdin": "POST /posts HTTP/1.1\n",
+            "output": "201 Created"
+          },
+          {
+            "stdin": "GET /posts HTTP/1.1\n",
+            "output": "200 OK"
+          },
+          {
+            "stdin": "DELETE /posts HTTP/1.1\n",
+            "output": "405 Method Not Allowed"
+          },
+          {
+            "stdin": "GET /users HTTP/1.1\n",
+            "output": "404 Not Found"
+          }
+        ],
+        "hints": [
+          "`parts = line.split()` gives a list. The method is `parts[0]` and the path is `parts[1]`.",
+          "Check the two exact matches first, then the path alone, then use `else`."
+        ]
+      }
+    },
+    {
+      "title": "An API answers with data",
+      "body": "Many servers never send a page. They send data, and the program that asked decides how to show it. A server built to be called by other programs is called an **API**, short for application programming interface. A phone app, a website, and another company's server can all call the same API.\n\nThe data usually travels as **JSON**, a text format that looks very much like Python's lists and dictionaries. The `json` module converts between them. `json.dumps` turns a Python value into JSON text.\n\n```python\nimport json\n\ncourse = {\"title\": \"Python\", \"lessons\": 53}\nprint(json.dumps(course))\nprint(json.dumps([\"Python\", \"SQL\"]))\n```\n\nThe output looks like the Python you typed, with double quotes. The difference is that it is now one string, ready to send over a network to a program written in any language.\n\nA dictionary inside a list is how an API sends many things at once: a list of courses, each with its own named facts.",
+      "example": {
+        "title": "A small API",
+        "prompt": "Write a server function with two routes that answer with JSON: one lists the courses and one counts them.",
+        "code": "import json\n\ncourses = [\n    {\"title\": \"Python\", \"lessons\": 53},\n    {\"title\": \"SQL\", \"lessons\": 44},\n]\n\ndef respond(path):\n    if path == \"/api/courses\":\n        return \"200 \" + json.dumps(courses)\n    elif path == \"/api/courses/count\":\n        return \"200 \" + json.dumps({\"count\": len(courses)})\n    else:\n        return \"404 \" + json.dumps({\"error\": \"not found\"})\n\nfor path in [\"/api/courses\", \"/api/courses/count\", \"/api/teachers\"]:\n    print(respond(path))\n",
+        "output": "200 [{\"title\": \"Python\", \"lessons\": 53}, {\"title\": \"SQL\", \"lessons\": 44}]\n200 {\"count\": 2}\n404 {\"error\": \"not found\"}",
+        "explanation": "`courses` is the server's data: a list of two dictionaries. In a real back end it would come from a database query.\n\nEach route turns a Python value into JSON text with `json.dumps` and puts the status code in front. Even the error is JSON, so the calling program can read it the same way as a success.\n\nThe server sends no HTML at all. A website might draw these courses as cards and a phone app as a list. The back end does not care."
+      },
+      "practice": {
+        "title": "A teachers route",
+        "prompt": "Add a route to the API in the starter.\n\n1. Add a branch so that the path `/api/teachers` returns `200` and the JSON for the `teachers` list.\n2. Leave the other branches and the loop as they are.\n\nExpected output:\n\n```text\n200 [\"Python\", \"SQL\"]\n200 [{\"name\": \"Ana\", \"course\": \"Python\"}, {\"name\": \"Ben\", \"course\": \"SQL\"}]\n404 {\"error\": \"not found\"}\n```",
+        "starter": "import json\n\ncourses = [\"Python\", \"SQL\"]\nteachers = [{\"name\": \"Ana\", \"course\": \"Python\"}, {\"name\": \"Ben\", \"course\": \"SQL\"}]\n\ndef respond(path):\n    if path == \"/api/courses\":\n        return \"200 \" + json.dumps(courses)\n    else:\n        return \"404 \" + json.dumps({\"error\": \"not found\"})\n\nfor path in [\"/api/courses\", \"/api/teachers\", \"/api/rooms\"]:\n    print(respond(path))\n",
+        "solution": "import json\n\ncourses = [\"Python\", \"SQL\"]\nteachers = [{\"name\": \"Ana\", \"course\": \"Python\"}, {\"name\": \"Ben\", \"course\": \"SQL\"}]\n\ndef respond(path):\n    if path == \"/api/courses\":\n        return \"200 \" + json.dumps(courses)\n    elif path == \"/api/teachers\":\n        return \"200 \" + json.dumps(teachers)\n    else:\n        return \"404 \" + json.dumps({\"error\": \"not found\"})\n\nfor path in [\"/api/courses\", \"/api/teachers\", \"/api/rooms\"]:\n    print(respond(path))\n",
+        "tests": [
+          {
+            "output": "200 [\"Python\", \"SQL\"]\n200 [{\"name\": \"Ana\", \"course\": \"Python\"}, {\"name\": \"Ben\", \"course\": \"SQL\"}]\n404 {\"error\": \"not found\"}"
+          }
+        ],
+        "hints": [
+          "The new branch is `elif path == \"/api/teachers\":`.",
+          "It returns `\"200 \" + json.dumps(teachers)`, the same shape as the courses route."
+        ]
+      }
+    },
+    {
+      "title": "The back end trusts nobody",
+      "body": "The front end runs on the user's own device, so the user can change it. Anyone can also skip the page and send a server any request they like. A back end therefore checks everything it receives before it acts. This checking is called **validation**.\n\nA sign-up route has to refuse an empty name, a name that is taken, and a password that is too short, even if the page already checked. The status code 400 means \"bad request\": the client sent something the rules do not allow. The code 409 means the request conflicts with what is already stored.\n\n```python\nusers = {\"ana\": \"tiger-lily-42\"}\nname = \"ana\"\nif name in users:\n    print(\"409 That name is taken\")\n```\n\nThe back end is also where permissions live. Showing a Delete button only to the right people is not enough. The server has to check who is asking each time, because the button is only a drawing.\n\nReal back ends never store passwords as plain text. The last stop of this tour shows what they store.",
+      "example": {
+        "title": "Sign-up with rules",
+        "prompt": "Write a sign-up function that refuses a taken name and a password under 8 characters, and stores the user when both rules pass.",
+        "code": "users = {\"ana\": \"tiger-lily-42\"}\n\ndef sign_up(name, password):\n    if name in users:\n        return \"409 That name is taken\"\n    elif len(password) < 8:\n        return \"400 Password is too short\"\n    else:\n        users[name] = password\n        return \"201 Created\"\n\nprint(sign_up(\"ana\", \"sunflower-99\"))\nprint(sign_up(\"ben\", \"abc\"))\nprint(sign_up(\"ben\", \"sunflower-99\"))\nprint(sign_up(\"ben\", \"another-try-1\"))\nprint(len(users), \"users\")\n",
+        "output": "409 That name is taken\n400 Password is too short\n201 Created\n409 That name is taken\n2 users",
+        "explanation": "The function checks the rules in order and returns at the first one that fails. Only a request that passes every check reaches the line that stores the user.\n\n`ana` exists, so the first call is refused with 409. `ben` with a short password gets 400. His third try passes and is stored, which is why his fourth gets 409: the name is now taken.\n\nTwo users are stored at the end. Nothing that broke a rule changed the data, which is the whole point of validating first."
+      },
+      "practice": {
+        "title": "One more rule",
+        "prompt": "The sign-up function in the starter accepts an empty name. Add a rule for it.\n\n1. Before the other checks, return `400 Name is required` when `name` is equal to the empty string `\"\"`.\n2. Leave the other rules and the calls as they are.\n\nExpected output:\n\n```text\n400 Name is required\n400 Password is too short\n201 Created\n2 users\n```",
+        "starter": "users = {\"ana\": \"tiger-lily-42\"}\n\ndef sign_up(name, password):\n    if name in users:\n        return \"409 That name is taken\"\n    elif len(password) < 8:\n        return \"400 Password is too short\"\n    else:\n        users[name] = password\n        return \"201 Created\"\n\nprint(sign_up(\"\", \"sunflower-99\"))\nprint(sign_up(\"cy\", \"short\"))\nprint(sign_up(\"cy\", \"long-enough-1\"))\nprint(len(users), \"users\")\n",
+        "solution": "users = {\"ana\": \"tiger-lily-42\"}\n\ndef sign_up(name, password):\n    if name == \"\":\n        return \"400 Name is required\"\n    elif name in users:\n        return \"409 That name is taken\"\n    elif len(password) < 8:\n        return \"400 Password is too short\"\n    else:\n        users[name] = password\n        return \"201 Created\"\n\nprint(sign_up(\"\", \"sunflower-99\"))\nprint(sign_up(\"cy\", \"short\"))\nprint(sign_up(\"cy\", \"long-enough-1\"))\nprint(len(users), \"users\")\n",
+        "tests": [
+          {
+            "output": "400 Name is required\n400 Password is too short\n201 Created\n2 users"
+          }
+        ],
+        "hints": [
+          "The new check goes first: `if name == \"\":`, and the old `if` becomes an `elif`.",
+          "An empty string is two quotes with nothing between them."
+        ]
+      }
+    }
+  ],
+  "recap": "- The back end is the code on the server: it routes requests, applies the rules, and reads and writes the data.\n- An HTTP request starts with a method and a path. `GET` reads and `POST` sends something new.\n- `text.split()` breaks a string at its spaces into a list.\n- An API answers with data, usually JSON, so that any program can use it. `json.dumps` turns Python values into JSON text.\n- A back end validates everything it receives, because anyone can send it anything.\n\n**Studying this area** means learning to build an API: routes, validation, a database behind it, logins and permissions, tests, and running it for real users. **In this app:** four courses teach that same job in four languages. **Learn FastAPI** uses Python, **Learn Node + Express** uses JavaScript, **Learn Spring Boot** uses Java, and **Learn Go APIs** uses Go. Each comes after the web course and its own language course, so after Learn Python the natural one is Learn FastAPI."
+}

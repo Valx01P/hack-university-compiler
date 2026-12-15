@@ -1,0 +1,98 @@
+{
+  "id": "operating-systems",
+  "title": "Operating Systems",
+  "section": "A Tour of Computer Science",
+  "summary": "See what an operating system does for every program: share the CPU, keep files in a tree of folders, and take typed commands.",
+  "intro": "An **operating system** is the program that runs all the other programs. Windows, macOS, Linux, Android, and iOS are operating systems. It starts when the computer starts and never stops. It shares the CPU and the memory between everything that is running, keeps the files, and talks to the screen, the disk, and the network, so that your code does not have to know how any of them work.",
+  "steps": [
+    {
+      "title": "Many programs, one CPU",
+      "body": "Your computer seems to do many things at once: music plays while a page loads and you type. With one CPU core, only one program can run at any instant. The operating system fakes the rest by switching.\n\nA running program is called a **process**. The operating system gives one process a short turn on the CPU, called a **time slice**, then pauses it and gives the next process a turn. The turns are a few thousandths of a second long, so everything appears to run together. Deciding who goes next is called **scheduling**.\n\nThe simplest fair rule is **round robin**: go around the processes in order, one slice each, skipping the ones that have finished.\n\nTwo lists can model it: the process names, and how much work each has left.\n\n```python\nnames = [\"browser\", \"music\"]\nwork = [3, 1]\nprint(names[0], \"needs\", work[0])\n```\n\nA process with less work than a full slice uses only what it needs.",
+      "example": {
+        "title": "Taking turns",
+        "prompt": "Schedule three processes round robin with a time slice of 2, printing who runs at each turn and when each one finishes.",
+        "code": "names = [\"browser\", \"music\", \"editor\"]\nwork = [5, 2, 3]\nSLICE = 2\n\nclock = 0\nfinished = 0\nwhile finished < len(names):\n    for i in range(len(names)):\n        if work[i] > 0:\n            used = SLICE\n            if work[i] < SLICE:\n                used = work[i]\n            work[i] -= used\n            clock += used\n            print(f\"{names[i]} runs for {used}, clock is {clock}\")\n            if work[i] == 0:\n                finished += 1\n                print(f\"  {names[i]} finished at {clock}\")\n",
+        "output": "browser runs for 2, clock is 2\nmusic runs for 2, clock is 4\n  music finished at 4\neditor runs for 2, clock is 6\nbrowser runs for 2, clock is 8\neditor runs for 1, clock is 9\n  editor finished at 9\nbrowser runs for 1, clock is 10\n  browser finished at 10",
+        "explanation": "The `while` loop keeps going around until all three processes have finished. Each trip around the `for` loop gives one turn to every process that still has work.\n\nIn the first round, the browser runs 2 units, the music runs its 2 and finishes, and the editor runs 2. In the second round the editor needs only 1, so `used` drops to 1.\n\nThe music finished at 4, long before the browser at 10, although the browser went first. No process had to wait for another to finish completely. That is why a long download does not freeze your music."
+      },
+      "practice": {
+        "title": "A smaller slice",
+        "prompt": "Change the schedule in the starter in two ways and see what happens.\n\n1. Add a fourth process, `backup`, with 2 units of work, at the end of both lists.\n2. Change the time slice to 1.\n\nExpected output:\n\n```text\nbrowser runs for 1, clock is 1\nmusic runs for 1, clock is 2\n  music finished at 2\neditor runs for 1, clock is 3\nbackup runs for 1, clock is 4\nbrowser runs for 1, clock is 5\neditor runs for 1, clock is 6\n  editor finished at 6\nbackup runs for 1, clock is 7\n  backup finished at 7\nbrowser runs for 1, clock is 8\n  browser finished at 8\n```",
+        "starter": "names = [\"browser\", \"music\", \"editor\"]\nwork = [3, 1, 2]\nSLICE = 2\n\nclock = 0\nfinished = 0\nwhile finished < len(names):\n    for i in range(len(names)):\n        if work[i] > 0:\n            used = SLICE\n            if work[i] < SLICE:\n                used = work[i]\n            work[i] -= used\n            clock += used\n            print(f\"{names[i]} runs for {used}, clock is {clock}\")\n            if work[i] == 0:\n                finished += 1\n                print(f\"  {names[i]} finished at {clock}\")\n",
+        "solution": "names = [\"browser\", \"music\", \"editor\", \"backup\"]\nwork = [3, 1, 2, 2]\nSLICE = 1\n\nclock = 0\nfinished = 0\nwhile finished < len(names):\n    for i in range(len(names)):\n        if work[i] > 0:\n            used = SLICE\n            if work[i] < SLICE:\n                used = work[i]\n            work[i] -= used\n            clock += used\n            print(f\"{names[i]} runs for {used}, clock is {clock}\")\n            if work[i] == 0:\n                finished += 1\n                print(f\"  {names[i]} finished at {clock}\")\n",
+        "tests": [
+          {
+            "output": "browser runs for 1, clock is 1\nmusic runs for 1, clock is 2\n  music finished at 2\neditor runs for 1, clock is 3\nbackup runs for 1, clock is 4\nbrowser runs for 1, clock is 5\neditor runs for 1, clock is 6\n  editor finished at 6\nbackup runs for 1, clock is 7\n  backup finished at 7\nbrowser runs for 1, clock is 8\n  browser finished at 8"
+          }
+        ],
+        "hints": [
+          "The two lists must stay the same length: add `\"backup\"` to `names` and `2` to `work`.",
+          "The slice is the setting `SLICE` near the top."
+        ]
+      }
+    },
+    {
+      "title": "Files live in a tree of folders",
+      "body": "The operating system keeps storage in order. Data is held in files, files sit in **folders** (also called directories), and folders sit inside other folders. The whole thing forms a tree with one folder at the top, called the root.\n\nA **path** names a file by listing the folders on the way to it. On macOS and Linux the parts are separated by `/`, and the root is a lone `/` at the start:\n\n```text\n/home/sam/photos/cat.jpg\n```\n\nThat is the file `cat.jpg`, in the folder `photos`, in `sam`, in `home`, in the root. Windows writes paths with `\\` and a drive letter, such as `C:\\Users\\sam`.\n\n`split` can take the text to split at. Splitting a path at `/` gives its parts:\n\n```python\npath = \"/home/sam/photos/cat.jpg\"\nparts = path.split(\"/\")\nprint(parts)\n```\n\nThe first item is an empty string, because nothing comes before the first `/`. The last item is the file's name.",
+      "example": {
+        "title": "Taking a path apart",
+        "prompt": "Read a path and print the file's name, the folder it is in, and how many folders deep it is.",
+        "code": "path = input()\nparts = path.split(\"/\")\nlast = len(parts) - 1\nprint(\"File:\", parts[last])\nprint(\"In folder:\", parts[last - 1])\nprint(\"Folders deep:\", last - 1)\n",
+        "stdin": "/home/sam/photos/cat.jpg\n",
+        "output": "File: cat.jpg\nIn folder: photos\nFolders deep: 3",
+        "explanation": "Splitting at `/` gives five items: an empty string, `home`, `sam`, `photos`, and `cat.jpg`. The index of the last one is 4.\n\nThe file's name is the last item, and its folder is the one before it. The folders on the way are `home`, `sam`, and `photos`, so the file is 3 deep. That is `last - 1`, since the empty string at index 0 is not a folder.\n\nPrograms that open, save, or upload files all handle paths like this."
+      },
+      "practice": {
+        "title": "Whose file is it",
+        "prompt": "Paths in this system look like `/home/<user>/...`. Read a path and print the user it belongs to and the file's name.\n\n1. Split the path at `/`.\n2. Print `User:` and the item at index 2.\n3. Print `File:` and the last item.\n\nInput:\n\n```text\n/home/sam/photos/cat.jpg\n```\n\nExpected output:\n\n```text\nUser: sam\nFile: cat.jpg\n```",
+        "starter": "path = input()\n# Split the path, then print the user and the file name\n",
+        "solution": "path = input()\nparts = path.split(\"/\")\nprint(\"User:\", parts[2])\nprint(\"File:\", parts[len(parts) - 1])\n",
+        "tests": [
+          {
+            "stdin": "/home/sam/photos/cat.jpg\n",
+            "output": "User: sam\nFile: cat.jpg"
+          },
+          {
+            "stdin": "/home/ana/notes.txt\n",
+            "output": "User: ana\nFile: notes.txt"
+          },
+          {
+            "stdin": "/home/lee/work/2026/plans/budget.csv\n",
+            "output": "User: lee\nFile: budget.csv"
+          }
+        ],
+        "hints": [
+          "`parts = path.split(\"/\")` gives a list whose item 0 is empty and whose item 1 is `home`.",
+          "The last item is at index `len(parts) - 1`."
+        ]
+      }
+    },
+    {
+      "title": "The shell: typing to the operating system",
+      "body": "Clicking icons is one way to tell an operating system what to do. Engineers mostly use another: the **shell**, a program that reads commands you type and carries them out. The window it runs in is called a **terminal**.\n\nA command is a word, often followed by details. A few that everyone uses:\n\n| Command | What it does |\n| --- | --- |\n| `ls` | lists the files in the current folder |\n| `touch notes.txt` | creates an empty file |\n| `echo hello` | prints the text after it |\n| `cd photos` | moves into a folder |\n\nThe shell matters because typed commands can be saved in a file and run again. A saved list of commands is called a **script**. Setting up a server, testing a project, and shipping a release are all done by scripts.\n\nA shell is a loop: read a line, split it into words, look at the first word, act. You can model one over a pretend folder.",
+      "example": {
+        "title": "A toy shell",
+        "prompt": "Model a shell over a pretend folder that starts with one file. Run five commands through it: two that list the files and three that create one.",
+        "code": "files = [\"readme.txt\"]\n\ndef run(command):\n    words = command.split()\n    print(\"$\", command)\n    if words[0] == \"ls\":\n        for name in files:\n            print(name)\n    elif words[0] == \"touch\":\n        files.append(words[1])\n    else:\n        print(\"command not found:\", words[0])\n\nfor command in [\"ls\", \"touch notes.txt\", \"touch todo.txt\", \"ls\", \"dance\"]:\n    run(command)\n",
+        "output": "$ ls\nreadme.txt\n$ touch notes.txt\n$ touch todo.txt\n$ ls\nreadme.txt\nnotes.txt\ntodo.txt\n$ dance\ncommand not found: dance",
+        "explanation": "`run` splits each command into words. The first word picks the action, and for `touch` the second word is the file to create.\n\nThe line starting with `$` shows what was typed, the way a real terminal does. The first `ls` lists one file. After two `touch` commands, the second `ls` lists three.\n\n`dance` is not a command this shell knows, so it says so. A real shell does the same when you mistype a command."
+      },
+      "practice": {
+        "title": "Add echo",
+        "prompt": "Teach the toy shell the `echo` command, which prints the word that follows it.\n\n1. Add a branch for `echo` that prints `words[1]`.\n2. Leave the other branches and the list of commands as they are.\n\nExpected output:\n\n```text\n$ echo hello\nhello\n$ touch log.txt\n$ ls\nreadme.txt\nlog.txt\n$ echo done\ndone\n```",
+        "starter": "files = [\"readme.txt\"]\n\ndef run(command):\n    words = command.split()\n    print(\"$\", command)\n    if words[0] == \"ls\":\n        for name in files:\n            print(name)\n    elif words[0] == \"touch\":\n        files.append(words[1])\n    else:\n        print(\"command not found:\", words[0])\n\nfor command in [\"echo hello\", \"touch log.txt\", \"ls\", \"echo done\"]:\n    run(command)\n",
+        "solution": "files = [\"readme.txt\"]\n\ndef run(command):\n    words = command.split()\n    print(\"$\", command)\n    if words[0] == \"ls\":\n        for name in files:\n            print(name)\n    elif words[0] == \"touch\":\n        files.append(words[1])\n    elif words[0] == \"echo\":\n        print(words[1])\n    else:\n        print(\"command not found:\", words[0])\n\nfor command in [\"echo hello\", \"touch log.txt\", \"ls\", \"echo done\"]:\n    run(command)\n",
+        "tests": [
+          {
+            "output": "$ echo hello\nhello\n$ touch log.txt\n$ ls\nreadme.txt\nlog.txt\n$ echo done\ndone"
+          }
+        ],
+        "hints": [
+          "The new branch is `elif words[0] == \"echo\":` and goes before the `else`.",
+          "The word to print is `words[1]`."
+        ]
+      }
+    }
+  ],
+  "recap": "- The operating system runs every other program and shares the CPU, memory, and devices between them.\n- A process is a running program. The scheduler gives each one short turns, so they all seem to run at once.\n- Files sit in folders, and folders form a tree. A path lists the folders on the way to a file.\n- `text.split(\"/\")` breaks a string at each `/`.\n- A shell reads typed commands and carries them out. A script is a saved list of commands.\n\n**Studying this area** means learning what happens between your code and the hardware: processes, memory, threads, files, and why programs crash or freeze. **In this app:** **Learn How Computers Work** explains the CPU, memory, and disk, how data becomes bits, processes, threads, scheduling, files, and what the operating system does when you call `print`. **Learn Bash** teaches you to write shell scripts. Take **Learn Python** before Learn How Computers Work."
+}

@@ -1,0 +1,117 @@
+{
+  "id": "urls-and-dns",
+  "title": "URLs, Domains, and DNS",
+  "section": "How the Internet Fits In",
+  "summary": "Take a web address apart, see how a name becomes a number with DNS, and follow one page load from start to finish.",
+  "intro": "Every request needs an address that says which server to ask and what to ask it for. You type and click these addresses all day. Engineers read them all day too, in bug reports, in logs, and in links that lead to a 404. This lesson takes one apart and then follows it all the way to a response.",
+  "steps": [
+    {
+      "title": "The parts of a URL",
+      "body": "A web address is called a **URL**, short for uniform resource locator. Take `https://example.com/courses/python`.\n\n```diagram url-parts\nThe three parts of a URL and the question each one answers.\n```\n\n- `https` is the **scheme**. It names the set of rules the two programs will use to talk. HTTP is the web's set of rules, and HTTPS is HTTP with the messages scrambled so nobody between you and the server can read them.\n- `example.com` is the **domain name**: which server to contact.\n- `/courses/python` is the **path**: which thing on that server you want.\n\nThe standard library can split a URL for you. This form of `import` brings in one function from a module, so you can call it by its short name:\n\n```python\nfrom urllib.parse import urlsplit\n\nparts = urlsplit(\"https://example.com/courses/python\")\nprint(parts.scheme)\nprint(parts.hostname)\nprint(parts.path)\n```\n\n`urlsplit` returns a value with named parts, and a dot reaches each one.",
+      "example": {
+        "title": "Taking a URL apart",
+        "prompt": "Read a URL and print its scheme, its domain name, and its path, each with a label.",
+        "code": "from urllib.parse import urlsplit\n\nurl = input()\nparts = urlsplit(url)\nprint(\"Scheme:\", parts.scheme)\nprint(\"Domain:\", parts.hostname)\nprint(\"Path:\", parts.path)\n",
+        "stdin": "https://example.com/courses/python\n",
+        "output": "Scheme: https\nDomain: example.com\nPath: /courses/python",
+        "explanation": "`urlsplit` finds the three parts, and `parts.scheme`, `parts.hostname`, and `parts.path` read them.\n\nTwo URLs with the same domain and different paths reach the same server and get different answers. The path is the part the server's code branches on, just as `respond` compared `GET /home` and `GET /about`.\n\nThe library is called `urllib`, and its `parse` module holds the tools for reading URLs."
+      },
+      "practice": {
+        "title": "Is it secure",
+        "prompt": "Read a URL. Print its domain name and its path, and say whether the connection is scrambled.\n\n1. Split the URL with `urlsplit`.\n2. Print `Domain:` and the domain name, then `Path:` and the path.\n3. If the scheme is equal to `\"https\"`, print `Secure`. Otherwise print `Not secure`.\n\nInput:\n\n```text\nhttps://example.com/login\n```\n\nExpected output:\n\n```text\nDomain: example.com\nPath: /login\nSecure\n```",
+        "starter": "from urllib.parse import urlsplit\n\nurl = input()\nparts = urlsplit(url)\n# Print the domain, the path, and whether the URL is secure\n",
+        "solution": "from urllib.parse import urlsplit\n\nurl = input()\nparts = urlsplit(url)\nprint(\"Domain:\", parts.hostname)\nprint(\"Path:\", parts.path)\nif parts.scheme == \"https\":\n    print(\"Secure\")\nelse:\n    print(\"Not secure\")\n",
+        "tests": [
+          {
+            "stdin": "https://example.com/login\n",
+            "output": "Domain: example.com\nPath: /login\nSecure"
+          },
+          {
+            "stdin": "http://example.org/news/today\n",
+            "output": "Domain: example.org\nPath: /news/today\nNot secure"
+          },
+          {
+            "stdin": "https://shop.example/cart\n",
+            "output": "Domain: shop.example\nPath: /cart\nSecure"
+          }
+        ],
+        "hints": [
+          "The domain name is `parts.hostname` and the path is `parts.path`.",
+          "The scheme is a string, so compare it with one: `parts.scheme == \"https\"`."
+        ]
+      }
+    },
+    {
+      "title": "DNS: from a name to a number",
+      "body": "Computers on the internet do not find each other by name. Each one is reached by a number called an **IP address**, written as four numbers from 0 to 255 with dots between them, like `203.0.113.10`. Each of the four fits in one byte. This form is called IPv4. A newer and longer form, IPv6, exists because the short addresses ran out.\n\nNames exist because people are bad at remembering numbers. **DNS**, the Domain Name System, is the internet's lookup service: give it a domain name and it gives back the IP address. Your browser asks DNS before it can send any request.\n\nPython has a structure made for lookups, called a **dictionary**. It is written with curly braces and holds pairs: a **key** to look up, a colon, and the **value** stored for it.\n\n```python\nrecords = {\"example.com\": \"203.0.113.10\", \"example.org\": \"203.0.113.25\"}\nprint(records[\"example.com\"])\nprint(\"example.net\" in records)\nrecords[\"example.net\"] = \"203.0.113.40\"\nprint(len(records))\n```\n\nSquare brackets with a key give its value. `in` asks whether a key is there. Assigning to a new key adds a pair.",
+      "example": {
+        "title": "A small DNS",
+        "prompt": "Keep three DNS records in a dictionary and look up four names, one of which has no record.",
+        "code": "records = {\n    \"example.com\": \"203.0.113.10\",\n    \"example.org\": \"203.0.113.25\",\n    \"shop.example\": \"203.0.113.40\",\n}\n\nfor name in [\"example.org\", \"shop.example\", \"nowhere.example\", \"example.com\"]:\n    if name in records:\n        print(name, \"is at\", records[name])\n    else:\n        print(name, \"has no record\")\n",
+        "output": "example.org is at 203.0.113.25\nshop.example is at 203.0.113.40\nnowhere.example has no record\nexample.com is at 203.0.113.10",
+        "explanation": "A dictionary can be written over several lines, one pair per line, which is easier to read.\n\nFor each name, `name in records` checks that the key exists before `records[name]` reads its value. Asking for a key that is not there stops the program with a `KeyError`, the dictionary's version of `IndexError`.\n\nReal DNS is a worldwide system of servers, not one dictionary. No single computer could hold every name. The job is the same: a name goes in and an address comes out."
+      },
+      "practice": {
+        "title": "Look up a name",
+        "prompt": "Read a domain name and print its IP address from the records, or say that it has none.\n\n1. The starter has two records. Add a third: `mail.example` at `203.0.113.77`.\n2. Read a domain name with `input()`.\n3. If the name is in `records`, print its address. Otherwise print `No such domain`.\n\nInput:\n\n```text\nmail.example\n```\n\nExpected output:\n\n```text\n203.0.113.77\n```",
+        "starter": "records = {\"example.com\": \"203.0.113.10\", \"example.org\": \"203.0.113.25\"}\n# Add the record for mail.example\n\nname = input()\n# Print the address for the name, or No such domain\n",
+        "solution": "records = {\"example.com\": \"203.0.113.10\", \"example.org\": \"203.0.113.25\"}\nrecords[\"mail.example\"] = \"203.0.113.77\"\n\nname = input()\nif name in records:\n    print(records[name])\nelse:\n    print(\"No such domain\")\n",
+        "tests": [
+          {
+            "stdin": "mail.example\n",
+            "output": "203.0.113.77"
+          },
+          {
+            "stdin": "example.com\n",
+            "output": "203.0.113.10"
+          },
+          {
+            "stdin": "example.net\n",
+            "output": "No such domain"
+          }
+        ],
+        "hints": [
+          "Add a pair by assigning to a new key: `records[\"mail.example\"] = \"203.0.113.77\"`.",
+          "Check with `if name in records:` before reading `records[name]`."
+        ]
+      }
+    },
+    {
+      "title": "One page load, start to finish",
+      "body": "You now have every piece of what happens when you press Enter on a URL:\n\n1. The browser splits the URL into scheme, domain name, and path.\n2. It asks DNS for the IP address of the domain name.\n3. It sends a request for the path to the server at that address.\n4. The server's code runs and sends back a response.\n5. The browser draws the response on the screen.\n\nDNS gives a site a useful freedom. A site can move to a new computer with a new IP address and keep its name. Only the DNS record changes, and every link to the site keeps working.\n\nIt also explains a classic failure. When DNS breaks, the internet looks dead even though every server is fine, because no name can be turned into an address. An engineer told \"the site is unreachable\" checks the name lookup before blaming the server.",
+      "example": {
+        "title": "A tiny internet",
+        "prompt": "Read a URL and follow it through all the steps: split it, look up the address, and ask the server at that address for the path.",
+        "code": "from urllib.parse import urlsplit\n\ndns = {\"example.com\": \"203.0.113.10\", \"shop.example\": \"203.0.113.20\"}\n\ndef respond(address, path):\n    if address == \"203.0.113.10\" and path == \"/\":\n        return \"200 OK: Welcome to Example\"\n    elif address == \"203.0.113.20\" and path == \"/cart\":\n        return \"200 OK: Your cart is empty\"\n    else:\n        return \"404 Not Found\"\n\nparts = urlsplit(input())\nprint(\"1. Look up\", parts.hostname)\nif parts.hostname in dns:\n    address = dns[parts.hostname]\n    print(\"2. The address is\", address)\n    print(\"3. Ask for\", parts.path)\n    print(\"4.\", respond(address, parts.path))\nelse:\n    print(\"2. No address found, so no request is sent\")\n",
+        "stdin": "https://shop.example/cart\n",
+        "output": "1. Look up shop.example\n2. The address is 203.0.113.20\n3. Ask for /cart\n4. 200 OK: Your cart is empty",
+        "explanation": "The dictionary `dns` plays the name lookup, and `respond` plays every server at once: it answers according to the address the request went to and the path it asked for.\n\nFor `https://shop.example/cart`, the name is found, the request goes to `203.0.113.20`, and that server has a `/cart` page.\n\nTry `https://example.com/cart`. The lookup works, but that server has no such page, so it answers 404. Try `https://nowhere.example/` and the trip ends at step 2."
+      },
+      "practice": {
+        "title": "The shop moves",
+        "prompt": "The shop moved to a new server at `203.0.113.99`. Its name stays the same.\n\n1. Change the DNS record for `shop.example` to the new address.\n2. Change the address in `respond` so the shop's server answers at the new address.\n3. Do not change anything else. The same URLs must keep working.\n\nInput:\n\n```text\nhttps://shop.example/cart\n```\n\nExpected output:\n\n```text\n1. Look up shop.example\n2. The address is 203.0.113.99\n3. Ask for /cart\n4. 200 OK: Your cart is empty\n```",
+        "starter": "from urllib.parse import urlsplit\n\ndns = {\"example.com\": \"203.0.113.10\", \"shop.example\": \"203.0.113.20\"}\n\ndef respond(address, path):\n    if address == \"203.0.113.10\" and path == \"/\":\n        return \"200 OK: Welcome to Example\"\n    elif address == \"203.0.113.20\" and path == \"/cart\":\n        return \"200 OK: Your cart is empty\"\n    else:\n        return \"404 Not Found\"\n\nparts = urlsplit(input())\nprint(\"1. Look up\", parts.hostname)\nif parts.hostname in dns:\n    address = dns[parts.hostname]\n    print(\"2. The address is\", address)\n    print(\"3. Ask for\", parts.path)\n    print(\"4.\", respond(address, parts.path))\nelse:\n    print(\"2. No address found, so no request is sent\")\n",
+        "solution": "from urllib.parse import urlsplit\n\ndns = {\"example.com\": \"203.0.113.10\", \"shop.example\": \"203.0.113.99\"}\n\ndef respond(address, path):\n    if address == \"203.0.113.10\" and path == \"/\":\n        return \"200 OK: Welcome to Example\"\n    elif address == \"203.0.113.99\" and path == \"/cart\":\n        return \"200 OK: Your cart is empty\"\n    else:\n        return \"404 Not Found\"\n\nparts = urlsplit(input())\nprint(\"1. Look up\", parts.hostname)\nif parts.hostname in dns:\n    address = dns[parts.hostname]\n    print(\"2. The address is\", address)\n    print(\"3. Ask for\", parts.path)\n    print(\"4.\", respond(address, parts.path))\nelse:\n    print(\"2. No address found, so no request is sent\")\n",
+        "tests": [
+          {
+            "stdin": "https://shop.example/cart\n",
+            "output": "1. Look up shop.example\n2. The address is 203.0.113.99\n3. Ask for /cart\n4. 200 OK: Your cart is empty"
+          },
+          {
+            "stdin": "https://example.com/\n",
+            "output": "1. Look up example.com\n2. The address is 203.0.113.10\n3. Ask for /\n4. 200 OK: Welcome to Example"
+          },
+          {
+            "stdin": "https://nowhere.example/\n",
+            "output": "1. Look up nowhere.example\n2. No address found, so no request is sent"
+          }
+        ],
+        "hints": [
+          "The address `203.0.113.20` appears in two places: the `dns` dictionary and the `elif` in `respond`.",
+          "Change both to `203.0.113.99`. The URL the user types does not change at all."
+        ]
+      }
+    }
+  ],
+  "recap": "- A URL has a scheme (the rules for talking), a domain name (which server), and a path (which thing on it).\n- HTTPS is HTTP with the messages scrambled in transit.\n- Computers are reached by IP address. DNS turns a domain name into one.\n- A dictionary holds key and value pairs: `records[key]` reads a value and `key in records` checks for a key.\n- A page load is: split the URL, look up the address, send the request, get the response, draw it."
+}

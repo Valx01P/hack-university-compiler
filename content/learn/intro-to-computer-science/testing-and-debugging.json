@@ -1,0 +1,88 @@
+{
+  "id": "testing-and-debugging",
+  "title": "Testing and Debugging",
+  "section": "A Tour of Computer Science",
+  "summary": "Check code with code: write small tests, let a failing test point at a bug, and find a bug by watching values instead of guessing.",
+  "intro": "Code that runs is not the same as code that is right. **Testing** is checking, with more code, that a program does what it should, and that it still does after every change. **Debugging** is finding out why it does not. Together they take up more of an engineer's week than writing new code, and teams that do them well ship faster, because they are not afraid to change things.",
+  "steps": [
+    {
+      "title": "A test is code that checks code",
+      "body": "So far you have checked a program by running it and reading the output. That works once. A **test** does the checking for you, the same way every time.\n\nA test calls a function with an input whose right answer you already know, and compares. A small helper makes the result easy to read:\n\n```python\ndef check(name, got, expected):\n    if got == expected:\n        print(\"PASS\", name)\n    else:\n        print(\"FAIL\", name, \"got\", got, \"expected\", expected)\n\ncheck(\"two plus two\", 2 + 2, 4)\n```\n\n`got` is what the code produced. `expected` is what you know to be right.\n\nGood tests cover the ordinary cases and the edges where a rule changes. For \"children under 12 pay 5\", the tests that matter most are 11 and 12.\n\nOnce written, tests run in a second. After every change you run them all, and a `FAIL` tells you that you broke something before a user finds out.",
+      "example": {
+        "title": "Tests for a ticket price",
+        "prompt": "Write four tests for a function that prices a ticket: 5 for children under 12 and 9 for everyone else.",
+        "code": "def ticket_price(age):\n    if age < 12:\n        return 5\n    else:\n        return 9\n\ndef check(name, got, expected):\n    if got == expected:\n        print(\"PASS\", name)\n    else:\n        print(\"FAIL\", name, \"got\", got, \"expected\", expected)\n\ncheck(\"a small child\", ticket_price(4), 5)\ncheck(\"just under the edge\", ticket_price(11), 5)\ncheck(\"on the edge\", ticket_price(12), 9)\ncheck(\"an adult\", ticket_price(40), 9)\n",
+        "output": "PASS a small child\nPASS just under the edge\nPASS on the edge\nPASS an adult",
+        "explanation": "Each `check` line is one test. It calls `ticket_price` with an age and passes the result along with the price the rule says it should be.\n\nAll four pass. The second and third tests sit on either side of the edge at 12. If someone later changes `<` to `<=` by mistake, the third test fails at once and names the problem: got 5, expected 9.\n\nThe tests also say what the function is for. A new teammate can read them as a list of promises."
+      },
+      "practice": {
+        "title": "Tests for a shipping rule",
+        "prompt": "The function `shipping` charges 0 for totals of 50 or more and 6 below that. One test is written. Add three more.\n\n1. Add a test named `just under the edge` that expects `shipping(49)` to be `6`.\n2. Add a test named `on the edge` that expects `shipping(50)` to be `0`.\n3. Add a test named `a big order` that expects `shipping(200)` to be `0`.\n\nExpected output:\n\n```text\nPASS a small order\nPASS just under the edge\nPASS on the edge\nPASS a big order\n```",
+        "starter": "def shipping(total):\n    if total >= 50:\n        return 0\n    else:\n        return 6\n\ndef check(name, got, expected):\n    if got == expected:\n        print(\"PASS\", name)\n    else:\n        print(\"FAIL\", name, \"got\", got, \"expected\", expected)\n\ncheck(\"a small order\", shipping(10), 6)\n# Add the three tests here\n",
+        "solution": "def shipping(total):\n    if total >= 50:\n        return 0\n    else:\n        return 6\n\ndef check(name, got, expected):\n    if got == expected:\n        print(\"PASS\", name)\n    else:\n        print(\"FAIL\", name, \"got\", got, \"expected\", expected)\n\ncheck(\"a small order\", shipping(10), 6)\ncheck(\"just under the edge\", shipping(49), 6)\ncheck(\"on the edge\", shipping(50), 0)\ncheck(\"a big order\", shipping(200), 0)\n",
+        "tests": [
+          {
+            "output": "PASS a small order\nPASS just under the edge\nPASS on the edge\nPASS a big order"
+          }
+        ],
+        "hints": [
+          "A test is one line: `check(\"just under the edge\", shipping(49), 6)`.",
+          "The three values are the name, the call, and the answer you expect."
+        ]
+      }
+    },
+    {
+      "title": "A failing test points at the bug",
+      "body": "A test that fails is good news. It found a bug in a second, on your computer, with a message that says what went wrong.\n\nTake a rule with a twist: a year is a leap year if it divides by 4, except that century years must also divide by 400. So 2024 and 2000 are leap years, and 1900 is not.\n\nA first try that only checks \"divides by 4\" passes the easy tests and fails one:\n\n```python\ndef is_leap(year):\n    return year % 4 == 0\n\nprint(is_leap(2024), is_leap(1900))\n```\n\nThat shows `True True`, and the second answer is wrong. A test for 1900 would print `FAIL century year got True expected False`, which says exactly which case is broken and how.\n\nThe fix goes in the function, never in the test. Then you run every test again, because a fix for one case can break another.",
+      "example": {
+        "title": "Fixing the leap year",
+        "prompt": "Show the corrected leap year function passing five tests, including the century years that the first try got wrong.",
+        "code": "def is_leap(year):\n    if year % 400 == 0:\n        return True\n    elif year % 100 == 0:\n        return False\n    else:\n        return year % 4 == 0\n\ndef check(name, got, expected):\n    if got == expected:\n        print(\"PASS\", name)\n    else:\n        print(\"FAIL\", name, \"got\", got, \"expected\", expected)\n\ncheck(\"an ordinary leap year\", is_leap(2024), True)\ncheck(\"an ordinary year\", is_leap(2023), False)\ncheck(\"a century year\", is_leap(1900), False)\ncheck(\"a 400 year\", is_leap(2000), True)\ncheck(\"another century year\", is_leap(2100), False)\n",
+        "output": "PASS an ordinary leap year\nPASS an ordinary year\nPASS a century year\nPASS a 400 year\nPASS another century year",
+        "explanation": "The function checks the most special case first. A year that divides by 400 is a leap year. Any other year that divides by 100 is not. Everything else follows the rule of 4.\n\nThe first try returned `year % 4 == 0` for every year. It failed the two century tests, because 1900 and 2100 divide by 4.\n\nAll five pass now. The tests stay in the project, so if anyone simplifies this function carelessly in the future, the century tests will fail and tell them."
+      },
+      "practice": {
+        "title": "Make the tests pass",
+        "prompt": "The function `grade` should return `\"A\"` for 90 or more, `\"B\"` for 80 to 89, and `\"C\"` for anything lower. It has a bug, and two of the five tests fail.\n\n1. Run the starter and read the `FAIL` lines.\n2. Fix the function. Do not change the tests.\n\nExpected output:\n\n```text\nPASS a high score\nPASS exactly 90\nPASS a middle score\nPASS exactly 80\nPASS a low score\n```",
+        "starter": "def grade(score):\n    if score > 90:\n        return \"A\"\n    elif score > 80:\n        return \"B\"\n    else:\n        return \"C\"\n\ndef check(name, got, expected):\n    if got == expected:\n        print(\"PASS\", name)\n    else:\n        print(\"FAIL\", name, \"got\", got, \"expected\", expected)\n\ncheck(\"a high score\", grade(95), \"A\")\ncheck(\"exactly 90\", grade(90), \"A\")\ncheck(\"a middle score\", grade(85), \"B\")\ncheck(\"exactly 80\", grade(80), \"B\")\ncheck(\"a low score\", grade(42), \"C\")\n",
+        "solution": "def grade(score):\n    if score >= 90:\n        return \"A\"\n    elif score >= 80:\n        return \"B\"\n    else:\n        return \"C\"\n\ndef check(name, got, expected):\n    if got == expected:\n        print(\"PASS\", name)\n    else:\n        print(\"FAIL\", name, \"got\", got, \"expected\", expected)\n\ncheck(\"a high score\", grade(95), \"A\")\ncheck(\"exactly 90\", grade(90), \"A\")\ncheck(\"a middle score\", grade(85), \"B\")\ncheck(\"exactly 80\", grade(80), \"B\")\ncheck(\"a low score\", grade(42), \"C\")\n",
+        "tests": [
+          {
+            "output": "PASS a high score\nPASS exactly 90\nPASS a middle score\nPASS exactly 80\nPASS a low score"
+          }
+        ],
+        "hints": [
+          "Both failing tests are on an edge: exactly 90 and exactly 80.",
+          "\"90 or more\" includes 90, so the comparison is `>=`."
+        ]
+      }
+    },
+    {
+      "title": "Debugging: look, do not guess",
+      "body": "When a program gives a wrong answer and no error, the temptation is to stare at the code and guess. A method is faster:\n\n1. Make the bug happen on purpose, with the smallest input that shows it.\n2. Print the values at each step, so you can watch what the program really does.\n3. Find the first line where a value is not what you expected.\n4. Fix that line, and run the tests again.\n\nThe output of those prints is called a **trace**. It replaces what you think the code does with what it does.\n\n```python\ntotal = 0\nfor n in [4, 6]:\n    total += n\n    print(\"n is\", n, \"and total is\", total)\n```\n\nThe bug is nearly always in the gap between the last value that was right and the first that was wrong. Debugging tools called debuggers let you pause a program and look at its variables without adding prints, but the method is the same.\n\nRemove the prints when the bug is fixed.",
+      "example": {
+        "title": "Watching a total go wrong",
+        "prompt": "This function should add up a list of prices but returns only the last one. Trace it with a print inside the loop to see why.",
+        "code": "def total_of(prices):\n    for price in prices:\n        total = 0\n        total += price\n        print(\"after\", price, \"the total is\", total)\n    return total\n\nprint(\"Result:\", total_of([10, 20, 30]))\n",
+        "output": "after 10 the total is 10\nafter 20 the total is 20\nafter 30 the total is 30\nResult: 30",
+        "explanation": "The trace shows the total after each price: 10, then 20, then 30. A running total should have gone 10, 30, 60. The first wrong value is on the second line of the trace.\n\nSo the total is being wiped between iterations. Looking at the loop with that in mind, `total = 0` is inside it, and every trip starts again from zero.\n\nThe fix is to move `total = 0` above the `for` line. The trace found in seconds what staring might have missed, because the code \"looked right\"."
+      },
+      "practice": {
+        "title": "Find it with a trace",
+        "prompt": "The function `count_long` should count the words with more than 4 letters. For the list in the starter the right answer is 3, and it returns something else.\n\n1. Add a `print` inside the loop that shows `word` and `count`, and run it.\n2. Find the line that makes the count wrong, and fix it.\n3. Remove your `print` before you press Check.\n\nExpected output:\n\n```text\nLong words: 3\n```",
+        "starter": "def count_long(words):\n    count = 0\n    for word in words:\n        if len(word) > 4:\n            count = 1\n    return count\n\nprint(\"Long words:\", count_long([\"apple\", \"fig\", \"banana\", \"kiwi\", \"cherry\"]))\n",
+        "solution": "def count_long(words):\n    count = 0\n    for word in words:\n        if len(word) > 4:\n            count += 1\n    return count\n\nprint(\"Long words:\", count_long([\"apple\", \"fig\", \"banana\", \"kiwi\", \"cherry\"]))\n",
+        "tests": [
+          {
+            "output": "Long words: 3"
+          }
+        ],
+        "hints": [
+          "A trace line such as `print(word, count)` at the end of the loop shows the count never passing 1.",
+          "`count = 1` stores 1 every time. Adding 1 is `count += 1`."
+        ]
+      }
+    }
+  ],
+  "recap": "- A test calls code with an input whose right answer is known, and compares.\n- Test the ordinary cases and the edges where a rule changes.\n- A failing test is useful: it names the broken case. Fix the code, then run every test again.\n- To debug, make the bug happen, print the values step by step, and find the first one that is wrong.\n- Tests stay in the project and guard against the same bug coming back.\n\n**Studying this area** means learning to design tests that catch real bugs, to use a testing tool, and to debug with a method. **In this app:** **Learn Testing and Debugging with Python** starts with `assert`, Python's built-in way to state a fact that must hold, and goes on to the `unittest` tool, edge cases, writing tests before the code, test doubles, and debugging by reproducing a bug, reading tracebacks, and halving the search. Take **Learn Python** first."
+}

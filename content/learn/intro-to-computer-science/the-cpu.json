@@ -1,0 +1,98 @@
+{
+  "id": "the-cpu",
+  "title": "The CPU: Fetch, Decode, Execute",
+  "section": "How a Computer Runs Your Program",
+  "summary": "Build a tiny model of a CPU, give it machine code to run, and see how your Python reaches the real one.",
+  "intro": "When an ad says a laptop has \"3 GHz, 8 cores\", it is describing one chip: the **CPU**, short for central processing unit. The CPU is the part that carries out instructions. It knows only tiny ones, such as \"load this number\" and \"add that number\". Everything a computer does, from this page to a video game, is built out of them. In this lesson you build a small CPU in Python and program it.",
+  "steps": [
+    {
+      "title": "Fetch, decode, execute",
+      "body": "The CPU's own instructions are called **machine code**. They sit in RAM as numbers, and the CPU repeats one cycle forever:\n\n1. **Fetch** the next instruction from memory.\n2. **Decode** it: work out which operation it is.\n3. **Execute** it, then go back to step 1.\n\n```diagram fetch-decode-execute\nThe cycle a CPU repeats for every instruction, billions of times a second.\n```\n\nThe model in the example keeps a program in two lists. `ops` holds each instruction's name and `args` holds the number that goes with it.\n\nTwo variables stand for parts of the CPU. `pc`, the **program counter**, is the position of the next instruction. `acc`, the **accumulator**, is a slot inside the CPU that holds the value being worked on. Slots inside a CPU are called **registers**.\n\nEach trip around the `while` loop is one cycle. Reading `ops[pc]` is the fetch, the `if` and `elif` chain is the decode, and the indented line that runs is the execute.",
+      "example": {
+        "title": "A CPU with three instructions",
+        "prompt": "Run a four-instruction program on a model CPU that knows LOAD, ADD, and PRINT.",
+        "code": "ops = [\"LOAD\", \"ADD\", \"ADD\", \"PRINT\"]\nargs = [5, 3, 2, 0]\n\npc = 0\nacc = 0\nwhile pc < len(ops):\n    op = ops[pc]\n    arg = args[pc]\n    pc += 1\n    if op == \"LOAD\":\n        acc = arg\n    elif op == \"ADD\":\n        acc += arg\n    elif op == \"PRINT\":\n        print(acc)\n",
+        "output": "10",
+        "explanation": "The program says: load 5, add 3, add 2, print. The loop fetches each instruction by its position, moves `pc` on by one, and runs the matching line. `acc` goes 5, 8, 10, and `PRINT` shows 10.\n\n`PRINT` needs no number, so its `arg` is 0 and is ignored.\n\nChange the lists and you change the program without touching the loop. That is the idea behind every computer: the machine stays the same, and the instructions in memory decide what it does."
+      },
+      "practice": {
+        "title": "Teach the CPU to subtract and multiply",
+        "prompt": "The program in the starter uses two instructions the CPU does not know yet, `SUB` and `MUL`, so it prints the wrong answer.\n\n1. Add an `elif` for `SUB` that subtracts `arg` from `acc`.\n2. Add an `elif` for `MUL` that multiplies `acc` by `arg`.\n\nThe program loads 10, subtracts 4, multiplies by 7, and prints.\n\nExpected output:\n\n```text\n42\n```",
+        "starter": "ops = [\"LOAD\", \"SUB\", \"MUL\", \"PRINT\"]\nargs = [10, 4, 7, 0]\n\npc = 0\nacc = 0\nwhile pc < len(ops):\n    op = ops[pc]\n    arg = args[pc]\n    pc += 1\n    if op == \"LOAD\":\n        acc = arg\n    elif op == \"ADD\":\n        acc += arg\n    # Add SUB and MUL here\n    elif op == \"PRINT\":\n        print(acc)\n",
+        "solution": "ops = [\"LOAD\", \"SUB\", \"MUL\", \"PRINT\"]\nargs = [10, 4, 7, 0]\n\npc = 0\nacc = 0\nwhile pc < len(ops):\n    op = ops[pc]\n    arg = args[pc]\n    pc += 1\n    if op == \"LOAD\":\n        acc = arg\n    elif op == \"ADD\":\n        acc += arg\n    elif op == \"SUB\":\n        acc -= arg\n    elif op == \"MUL\":\n        acc *= arg\n    elif op == \"PRINT\":\n        print(acc)\n",
+        "tests": [
+          {
+            "output": "42"
+          }
+        ],
+        "hints": [
+          "Copy the shape of the `ADD` lines: `elif op == \"SUB\":` and under it `acc -= arg`.",
+          "Multiplying is `acc *= arg`."
+        ]
+      }
+    },
+    {
+      "title": "Jumps: how machine code repeats",
+      "body": "A CPU has no `for` and no `while`. It has something simpler: a **jump**, which changes the program counter so that the next instruction comes from somewhere else. A jump that happens only when a condition holds is how machine code makes both decisions and loops.\n\nAdd one instruction to the model:\n\n```python norun\nelif op == \"JUMP_IF_POSITIVE\":\n    if acc > 0:\n        pc = arg\n```\n\nIf the accumulator is above 0, the next instruction is the one at position `arg`. If not, the CPU carries on with the instruction after the jump.\n\nThis four-instruction program counts down from 3:\n\n| Position | Instruction | Meaning |\n| --- | --- | --- |\n| 0 | `LOAD 3` | put 3 in the accumulator |\n| 1 | `PRINT` | show it |\n| 2 | `SUB 1` | take 1 away |\n| 3 | `JUMP_IF_POSITIVE 1` | if it is above 0, go back to position 1 |\n\nPositions 1 to 3 run again and again until the accumulator reaches 0. That is a `while` loop, built from a subtraction and a jump.",
+      "example": {
+        "title": "A countdown in machine code",
+        "prompt": "Run the countdown program on a model CPU that can jump, and count how many instructions it executes.",
+        "code": "ops = [\"LOAD\", \"PRINT\", \"SUB\", \"JUMP_IF_POSITIVE\"]\nargs = [3, 0, 1, 1]\n\npc = 0\nacc = 0\nsteps = 0\nwhile pc < len(ops):\n    op = ops[pc]\n    arg = args[pc]\n    pc += 1\n    steps += 1\n    if op == \"LOAD\":\n        acc = arg\n    elif op == \"SUB\":\n        acc -= arg\n    elif op == \"PRINT\":\n        print(acc)\n    elif op == \"JUMP_IF_POSITIVE\":\n        if acc > 0:\n            pc = arg\nprint(\"Instructions executed:\", steps)\n",
+        "output": "3\n2\n1\nInstructions executed: 10",
+        "explanation": "After `LOAD 3`, the CPU prints 3, subtracts 1, and reaches the jump. The accumulator is 2, which is above 0, so `pc` becomes 1 and the print runs again.\n\nThe third time around, the accumulator reaches 0. The jump does nothing, `pc` moves past the end of the list, and the loop ends.\n\nThe program has 4 instructions, and the CPU executed 10: one load, then three trips around the 3-instruction loop. When Python runs your `while` loop, the real CPU is doing jumps like this."
+      },
+      "practice": {
+        "title": "Program the CPU",
+        "prompt": "Change the machine code in the starter, not the CPU. Make the program count down from 8 in steps of 2, so it prints 8, 6, 4, and 2.\n\n1. Change the numbers in `args` so the program loads 8 and subtracts 2.\n2. Leave `ops` and the loop as they are.\n\nExpected output:\n\n```text\n8\n6\n4\n2\nInstructions executed: 13\n```",
+        "starter": "ops = [\"LOAD\", \"PRINT\", \"SUB\", \"JUMP_IF_POSITIVE\"]\nargs = [3, 0, 1, 1]\n\npc = 0\nacc = 0\nsteps = 0\nwhile pc < len(ops):\n    op = ops[pc]\n    arg = args[pc]\n    pc += 1\n    steps += 1\n    if op == \"LOAD\":\n        acc = arg\n    elif op == \"SUB\":\n        acc -= arg\n    elif op == \"PRINT\":\n        print(acc)\n    elif op == \"JUMP_IF_POSITIVE\":\n        if acc > 0:\n            pc = arg\nprint(\"Instructions executed:\", steps)\n",
+        "solution": "ops = [\"LOAD\", \"PRINT\", \"SUB\", \"JUMP_IF_POSITIVE\"]\nargs = [8, 0, 2, 1]\n\npc = 0\nacc = 0\nsteps = 0\nwhile pc < len(ops):\n    op = ops[pc]\n    arg = args[pc]\n    pc += 1\n    steps += 1\n    if op == \"LOAD\":\n        acc = arg\n    elif op == \"SUB\":\n        acc -= arg\n    elif op == \"PRINT\":\n        print(acc)\n    elif op == \"JUMP_IF_POSITIVE\":\n        if acc > 0:\n            pc = arg\nprint(\"Instructions executed:\", steps)\n",
+        "tests": [
+          {
+            "output": "8\n6\n4\n2\nInstructions executed: 13"
+          }
+        ],
+        "hints": [
+          "The first number in `args` belongs to `LOAD`. It is the starting value.",
+          "The third number in `args` belongs to `SUB`. It is the size of each step."
+        ]
+      }
+    },
+    {
+      "title": "From Python to the CPU",
+      "body": "Your Python code is not machine code, so the CPU cannot run it directly. A program called the **interpreter** does. It reads your whole file, turns it into simple instructions of its own, and carries them out one by one in a loop, much like the loop you just wrote. The interpreter itself is machine code.\n\nOther languages use a **compiler**: a program that translates all your code into machine code ahead of time. The CPU then runs the result directly, with no interpreter in between.\n\n| | Interpreter | Compiler |\n| --- | --- | --- |\n| To run a change | run it at once | translate first, then run |\n| Speed when running | slower | faster |\n| Examples | Python | C++, Go |\n\nMany languages mix the two. JavaScript and Java start by interpreting and compile the busiest parts while the program runs.\n\nNow the ad makes sense. \"3 GHz\" means the CPU's clock ticks 3 billion times a second, and a modern CPU finishes several simple instructions per tick. Each **core** is a CPU of its own, so 8 cores can run 8 streams of instructions at the same moment.",
+      "example": {
+        "title": "How long would a billion steps take",
+        "prompt": "Count the instructions the countdown program executes for a starting value read from input, and work out how many times a CPU doing a billion instructions a second could run it each second.",
+        "code": "ops = [\"LOAD\", \"PRINT\", \"SUB\", \"JUMP_IF_POSITIVE\"]\nargs = [int(input()), 0, 1, 1]\n\npc = 0\nacc = 0\nsteps = 0\nwhile pc < len(ops):\n    op = ops[pc]\n    arg = args[pc]\n    pc += 1\n    steps += 1\n    if op == \"LOAD\":\n        acc = arg\n    elif op == \"SUB\":\n        acc -= arg\n    elif op == \"JUMP_IF_POSITIVE\":\n        if acc > 0:\n            pc = arg\nprint(\"Instructions executed:\", steps)\nprint(\"Runs per second:\", 10 ** 9 // steps)\n",
+        "stdin": "1000\n",
+        "output": "Instructions executed: 3001\nRuns per second: 333222",
+        "explanation": "This CPU has no line for `PRINT`, so that instruction is fetched and counted but shows nothing. That keeps the output short.\n\nCounting down from 1000 takes 3001 instructions: one load, then a thousand trips around a 3-instruction loop. A real CPU at a billion instructions a second could do that whole countdown about 333,000 times every second.\n\nThis model is itself an interpreter. Python is running a loop that runs your machine code, which is one reason interpreted code is slower than compiled code."
+      },
+      "practice": {
+        "title": "Seconds of work",
+        "prompt": "A CPU executes 2 billion instructions a second. Read the number of instructions a task needs and print how many whole seconds it takes and how many times the task could run in a minute.\n\n1. Read the number of instructions with `int(input())`.\n2. Print `Seconds:` and the instructions divided by the speed, using `//`.\n3. Print `Runs per minute:` and 60 times the speed divided by the instructions, using `//`.\n\nInput:\n\n```text\n6000000000\n```\n\nExpected output:\n\n```text\nSeconds: 3\nRuns per minute: 20\n```",
+        "starter": "speed = 2 * 10 ** 9\ninstructions = int(input())\n# Print the whole seconds the task takes, and the runs per minute\n",
+        "solution": "speed = 2 * 10 ** 9\ninstructions = int(input())\nprint(\"Seconds:\", instructions // speed)\nprint(\"Runs per minute:\", 60 * speed // instructions)\n",
+        "tests": [
+          {
+            "stdin": "6000000000\n",
+            "output": "Seconds: 3\nRuns per minute: 20"
+          },
+          {
+            "stdin": "500\n",
+            "output": "Seconds: 0\nRuns per minute: 240000000"
+          },
+          {
+            "stdin": "40000000000\n",
+            "output": "Seconds: 20\nRuns per minute: 3"
+          }
+        ],
+        "hints": [
+          "Whole seconds are `instructions // speed`.",
+          "Runs per minute are `60 * speed // instructions`."
+        ]
+      }
+    }
+  ],
+  "recap": "- The CPU carries out machine code: tiny instructions stored in memory as numbers.\n- It repeats one cycle: fetch the next instruction, decode it, execute it.\n- The program counter holds the position of the next instruction, and registers hold the values being worked on.\n- A jump changes the program counter. Decisions and loops are made of jumps.\n- An interpreter carries out your code step by step. A compiler translates it to machine code ahead of time."
+}

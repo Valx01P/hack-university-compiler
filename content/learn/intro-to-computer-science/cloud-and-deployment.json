@@ -1,0 +1,88 @@
+{
+  "id": "cloud-and-deployment",
+  "title": "Cloud and Deployment",
+  "section": "A Tour of Computer Science",
+  "summary": "Follow code from a laptop to its users: why it breaks on other computers, how a pipeline ships it safely, and what renting servers costs.",
+  "intro": "A program that runs on your computer helps nobody else. **Deployment** is the work of getting code onto the computers that serve users, and doing it again safely for every change, often many times a day. Those computers are usually rented from a company that owns huge buildings full of them, which is what people mean by **the cloud**. This area is about everything between \"it works for me\" and \"it works for everyone\".",
+  "steps": [
+    {
+      "title": "It works on my machine",
+      "body": "A program is never only its code. It needs the right version of its language and of every piece of other software it uses. Move the code to a computer where one of those is different, and it can fail. \"It works on my machine\" is the oldest excuse in software.\n\nThe fix starts with writing down what the program needs, and checking a computer against that list. Two dictionaries can hold the list and the computer. A `for` loop over a dictionary gives you its keys, one at a time:\n\n```python\nneeds = {\"python\": \"3.12\", \"sqlite\": \"3.45\"}\nfor name in needs:\n    print(name, \"must be version\", needs[name])\n```\n\nA **container** goes one step further. It packs the program together with everything on its list into one unit, and that unit runs the same way on any computer. The most used tool for building containers is called Docker. With a container, the laptop and the server cannot disagree, because the program brings its own surroundings.",
+      "example": {
+        "title": "Checking two computers",
+        "prompt": "Check a laptop and a server against the list of what a program needs, and report every difference.",
+        "code": "needs = {\"python\": \"3.12\", \"sqlite\": \"3.45\", \"timezone\": \"UTC\"}\n\nlaptop = {\"python\": \"3.12\", \"sqlite\": \"3.45\", \"timezone\": \"UTC\"}\nserver = {\"python\": \"3.9\", \"timezone\": \"UTC\"}\n\ndef check(label, machine):\n    problems = 0\n    for name in needs:\n        if name not in machine:\n            print(f\"{label}: {name} is missing\")\n            problems += 1\n        elif machine[name] != needs[name]:\n            print(f\"{label}: {name} is {machine[name]}, needs {needs[name]}\")\n            problems += 1\n    print(f\"{label}: {problems} problems\")\n\ncheck(\"laptop\", laptop)\ncheck(\"server\", server)\n",
+        "output": "laptop: 0 problems\nserver: python is 3.9, needs 3.12\nserver: sqlite is missing\nserver: 2 problems",
+        "explanation": "`check` loops over the keys of `needs`. For each one it asks two questions about the machine: is the thing there at all, and is it the right version?\n\nThe laptop matches the list exactly, so it reports 0 problems. The server has an older Python and no sqlite, so it reports 2. The same code would run on one and fail on the other.\n\nVersion numbers are stored as strings here, because `\"3.12\"` is a label and not a quantity. A container removes the whole question by carrying Python 3.12 and sqlite 3.45 inside it."
+      },
+      "practice": {
+        "title": "Check a new server",
+        "prompt": "A new server is being set up. Report what is wrong with it.\n\n1. Loop over the keys of `needs`.\n2. If a name is not in `server`, print the name and `is missing`.\n3. If the version is different, print the name and `has the wrong version`.\n4. Count the problems and print `Problems:` and the count.\n\nExpected output:\n\n```text\nnode has the wrong version\ngit is missing\nProblems: 2\n```",
+        "starter": "needs = {\"python\": \"3.12\", \"node\": \"22\", \"git\": \"2.45\", \"sqlite\": \"3.45\"}\nserver = {\"python\": \"3.12\", \"node\": \"18\", \"sqlite\": \"3.45\"}\n\nproblems = 0\n# Loop over needs and report each problem\nprint(\"Problems:\", problems)\n",
+        "solution": "needs = {\"python\": \"3.12\", \"node\": \"22\", \"git\": \"2.45\", \"sqlite\": \"3.45\"}\nserver = {\"python\": \"3.12\", \"node\": \"18\", \"sqlite\": \"3.45\"}\n\nproblems = 0\nfor name in needs:\n    if name not in server:\n        print(name, \"is missing\")\n        problems += 1\n    elif server[name] != needs[name]:\n        print(name, \"has the wrong version\")\n        problems += 1\nprint(\"Problems:\", problems)\n",
+        "tests": [
+          {
+            "output": "node has the wrong version\ngit is missing\nProblems: 2"
+          }
+        ],
+        "hints": [
+          "Start with `for name in needs:` and test `if name not in server:` first.",
+          "The second test is `elif server[name] != needs[name]:`. Add 1 to `problems` in both blocks."
+        ]
+      }
+    },
+    {
+      "title": "A pipeline ships every change",
+      "body": "Putting a change in front of users by hand is slow and easy to get wrong. Someone forgets to run the tests, or copies the wrong file. So teams automate it with a **pipeline**: a fixed list of steps that a computer runs for every change, in order, stopping at the first step that fails.\n\nA typical pipeline has three steps:\n\n1. **Test.** Run every test in the project.\n2. **Build.** Pack the program into the unit that will be shipped, such as a container.\n3. **Deploy.** Put that unit on the servers, in place of the old version.\n\nRunning the tests and the build automatically on every change is called **continuous integration**, or CI. Automating the rest of the way to the servers is **continuous delivery**, or CD. Some teams let the pipeline ship by itself, and others have a person press the last button.\n\nThe rule that matters is the stop. A change that fails its tests never reaches the build, and never reaches users, who keep the old working version.\n\n```python\nok = True\nfor result in [True, False, True]:\n    if not result:\n        ok = False\nprint(\"Ship it:\", ok)\n```",
+      "example": {
+        "title": "Two changes, one pipeline",
+        "prompt": "Run two changes through a three-step pipeline. The second change fails its tests, so its later steps must be skipped.",
+        "code": "def run_pipeline(change, steps):\n    print(\"Change:\", change)\n    ok = True\n    for step in steps:\n        if not ok:\n            print(\"  SKIP\", step[0])\n        elif step[1]:\n            print(\"  PASS\", step[0])\n        else:\n            print(\"  FAIL\", step[0])\n            ok = False\n    if ok:\n        print(\"  Result: live for users\")\n    else:\n        print(\"  Result: stopped, users keep the old version\")\n\nrun_pipeline(\"Fix a typo\", [[\"test\", True], [\"build\", True], [\"deploy\", True]])\nrun_pipeline(\"New checkout page\", [[\"test\", False], [\"build\", True], [\"deploy\", True]])\n",
+        "output": "Change: Fix a typo\n  PASS test\n  PASS build\n  PASS deploy\n  Result: live for users\nChange: New checkout page\n  FAIL test\n  SKIP build\n  SKIP deploy\n  Result: stopped, users keep the old version",
+        "explanation": "Each step is a small list: its name, and whether it succeeded. The results are written in by hand here. In a real pipeline each step is a command that the computer runs and that either succeeds or fails.\n\n`ok` starts as `True` and turns `False` at the first failure. From then on every step is skipped.\n\nThe typo fix passes all three steps and goes live. The checkout page fails its tests, so the build and the deploy never run. Nobody had to remember to check. The pipeline is the same for a careful engineer and a tired one."
+      },
+      "practice": {
+        "title": "Count what ran",
+        "prompt": "The pipeline in the starter runs every step, even after one fails. Make it stop.\n\n1. Change the loop so that a step runs only while `ok` is `True`. A step that runs adds 1 to `ran`, and a step that fails sets `ok` to `False`.\n2. Keep the two `print` lines at the end.\n\nExpected output:\n\n```text\nRUN check the style\nRUN test\nRUN build\nSteps that ran: 3\nShipped: False\n```",
+        "starter": "steps = [[\"check the style\", True], [\"test\", True], [\"build\", False], [\"deploy\", True], [\"tell the team\", True]]\n\nok = True\nran = 0\nfor step in steps:\n    ran += 1\n    print(\"RUN\", step[0])\n\nprint(\"Steps that ran:\", ran)\nprint(\"Shipped:\", ok)\n",
+        "solution": "steps = [[\"check the style\", True], [\"test\", True], [\"build\", False], [\"deploy\", True], [\"tell the team\", True]]\n\nok = True\nran = 0\nfor step in steps:\n    if ok:\n        ran += 1\n        print(\"RUN\", step[0])\n        if not step[1]:\n            ok = False\n\nprint(\"Steps that ran:\", ran)\nprint(\"Shipped:\", ok)\n",
+        "tests": [
+          {
+            "output": "RUN check the style\nRUN test\nRUN build\nSteps that ran: 3\nShipped: False"
+          }
+        ],
+        "hints": [
+          "Put the two lines of the loop inside `if ok:`.",
+          "Inside that block, after the print, add `if not step[1]:` and set `ok = False`."
+        ]
+      }
+    },
+    {
+      "title": "Renting computers by the hour",
+      "body": "A company used to buy its own servers, wait weeks for them, and pay for them whether they were busy or not. A **cloud provider** owns huge numbers of servers and rents them out by the hour, or even by the second. You ask for a server with a command, and it is running a minute later. When you no longer need it, you give it back and stop paying.\n\nThe largest provider is Amazon Web Services, known as AWS. Google and Microsoft run large clouds too.\n\nRenting changes the arithmetic. Most sites are busy for a few hours a day and quiet at night. A team that owns its servers must own enough for the busiest hour. A team that rents can add servers for the busy hours and remove them afterwards, which is called **scaling**.\n\nThe cost of a server is its hourly price times the hours it runs:\n\n```python\nPRICE = 0.10\nprint(f\"One server for a day: {PRICE * 24:.2f}\")\n```\n\nThe prices in this lesson are made up to keep the arithmetic easy. Real prices depend on the size of the server and where it is.",
+      "example": {
+        "title": "Always on, or only when busy",
+        "prompt": "Compare the monthly cost of running 4 servers all day with running 4 servers for the 6 busy hours and 1 server for the other 18.",
+        "code": "PRICE = 0.10\nDAYS = 30\n\nalways_on = 4 * 24 * PRICE * DAYS\n\nbusy_hours = 6\nquiet_hours = 24 - busy_hours\nscaled = (4 * busy_hours + 1 * quiet_hours) * PRICE * DAYS\n\nprint(f\"Always on: {always_on:.2f}\")\nprint(f\"Scaled: {scaled:.2f}\")\nprint(f\"Saved each month: {always_on - scaled:.2f}\")\n",
+        "output": "Always on: 288.00\nScaled: 126.00\nSaved each month: 162.00",
+        "explanation": "Four servers for 24 hours is 96 server hours a day. At 0.10 an hour for 30 days, that costs 288.00.\n\nThe scaled plan uses 4 servers for 6 hours and 1 server for 18 hours, which is 42 server hours a day. That costs 126.00, less than half, and the site has the same 4 servers at the hours when it needs them.\n\nReal systems do this automatically: they watch how busy the servers are and add or remove them. The other side is that a server left running by mistake is charged for every hour, so cloud engineers watch the bill as closely as the code."
+      },
+      "practice": {
+        "title": "A small shop's bill",
+        "prompt": "A shop's site runs 2 servers for the 16 hours it is open and 1 server for the other 8 hours. A server costs 0.20 an hour, and a month has 30 days.\n\n1. Work out the server hours in one day and print it.\n2. Work out the cost of one day and print it with two decimal places.\n3. Work out the cost of the month and print it with two decimal places.\n\nExpected output:\n\n```text\nServer hours a day: 40\nCost of a day: 8.00\nCost of a month: 240.00\n```",
+        "starter": "PRICE = 0.20\nDAYS = 30\n\n# Work out and print the three numbers\n",
+        "solution": "PRICE = 0.20\nDAYS = 30\n\nhours = 2 * 16 + 1 * 8\nday_cost = hours * PRICE\nmonth_cost = day_cost * DAYS\n\nprint(\"Server hours a day:\", hours)\nprint(f\"Cost of a day: {day_cost:.2f}\")\nprint(f\"Cost of a month: {month_cost:.2f}\")\n",
+        "tests": [
+          {
+            "output": "Server hours a day: 40\nCost of a day: 8.00\nCost of a month: 240.00"
+          }
+        ],
+        "hints": [
+          "Server hours a day is `2 * 16 + 1 * 8`.",
+          "Multiply the hours by `PRICE` for a day, and that by `DAYS` for the month. Print both with `:.2f`."
+        ]
+      }
+    }
+  ],
+  "recap": "- Deployment is getting code onto the computers that serve users, safely and repeatedly.\n- Code can fail on another computer because its surroundings differ. A container packs the program with everything it needs.\n- A pipeline runs the same steps for every change and stops at the first failure, so broken code does not reach users.\n- The cloud is computers rented from a provider, paid for by the time they run.\n- Renting lets a team add servers when it is busy and remove them when it is quiet.\n\n**Studying this area** means learning the tools that package and ship software, and the services a cloud provider rents out. **In this app:** **Learn Docker, CI/CD, and Deployment** teaches containers and images, running an app with its database, and a pipeline that tests, builds, and deploys. You read it and type its commands on your own computer. **Learn Cloud Computing with AWS** teaches how the cloud works through AWS: servers, storage, networks, permissions, databases, monitoring, and cost. You read it, and it needs no AWS account. Take **Learn Python** first for both."
+}

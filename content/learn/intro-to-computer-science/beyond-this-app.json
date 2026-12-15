@@ -1,0 +1,114 @@
+{
+  "id": "beyond-this-app",
+  "title": "Areas This App Does Not Teach Yet",
+  "section": "A Tour of Computer Science",
+  "summary": "Taste four large areas that have no course here yet, so you know they exist: security, machine learning, graphics, and compilers.",
+  "intro": "The tour so far named a course in this app for every area. This lesson is different. Four large areas of computer science have no course here yet: security, machine learning, graphics, and compilers. Each is a field people spend whole careers in, and you should know they exist before you choose a path. Each part gives one small true taste and says what studying the area really involves. They are not the only areas left out: games, phone apps, robotics, and many more are built on the same foundations.",
+  "steps": [
+    {
+      "title": "Security: a scramble with no way back",
+      "body": "**Security** is the work of keeping software safe from people who try to misuse it: reading data that is not theirs, pretending to be someone else, or breaking a service.\n\nHere is one real idea from it. A site must check your password, but it should never store it. If the stored list leaked, every account would be open. So the site stores a **hash** of the password. A **hash function** scrambles text into a fixed-size string of digits and letters, with three properties:\n\n- The same text always gives the same hash.\n- A tiny change in the text gives a completely different hash.\n- There is no practical way to work backwards from the hash to the text.\n\nTo check a login, the site hashes what you typed and compares the result with the stored hash.\n\nPython's `hashlib` module has well-tested hash functions. The line that calls it uses pieces this course has not taught, so it is wrapped in a function named `scramble` for you to call.\n\nReal sites add more protection on top, and use hash functions made to be slow on purpose, so that guessing is expensive.",
+      "example": {
+        "title": "Two hashes and a login",
+        "prompt": "Hash two passwords that differ by one character, then check two login attempts against a stored hash.",
+        "code": "import hashlib\n\ndef scramble(text):\n    return hashlib.sha256(text.encode()).hexdigest()\n\nprint(scramble(\"sunrise42\"))\nprint(scramble(\"sunrise43\"))\n\nstored = scramble(\"sunrise42\")\n\nfor attempt in [\"sunrise24\", \"sunrise42\"]:\n    if scramble(attempt) == stored:\n        print(attempt, \"-> welcome\")\n    else:\n        print(attempt, \"-> wrong password\")\n",
+        "output": "55ef69bcfbd97a2cfbe1462ec80b01af825b3226f8bc4c554f4521e1c04d813f\n67a973083e0d7c9b8e33c2c4de9ee0194256288a355864606a2af64247e44a11\nsunrise24 -> wrong password\nsunrise42 -> welcome",
+        "explanation": "`scramble` returns the hash of a text as 64 characters. The digits 0 to 9 and the letters a to f are a compact way of writing a long number in bits.\n\nThe two passwords differ only in the last character, and their hashes have nothing visible in common. That is the second property, and it means a hash gives no hint of how close a guess was.\n\n`stored` is all the site keeps. Each attempt is hashed and compared. Only the exact password produces the same hash, so the site can check a password it does not know."
+      },
+      "practice": {
+        "title": "Check a door code",
+        "prompt": "A door keeps only the hash of its code, in `stored`. Check each attempt against it.\n\n1. Loop over `attempts`.\n2. If the hash of an attempt equals `stored`, print the attempt and `opens the door`.\n3. Otherwise print the attempt and `is refused`.\n\nExpected output:\n\n```text\n1234 is refused\n7421 is refused\n7412 opens the door\n```",
+        "starter": "import hashlib\n\ndef scramble(text):\n    return hashlib.sha256(text.encode()).hexdigest()\n\nstored = scramble(\"7412\")\nattempts = [\"1234\", \"7421\", \"7412\"]\n\n# Check each attempt against the stored hash\n",
+        "solution": "import hashlib\n\ndef scramble(text):\n    return hashlib.sha256(text.encode()).hexdigest()\n\nstored = scramble(\"7412\")\nattempts = [\"1234\", \"7421\", \"7412\"]\n\nfor attempt in attempts:\n    if scramble(attempt) == stored:\n        print(attempt, \"opens the door\")\n    else:\n        print(attempt, \"is refused\")\n",
+        "tests": [
+          {
+            "output": "1234 is refused\n7421 is refused\n7412 opens the door"
+          }
+        ],
+        "hints": [
+          "The loop is `for attempt in attempts:`.",
+          "Compare hashes, not codes: `if scramble(attempt) == stored:`."
+        ]
+      }
+    },
+    {
+      "title": "Machine learning: a rule found from examples",
+      "body": "In every program so far, you wrote the rule: `if age < 12`. In **machine learning**, the programmer supplies examples with known answers, and the program works out the rule. Finding the rule is called **training**. The rule it finds is called a **model**.\n\nA tiny case shows the idea. Suppose you want to tell cats from dogs by weight, and you have the weights of some of each. A sensible rule is a cutoff halfway between the average cat and the average dog. Lighter than the cutoff means cat, heavier means dog.\n\n```python\ncat_average = 4\ndog_average = 20\ncutoff = (cat_average + dog_average) / 2\nprint(cutoff)\n```\n\nNobody typed the number 12 into the program. It came from the data, and different examples would give a different number.\n\nThe models behind speech recognition, translation, and chat assistants work on the same principle. The difference is scale: where this model is one number, they have millions or billions of numbers, tuned from enormous sets of examples.",
+      "example": {
+        "title": "Learning a cutoff",
+        "prompt": "Train a one-number model on the weights of five cats and five dogs, then use it on three new animals.",
+        "code": "def average(values):\n    total = 0\n    for value in values:\n        total += value\n    return total / len(values)\n\ncats = [3.5, 4.0, 5.5, 4.5, 3.0]\ndogs = [9.0, 25.0, 14.0, 30.0, 12.0]\n\ncutoff = (average(cats) + average(dogs)) / 2\nprint(f\"Learned cutoff: {cutoff:.2f} kg\")\n\nfor weight in [4.2, 22.0, 8.0]:\n    if weight < cutoff:\n        print(weight, \"kg -> cat\")\n    else:\n        print(weight, \"kg -> dog\")\n",
+        "output": "Learned cutoff: 11.05 kg\n4.2 kg -> cat\n22.0 kg -> dog\n8.0 kg -> cat",
+        "explanation": "`average` adds up a list and divides by how many values it has. The cats average 4.1 kg and the dogs 18.0 kg, so the cutoff lands at 11.05.\n\nThe three new animals were not in the examples. The model labels each by comparing its weight with the cutoff.\n\nThe last answer shows the limit. An 8 kg animal is called a cat, but a small dog weighs 8 kg too. A model is only as good as its examples and the measurements it is given, and it can be confidently wrong. Much of the real work in this field is measuring how often."
+      },
+      "practice": {
+        "title": "Short story or novel",
+        "prompt": "Train a cutoff that tells short stories from novels by their number of pages, then label three new books.\n\n1. Set `cutoff` to the point halfway between the average of `stories` and the average of `novels`, and print it as in the expected output.\n2. For each number in `new_books`, print the number and `-> short story` if it is below the cutoff, or `-> novel` if not.\n\nExpected output:\n\n```text\nCutoff: 157.5\n40 -> short story\n200 -> novel\n150 -> short story\n```",
+        "starter": "def average(values):\n    total = 0\n    for value in values:\n        total += value\n    return total / len(values)\n\nstories = [20, 35, 15, 30]\nnovels = [250, 310, 180, 420]\nnew_books = [40, 200, 150]\n\n# Work out the cutoff, print it, and label each new book\n",
+        "solution": "def average(values):\n    total = 0\n    for value in values:\n        total += value\n    return total / len(values)\n\nstories = [20, 35, 15, 30]\nnovels = [250, 310, 180, 420]\nnew_books = [40, 200, 150]\n\ncutoff = (average(stories) + average(novels)) / 2\nprint(\"Cutoff:\", cutoff)\n\nfor pages in new_books:\n    if pages < cutoff:\n        print(pages, \"-> short story\")\n    else:\n        print(pages, \"-> novel\")\n",
+        "tests": [
+          {
+            "output": "Cutoff: 157.5\n40 -> short story\n200 -> novel\n150 -> short story"
+          }
+        ],
+        "hints": [
+          "The cutoff is `(average(stories) + average(novels)) / 2`.",
+          "Loop over `new_books` and compare each value with `cutoff` in an `if` and `else`."
+        ]
+      }
+    },
+    {
+      "title": "Graphics: a picture is a rule for each pixel",
+      "body": "You saw that an image is a grid of pixels, each one stored as numbers. **Computer graphics** is the work of deciding those numbers: what color every pixel should be, for every frame, fast enough to look like motion.\n\nAt the bottom, drawing is a question asked once per pixel. For the pixel in column `x` and row `y`, is it inside the shape or not? Two nested loops visit every pixel, and a comparison answers the question.\n\nYour programs print text, not pixels, but characters in a grid can stand in for them. Building one row of text at a time works well:\n\n```python\nrow = \"\"\nfor x in range(6):\n    if x < 3:\n        row += \"#\"\n    else:\n        row += \".\"\nprint(row)\n```\n\n`row` starts as an empty string, and `+=` adds one character to its end.\n\nA circle is the set of points within a fixed distance of a center. For a center at `(cx, cy)`, a pixel is inside when `(x - cx) ** 2 + (y - cy) ** 2` is no more than the radius squared.",
+      "example": {
+        "title": "Drawing a disc",
+        "prompt": "Draw a filled circle on a grid of 11 rows and 11 columns by testing every position against the circle rule.",
+        "code": "SIZE = 11\ncx = 5\ncy = 5\nradius = 4\n\nfor y in range(SIZE):\n    row = \"\"\n    for x in range(SIZE):\n        if (x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2:\n            row += \"##\"\n        else:\n            row += \". \"\n    print(row)\n",
+        "output": ". . . . . . . . . . .\n. . . . . ##. . . . .\n. . . ##########. . .\n. . ##############. .\n. . ##############. .\n. ##################.\n. . ##############. .\n. . ##############. .\n. . . ##########. . .\n. . . . . ##. . . . .\n. . . . . . . . . . .",
+        "explanation": "The outer loop walks down the rows, and the inner loop walks across one row. For each position, the `if` measures how far it is from the center `(5, 5)`. Positions within a distance of 4 are filled in.\n\nEach position is drawn with two characters, because a character on screen is about twice as tall as it is wide. Without that the circle would look squashed.\n\nNo line of the program says where the edge of the circle is. The shape appears from a rule applied 121 times. A game does the same for millions of pixels, sixty times a second, with far richer rules for light and surfaces."
+      },
+      "practice": {
+        "title": "Draw a diagonal",
+        "prompt": "Draw a grid of 6 rows and 6 columns with a diagonal line from the top left to the bottom right.\n\n1. Loop `y` over the rows, and start each row with an empty string.\n2. Loop `x` over the columns. Add `#` when `x` equals `y`, and `.` when it does not.\n3. Print each finished row.\n\nExpected output:\n\n```text\n#.....\n.#....\n..#...\n...#..\n....#.\n.....#\n```",
+        "starter": "SIZE = 6\n\n# Build and print each row of the grid\n",
+        "solution": "SIZE = 6\n\nfor y in range(SIZE):\n    row = \"\"\n    for x in range(SIZE):\n        if x == y:\n            row += \"#\"\n        else:\n            row += \".\"\n    print(row)\n",
+        "tests": [
+          {
+            "output": "#.....\n.#....\n..#...\n...#..\n....#.\n.....#"
+          }
+        ],
+        "hints": [
+          "The outer loop is `for y in range(SIZE):` with `row = \"\"` as its first line.",
+          "The `print(row)` goes after the inner loop, at the same indent as `row = \"\"`."
+        ]
+      }
+    },
+    {
+      "title": "Compilers: programs that read programs",
+      "body": "Python itself is a program. So is every compiler and interpreter. The field that studies how to build them is usually called **compilers**, and it answers a question you may have had since lesson one: how does a computer make sense of the text you type?\n\nThe first step is always the same. The text is cut into its smallest meaningful pieces, called **tokens**, and each token is given a kind: a number, a name, an operator.\n\nIn `total = price * 3`, the tokens are `total`, `=`, `price`, `*`, and `3`.\n\nWhen the pieces are separated by spaces, `.split()` cuts them apart. A string method named `.isdigit()` then answers whether a piece is made only of digits:\n\n```python\nprint(\"12\".isdigit(), \"price\".isdigit())\n```\n\nOnce the tokens are known, a program can act on them. A real language does not need the spaces, and goes on to work out the structure of each line and to translate it into instructions for the CPU.",
+      "example": {
+        "title": "Naming the tokens",
+        "prompt": "Cut a line of code into tokens and print the kind of each one: number, operator, or name.",
+        "code": "line = \"total = price * 3 + 12\"\nOPERATORS = [\"=\", \"+\", \"-\", \"*\", \"/\"]\n\nfor token in line.split():\n    if token.isdigit():\n        kind = \"number\"\n    elif token in OPERATORS:\n        kind = \"operator\"\n    else:\n        kind = \"name\"\n    print(f\"{token:<6} {kind}\")\n",
+        "output": "total  name\n=      operator\nprice  name\n*      operator\n3      number\n+      operator\n12     number",
+        "explanation": "`line.split()` gives the seven pieces of the line. The loop sorts each piece into one of three kinds.\n\nA piece made of digits is a number. A piece found in the `OPERATORS` list is an operator. Anything else is taken to be a name.\n\nIn the f-string, `:<6` pads the token with spaces to a width of 6, so the kinds line up in a column.\n\nThis is the very first thing Python did with every program you ran in this course. A `SyntaxError` comes from these first stages: either a token cannot be formed, or the tokens arrive in an order the language does not allow."
+      },
+      "practice": {
+        "title": "A tiny calculator",
+        "prompt": "Write a program that runs a tiny language: numbers separated by `+` signs.\n\n1. Loop over the tokens of `line`.\n2. If a token is made of digits, turn it into an integer and add it to `total`. Count it in `numbers`.\n3. Print `Numbers:` and the count, then `Sum:` and the total.\n\nExpected output:\n\n```text\nNumbers: 4\nSum: 42\n```",
+        "starter": "line = \"3 + 14 + 20 + 5\"\n\ntotal = 0\nnumbers = 0\n# Loop over the tokens and add up the numbers\n",
+        "solution": "line = \"3 + 14 + 20 + 5\"\n\ntotal = 0\nnumbers = 0\nfor token in line.split():\n    if token.isdigit():\n        total += int(token)\n        numbers += 1\n\nprint(\"Numbers:\", numbers)\nprint(\"Sum:\", total)\n",
+        "tests": [
+          {
+            "output": "Numbers: 4\nSum: 42"
+          }
+        ],
+        "hints": [
+          "The loop is `for token in line.split():`.",
+          "A token is text, so add `int(token)` to the total."
+        ]
+      }
+    }
+  ],
+  "recap": "- Security keeps software safe from misuse. One real idea: store a hash of a password, never the password.\n- Machine learning finds a rule from examples. The rule is called a model, and it is only as good as its examples.\n- Graphics decides the color of every pixel, by rules applied to each one.\n- Compilers and interpreters are programs that read programs. Their first step is cutting text into tokens.\n- These areas have no course in this app yet.\n\n**Studying these areas** takes the foundations first. Security builds on networks, operating systems, and the web. Machine learning builds on probability, statistics, and the mathematics of vectors, matrices, and derivatives. Graphics builds on geometry, trigonometry, and vectors. Compilers build on data structures and algorithms. **In this app** you can lay those foundations: **Learn Math with Python** covers that mathematics, **Learn Data Structures with Python** and **Learn Algorithms with Python** cover the structures, and **Learn Computer Networks** ends with a section on encrypted connections and firewalls. For the areas themselves, look for a university course or a well-known textbook once the foundations are in place."
+}

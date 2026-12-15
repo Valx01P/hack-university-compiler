@@ -1,0 +1,88 @@
+{
+  "id": "system-design",
+  "title": "System Design",
+  "section": "A Tour of Computer Science",
+  "summary": "See how software grows from one computer to many: remember slow answers, share the load, and estimate with rough numbers.",
+  "intro": "Every program you have written had one user: you. A popular app has millions of users at the same second, must never switch off, and must not lose what people gave it. No single computer can do that. **System design** is the work of arranging many computers, and the programs on them, so that the whole keeps working as it grows. It is less about code and more about choosing parts and knowing what each choice costs.",
+  "steps": [
+    {
+      "title": "A cache remembers slow answers",
+      "body": "Some answers are slow to get. Reading from a database on another computer can take thousands of times longer than reading from memory. If a thousand people ask the same question, doing the slow work a thousand times is a waste.\n\nA **cache** is a place that keeps answers that were already worked out, so the next request for the same thing is fast. A dictionary is a cache in its simplest form: the question is the key, and the answer is the value.\n\n```python\ncache = {}\ncache[\"user 7\"] = \"Ana\"\nprint(\"user 7\" in cache, \"user 9\" in cache)\n```\n\nThe rule for using one has three steps. Look in the cache. If the answer is there, called a **hit**, return it. If it is not, called a **miss**, do the slow work, store the answer, and return it.\n\nThe cost is that a cached answer can be out of date. If Ana changes her name, the cache still says the old one until someone removes that entry. Deciding when to throw entries away is the hard part of caching.",
+      "example": {
+        "title": "Counting the slow lookups",
+        "prompt": "Put a cache in front of a slow lookup, send it six requests, and count how many needed the slow path.",
+        "code": "stats = {\"slow\": 0}\ncache = {}\n\ndef slow_lookup(user_id):\n    stats[\"slow\"] += 1\n    return f\"profile of user {user_id}\"\n\ndef get_profile(user_id):\n    if user_id in cache:\n        return cache[user_id]\n    profile = slow_lookup(user_id)\n    cache[user_id] = profile\n    return profile\n\nfor user_id in [7, 3, 7, 7, 3, 9]:\n    get_profile(user_id)\n\nprint(\"Requests: 6\")\nprint(\"Slow lookups:\", stats[\"slow\"])\nprint(\"Answers in the cache:\", len(cache))\n",
+        "output": "Requests: 6\nSlow lookups: 3\nAnswers in the cache: 3",
+        "explanation": "`slow_lookup` stands in for a trip to a database. It counts each call in `stats[\"slow\"]`, so the program can report how often the slow path ran.\n\n`get_profile` follows the three steps. On a hit it returns the stored answer at once. On a miss it does the slow lookup and stores the result under the user's number.\n\nSix requests arrived, for three different users. Only the first request for each user was a miss, so the slow path ran 3 times. On a real site, where the same popular pages are asked for constantly, a cache often answers most requests."
+      },
+      "practice": {
+        "title": "Cache the prices",
+        "prompt": "The function `get_price` does the slow lookup every time, so 7 requests cost 7 slow lookups. Add a cache.\n\n1. In `get_price`, return the price from `cache` if `item` is already in it.\n2. Otherwise call `slow_price(item)`, store the result in `cache[item]`, and return it.\n\nExpected output:\n\n```text\nTotal: 21\nSlow lookups: 3\n```",
+        "starter": "stats = {\"slow\": 0}\ncache = {}\nPRICES = {\"tea\": 3, \"milk\": 2, \"cake\": 5}\n\ndef slow_price(item):\n    stats[\"slow\"] += 1\n    return PRICES[item]\n\ndef get_price(item):\n    return slow_price(item)\n\ntotal = 0\nfor item in [\"tea\", \"milk\", \"tea\", \"tea\", \"cake\", \"milk\", \"tea\"]:\n    total += get_price(item)\n\nprint(\"Total:\", total)\nprint(\"Slow lookups:\", stats[\"slow\"])\n",
+        "solution": "stats = {\"slow\": 0}\ncache = {}\nPRICES = {\"tea\": 3, \"milk\": 2, \"cake\": 5}\n\ndef slow_price(item):\n    stats[\"slow\"] += 1\n    return PRICES[item]\n\ndef get_price(item):\n    if item in cache:\n        return cache[item]\n    price = slow_price(item)\n    cache[item] = price\n    return price\n\ntotal = 0\nfor item in [\"tea\", \"milk\", \"tea\", \"tea\", \"cake\", \"milk\", \"tea\"]:\n    total += get_price(item)\n\nprint(\"Total:\", total)\nprint(\"Slow lookups:\", stats[\"slow\"])\n",
+        "tests": [
+          {
+            "output": "Total: 21\nSlow lookups: 3"
+          }
+        ],
+        "hints": [
+          "Start `get_price` with `if item in cache:` and return `cache[item]` inside it.",
+          "After the `if`, store the slow answer: `cache[item] = price`."
+        ]
+      }
+    },
+    {
+      "title": "Sharing the load between servers",
+      "body": "One server can answer only so many requests each second. When more arrive, there are two choices. **Scaling up** means buying a bigger computer, which is simple but has a ceiling. **Scaling out** means adding more computers that run the same program.\n\nWith several servers, something must decide which one gets each request. That is a **load balancer**: a program that sits in front of the servers, receives every request, and passes it to one of them.\n\nThe simplest rule is round robin, the same idea the operating system used for processes: take the servers in turn. The remainder operator does it in one line. Request number `n` goes to server `n % 3` when there are 3 servers:\n\n```python\nservers = [\"A\", \"B\", \"C\"]\nfor n in range(5):\n    print(\"request\", n, \"goes to\", servers[n % 3])\n```\n\nThe remainders go 0, 1, 2, 0, 1, so the servers take turns forever.\n\nA load balancer also helps with failure. If a server stops answering, the balancer skips it, and users never notice.",
+      "example": {
+        "title": "Nine requests, three servers",
+        "prompt": "Hand nine requests to three servers in turn, and count how many each server handled.",
+        "code": "servers = [\"server-a\", \"server-b\", \"server-c\"]\nhandled = [0, 0, 0]\n\nfor request in range(9):\n    i = request % len(servers)\n    handled[i] += 1\n    if request < 4:\n        print(f\"request {request} goes to {servers[i]}\")\n\nprint(\"...\")\nfor i in range(len(servers)):\n    print(f\"{servers[i]} handled {handled[i]}\")\n",
+        "output": "request 0 goes to server-a\nrequest 1 goes to server-b\nrequest 2 goes to server-c\nrequest 3 goes to server-a\n...\nserver-a handled 3\nserver-b handled 3\nserver-c handled 3",
+        "explanation": "`request % len(servers)` turns the request number into an index: 0, 1, 2, then 0 again. `len(servers)` is used in place of a fixed 3, so the rule still works if a server is added to the list.\n\n`handled` keeps one count per server, at the same index as the server's name. The first four choices are printed to show the pattern.\n\nEach server handled 3 of the 9 requests. No server is overloaded while another sits idle, which is the whole purpose of a load balancer."
+      },
+      "practice": {
+        "title": "Add a fourth server",
+        "prompt": "Share 10 requests between four servers and report the counts.\n\n1. The starter sends every request to server 0. Change the line that sets `i` so the servers take turns, using the remainder operator.\n2. After the loop, print each server's name and count, as in the expected output.\n\nExpected output:\n\n```text\nnorth handled 3\nsouth handled 3\neast handled 2\nwest handled 2\n```",
+        "starter": "servers = [\"north\", \"south\", \"east\", \"west\"]\nhandled = [0, 0, 0, 0]\n\nfor request in range(10):\n    i = 0\n    handled[i] += 1\n\n# Print each server and how many requests it handled\n",
+        "solution": "servers = [\"north\", \"south\", \"east\", \"west\"]\nhandled = [0, 0, 0, 0]\n\nfor request in range(10):\n    i = request % len(servers)\n    handled[i] += 1\n\nfor i in range(len(servers)):\n    print(f\"{servers[i]} handled {handled[i]}\")\n",
+        "tests": [
+          {
+            "output": "north handled 3\nsouth handled 3\neast handled 2\nwest handled 2"
+          }
+        ],
+        "hints": [
+          "The index is `request % len(servers)`.",
+          "Print inside `for i in range(len(servers)):` with an f-string that uses `servers[i]` and `handled[i]`."
+        ]
+      }
+    },
+    {
+      "title": "Estimating before building",
+      "body": "Before building anything, a designer asks how big the problem is. Ten requests a second and ten thousand need very different systems, and building for the wrong size wastes months.\n\nA **back-of-envelope estimate** is quick arithmetic with round numbers. It does not need to be exact. It needs to be right about the size: tens, thousands, or millions.\n\nMost estimates are a chain of multiplications and divisions:\n\n- Users times actions per user gives actions per day.\n- Actions per day divided by the 86,400 seconds in a day gives actions per second.\n- Actions times the size of each gives the storage needed.\n\n```python\nviews_per_day = 200000 * 30\nprint(views_per_day)\nprint(views_per_day / 86400)\n```\n\nUsage is never even through the day, so designers plan for a busy moment several times higher than the average. And when the answer is \"how many servers\", round up, because part of a server cannot be bought. `math.ceil` rounds up.",
+      "example": {
+        "title": "How many servers",
+        "prompt": "Estimate the load of an app with 200,000 daily users who each view 30 pages, and how many servers it needs if the peak is 5 times the average and one server handles 100 requests a second.",
+        "code": "import math\n\nusers = 200000\nviews_each = 30\nPEAK_FACTOR = 5\nPER_SERVER = 100\n\nper_day = users * views_each\naverage = per_day / 86400\npeak = average * PEAK_FACTOR\nservers = math.ceil(peak / PER_SERVER)\n\nprint(\"Requests per day:\", per_day)\nprint(f\"Average per second: {average:.1f}\")\nprint(f\"Peak per second: {peak:.1f}\")\nprint(\"Servers needed:\", servers)\n",
+        "output": "Requests per day: 6000000\nAverage per second: 69.4\nPeak per second: 347.2\nServers needed: 4",
+        "explanation": "Six million requests a day sounds huge. Divided by the 86,400 seconds in a day, it is about 69 a second, which one server could handle.\n\nThe peak is what matters. At 5 times the average, about 347 requests arrive each second. Dividing by 100 per server gives 3.47, and `math.ceil` rounds it up to 4.\n\nThe inputs are guesses, so the answer is rough. It is still useful: it says \"a handful of servers\", not one and not a thousand. A real design would add a spare server so that one can fail."
+      },
+      "practice": {
+        "title": "Storage for a photo app",
+        "prompt": "Estimate how much storage a photo app needs for one year.\n\nThe app has 50,000 users. Each uploads 4 photos a day. A photo takes 2 MB. A year has 365 days, and 1 TB is 1,000,000 MB.\n\n1. Work out the photos per day and print it.\n2. Work out the MB per day and print it.\n3. Work out the TB per year and print it with one decimal place, as in the expected output.\n\nExpected output:\n\n```text\nPhotos per day: 200000\nMB per day: 400000\nTB per year: 146.0\n```",
+        "starter": "users = 50000\nphotos_each = 4\nMB_PER_PHOTO = 2\n\n# Work out and print the three numbers\n",
+        "solution": "users = 50000\nphotos_each = 4\nMB_PER_PHOTO = 2\n\nphotos_per_day = users * photos_each\nmb_per_day = photos_per_day * MB_PER_PHOTO\ntb_per_year = mb_per_day * 365 / 1000000\n\nprint(\"Photos per day:\", photos_per_day)\nprint(\"MB per day:\", mb_per_day)\nprint(f\"TB per year: {tb_per_year:.1f}\")\n",
+        "tests": [
+          {
+            "output": "Photos per day: 200000\nMB per day: 400000\nTB per year: 146.0"
+          }
+        ],
+        "hints": [
+          "Photos per day is `users * photos_each`, and MB per day multiplies that by `MB_PER_PHOTO`.",
+          "TB per year is `mb_per_day * 365 / 1000000`, printed with `:.1f`."
+        ]
+      }
+    }
+  ],
+  "recap": "- System design arranges many computers so that software keeps working as its users grow.\n- A cache keeps answers that were already worked out. A hit is fast, and a miss does the slow work once.\n- Scaling out adds servers, and a load balancer shares the requests between them.\n- A back-of-envelope estimate uses round numbers to find the size of a problem before anything is built.\n- Every part has a cost: a cache can be out of date, and more servers are more things that can break.\n\n**Studying this area** means learning the standard parts, what each one fixes, and what it costs, then practicing on whole designs. **In this app:** **Learn System Design** grows one small app into a large system a bottleneck at a time: load balancers, caches, database copies, splitting data across machines, queues, and estimation, each shown working in a short Python program, and it ends with three full designs. It is a course you read. Take **Learn Python** first."
+}

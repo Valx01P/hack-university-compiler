@@ -1,0 +1,111 @@
+{
+  "id": "networks",
+  "title": "Computer Networks",
+  "section": "A Tour of Computer Science",
+  "summary": "Look under the request and response: addresses as numbers, messages cut into packets, and why distance costs time.",
+  "intro": "The internet lessons showed a request going out and a response coming back. Underneath, **networking** is the study of how bytes really get from one machine to another: across cables and radio, through a dozen computers you never see, sometimes arriving late, out of order, or not at all. Every app that feels slow or says \"no connection\" is a networking question.",
+  "steps": [
+    {
+      "title": "An address is four bytes",
+      "body": "An IP address such as `203.0.113.10` is written as four numbers for people. To a computer it is one 32-bit number: four bytes side by side.\n\nSplitting the address at the dots gives the four parts as strings:\n\n```python\naddress = \"203.0.113.10\"\nparts = address.split(\".\")\nprint(parts)\n```\n\nEach part is one byte, so it must be from 0 to 255. An address with a part of 300, or with three parts, is not an address.\n\nThe four bytes combine into one number the way digits do, with 256 as the step instead of 10. Each step to the left is worth 256 times more:\n\n```python\nnumber = 0\nfor part in [\"203\", \"0\", \"113\", \"10\"]:\n    number = number * 256 + int(part)\nprint(number)\n```\n\nFour bytes allow `256 ** 4` addresses, about 4.3 billion. That is fewer than there are people, which is why the longer IPv6 addresses exist.",
+      "example": {
+        "title": "From dots to one number",
+        "prompt": "Read an IP address and print its four bytes and the single number they make.",
+        "code": "address = input()\nparts = address.split(\".\")\nnumber = 0\nfor part in parts:\n    print(\"Byte:\", int(part))\n    number = number * 256 + int(part)\nprint(\"As one number:\", number)\nprint(\"Addresses possible:\", 256 ** 4)\n",
+        "stdin": "203.0.113.10\n",
+        "output": "Byte: 203\nByte: 0\nByte: 113\nByte: 10\nAs one number: 3405803786\nAddresses possible: 4294967296",
+        "explanation": "`split(\".\")` gives the four parts. The loop prints each as a byte and folds it into `number`: multiply what there is by 256, then add the new byte.\n\nThat is the same way you read 2, 0, 5 as two hundred and five, with 256 in place of 10. The result, 3405803786, is the form in which the address travels inside every message sent to it.\n\nThe last line counts every possible address of this kind: 4,294,967,296."
+      },
+      "practice": {
+        "title": "Is it an address",
+        "prompt": "Read some text and decide whether it is a valid IP address of this kind: exactly four parts, each from 0 to 255. The parts in the tests are always digits.\n\n1. Split the text at the dots.\n2. Start `valid` as `True`. If the number of parts is not 4, set it to `False`.\n3. Loop over the parts. If a part, as an int, is greater than 255, set `valid` to `False`.\n4. Print `Valid` or `Invalid`.\n\nInput:\n\n```text\n192.168.1.20\n```\n\nExpected output:\n\n```text\nValid\n```",
+        "starter": "address = input()\nparts = address.split(\".\")\nvalid = True\n# Check the number of parts and the size of each one\n# Print Valid or Invalid\n",
+        "solution": "address = input()\nparts = address.split(\".\")\nvalid = True\nif len(parts) != 4:\n    valid = False\nfor part in parts:\n    if int(part) > 255:\n        valid = False\nif valid:\n    print(\"Valid\")\nelse:\n    print(\"Invalid\")\n",
+        "tests": [
+          {
+            "stdin": "192.168.1.20\n",
+            "output": "Valid"
+          },
+          {
+            "stdin": "300.1.1.1\n",
+            "output": "Invalid"
+          },
+          {
+            "stdin": "10.0.0\n",
+            "output": "Invalid"
+          },
+          {
+            "stdin": "198.51.100.255\n",
+            "output": "Valid"
+          }
+        ],
+        "hints": [
+          "The first check is `if len(parts) != 4:`.",
+          "Inside the loop, compare the number, not the text: `int(part) > 255`."
+        ]
+      }
+    },
+    {
+      "title": "Messages travel in packets",
+      "body": "A photo or a web page does not cross the internet in one piece. It is cut into small chunks called **packets**. Each packet carries a number and a piece of the data, and each one finds its own way.\n\nPackets can arrive in the wrong order, and some are lost. The receiving computer sorts them by number, notices any gap, and asks for the missing ones again. The rules that do all this are called **TCP**, and they are why a download arrives complete over an unreliable network.\n\nA packet can be modeled as a small list: its number, then its data. `sorted` puts a list of such lists in order of their first items.\n\n```python\narrived = [[2, \"world\"], [1, \"hello\"]]\nfor packet in sorted(arrived):\n    print(packet[0], packet[1])\n```\n\n`packet[0]` is the number and `packet[1]` is the data.\n\nTo ask whether something is missing from a list, put `not` before `in`: `3 not in numbers`.",
+      "example": {
+        "title": "Putting packets in order",
+        "prompt": "Four packets arrived out of order. Sort them by number and join their data back into the message.",
+        "code": "arrived = [[3, \"you\"], [1, \"Hello,\"], [4, \"today?\"], [2, \"how are\"]]\n\nmessage = \"\"\nfor packet in sorted(arrived):\n    print(\"Packet\", packet[0], \"holds\", packet[1])\n    message = message + packet[1] + \" \"\nprint(message)\n",
+        "output": "Packet 1 holds Hello,\nPacket 2 holds how are\nPacket 3 holds you\nPacket 4 holds today?\nHello, how are you today?",
+        "explanation": "`sorted(arrived)` returns the four packets ordered by their numbers, 1 to 4. The loop prints each and adds its data to `message`, with a space after it.\n\nThe sender cut the sentence into four pieces, the network delivered them scrambled, and the numbers were enough to rebuild it.\n\nYour computer does this for every page, song, and video. A video call shows what happens when it cannot wait for a lost packet: the picture freezes or breaks up."
+      },
+      "practice": {
+        "title": "Find the missing packets",
+        "prompt": "A message was sent as 6 packets, numbered 1 to 6. Some never arrived. Work out which ones to ask for again.\n\n1. Build `numbers`, a list of the numbers of the packets that arrived, by looping over `arrived`.\n2. Loop over the numbers 1 to `total`. For each one that is not in `numbers`, print `Resend packet` and the number.\n3. Print `Arrived:` and how many packets arrived.\n\nExpected output:\n\n```text\nResend packet 3\nResend packet 4\nArrived: 4\n```",
+        "starter": "total = 6\narrived = [[5, \"over\"], [1, \"The\"], [6, \"there\"], [2, \"cat\"]]\n\nnumbers = []\n# Fill numbers, print the packets to resend, then print how many arrived\n",
+        "solution": "total = 6\narrived = [[5, \"over\"], [1, \"The\"], [6, \"there\"], [2, \"cat\"]]\n\nnumbers = []\nfor packet in arrived:\n    numbers.append(packet[0])\nfor n in range(1, total + 1):\n    if n not in numbers:\n        print(\"Resend packet\", n)\nprint(\"Arrived:\", len(numbers))\n",
+        "tests": [
+          {
+            "output": "Resend packet 3\nResend packet 4\nArrived: 4"
+          }
+        ],
+        "hints": [
+          "Each packet's number is `packet[0]`, so the first loop appends that.",
+          "The second loop is `for n in range(1, total + 1):` with `if n not in numbers:` inside."
+        ]
+      }
+    },
+    {
+      "title": "Distance costs time",
+      "body": "Data moves fast, but not instantly. A signal in an optical fiber covers about 200,000 kilometers every second, two thirds of the speed of light. Across an ocean, that is a delay you can feel.\n\nA server 10,000 kilometers away is 50 thousandths of a second away, one way. A thousandth of a second is a **millisecond**, written ms. A request and its response make a **round trip**, so each one costs 100 ms before the server has done any work.\n\n```python\ndistance_km = 10000\none_way_ms = distance_km / 200\nprint(one_way_ms * 2)\n```\n\nDividing kilometers by 200 gives milliseconds, because 200,000 kilometers a second is 200 kilometers a millisecond.\n\nLoading one page takes several round trips: one to look up the name, one or two to set up the connection, and one for the page itself. That is why large sites keep copies of their pages in many cities, close to their users. The time a message spends in transit is called **latency**.",
+      "example": {
+        "title": "Near and far",
+        "prompt": "Print the round-trip time to servers at four distances, and the time for a page that needs four round trips.",
+        "code": "for distance_km in [50, 1000, 6000, 15000]:\n    round_trip_ms = distance_km / 200 * 2\n    page_ms = round_trip_ms * 4\n    print(f\"{distance_km} km: {round_trip_ms:.1f} ms a trip, {page_ms:.1f} ms for the page\")\n",
+        "output": "50 km: 0.5 ms a trip, 2.0 ms for the page\n1000 km: 10.0 ms a trip, 40.0 ms for the page\n6000 km: 60.0 ms a trip, 240.0 ms for the page\n15000 km: 150.0 ms a trip, 600.0 ms for the page",
+        "explanation": "For each distance, the one-way time is the distance divided by 200, and the round trip is twice that. `:.1f` shows one decimal, the same way `:.2f` shows two.\n\nA server 50 km away answers in half a millisecond. One 15,000 km away needs 150 ms per round trip, and a page with four round trips takes 600 ms before anything is drawn.\n\nNo faster computer fixes this. The only cure is to move the data closer, or to make fewer trips."
+      },
+      "practice": {
+        "title": "How long will it take",
+        "prompt": "Read the distance to a server in kilometers and the number of round trips a page needs. Print the time for one round trip and for the whole page, in milliseconds with one decimal.\n\n1. Read both numbers with `int(input())`.\n2. One round trip is `distance / 200 * 2` milliseconds.\n3. Print `Round trip:` and that time, then `Page:` and that time multiplied by the number of trips, each followed by ` ms`.\n\nInput:\n\n```text\n6000\n4\n```\n\nExpected output:\n\n```text\nRound trip: 60.0 ms\nPage: 240.0 ms\n```",
+        "starter": "distance = int(input())\ntrips = int(input())\n# Work out and print the round trip time and the page time\n",
+        "solution": "distance = int(input())\ntrips = int(input())\nround_trip = distance / 200 * 2\nprint(f\"Round trip: {round_trip:.1f} ms\")\nprint(f\"Page: {round_trip * trips:.1f} ms\")\n",
+        "tests": [
+          {
+            "stdin": "6000\n4\n",
+            "output": "Round trip: 60.0 ms\nPage: 240.0 ms"
+          },
+          {
+            "stdin": "300\n3\n",
+            "output": "Round trip: 3.0 ms\nPage: 9.0 ms"
+          },
+          {
+            "stdin": "15000\n10\n",
+            "output": "Round trip: 150.0 ms\nPage: 1500.0 ms"
+          }
+        ],
+        "hints": [
+          "Store the round trip first: `round_trip = distance / 200 * 2`.",
+          "One decimal is `:.1f`, as in `f\"Round trip: {round_trip:.1f} ms\"`."
+        ]
+      }
+    }
+  ],
+  "recap": "- An IP address of the common kind is four bytes, written as four numbers from 0 to 255.\n- Data crosses a network in numbered packets that can arrive out of order or go missing.\n- TCP is the set of rules that sorts packets, spots gaps, and asks for lost ones again.\n- Signals take time: about 1 ms for every 200 km of fiber, one way.\n- Latency adds up over round trips, so sites keep copies of their data near their users.\n\n**Studying this area** means learning the layers a message passes through, from the signal on a cable up to the request your program sends, and how to find the layer where something broke. **In this app:** **Learn How the Internet Works** follows one page load through DNS, TCP, HTTP, cookies, and HTTPS, with tools that let you watch each step. **Learn Computer Networks** goes deeper, layer by layer: links, IP addresses and routing, UDP and TCP, and the protocols on top, with small Python programs. Take **Learn Python** first for both."
+}
