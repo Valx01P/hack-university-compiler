@@ -141,7 +141,8 @@ older standard gives (a `cpp error` block), and every other program takes the
 default. A body snippet with a flag line must be a whole program (its own
 `main`), since the snippet harness puts includes above a fragment. A lesson
 about speed uses `// -O2` and says so. (`#pragma GCC optimize("O2")` isn't
-the same: in a build at `-O0`, nothing gets inlined.)
+the same: in a build at `-O0`, the only calls inlined are the ones the library
+forces, like a vector's iterators.)
 
 Include the real headers you use (`<print>`, `<vector>`, `<string>`, ...), not
 `<bits/stdc++.h>`: g++ 15's headers include far less of each other than

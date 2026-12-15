@@ -156,7 +156,7 @@ before committing it.
   which builds it with them. That's how the C++ course's speed lessons get a
   real optimized build, and how its lessons on the standards show what an
   older one refuses. `#pragma GCC optimize` isn't the same: a `-O0` build
-  inlines nothing. A GCC 15 build takes 200 to 300 MB of the sandbox's 2 GB,
+  inlines only what the library forces it to. A GCC 15 build takes 200 to 300 MB of the sandbox's 2 GB,
   so the verifiers run C++ five at a time (`HEAVY_SLOTS` in
   `scripts/lib/verify-kit.mjs`: twelve ran it out of memory), keep what each
   program printed (`.generated/verify-cache`, `--no-cache` to run for real),
