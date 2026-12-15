@@ -195,11 +195,16 @@ std::cout << place(0, n, col, diag, anti) << '\n';   // 4
 ```cpp
 #include <functional>
 
-std::function<int(int)> fib = [&](int k) { return k < 2 ? k : fib(k - 1) + fib(k - 2); };
-std::cout << fib(10) << '\n';   // 55
+auto fib = [](this auto&& self, int k) -> int {   // the lambda receives itself as self (C++23)
+    return k < 2 ? k : self(k - 1) + self(k - 2);
+};
+std::cout << fib(10) << '\n';    // 55
+
+std::function<int(int)> fib2 = [&](int k) { return k < 2 ? k : fib2(k - 1) + fib2(k - 2); };   // before C++23
+std::cout << fib2(10) << '\n';   // 55
 ```
 
-A lambda can't name itself, so store it in a `std::function` and capture that by reference.
+A lambda can't name itself. Since C++23 it can take itself as an explicit first parameter, `this auto&& self`. Before that, store it in a `std::function` and capture that by reference.
 
 ### Gotchas
 

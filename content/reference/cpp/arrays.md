@@ -42,6 +42,12 @@ std::cout << '\n';
 v.clear();                              // removes everything
 v.resize(3);                            // sets the length
 for (int x : v) std::cout << x << ' ';  // 0 0 0
+std::cout << '\n';
+
+std::vector<int> w = {1, 2, 1, 5, 6};
+std::erase(w, 1);                       // removes every 1 (C++20)
+std::erase_if(w, [](int x) { return x > 5; });   // removes every match (C++20)
+for (int x : w) std::cout << x << ' ';  // 2 5
 ```
 
 ### Access
@@ -60,12 +66,23 @@ for (int x : v) std::cout << x << ' ';             // 3 1 10
 
 ### Sort and search
 
+`std::ranges` algorithms (C++20) take the whole container. The older forms take a `begin()` and `end()` pair, which is what most existing code has.
+
 ```cpp
 #include <algorithm>    // sort, find, count, reverse
 #include <functional>   // std::greater
 
+std::vector<int> r = {5, 2, 8, 2};
+std::ranges::sort(r);                                    // (C++20)
+for (int x : r) std::cout << x << ' ';                   // 2 2 5 8
+std::cout << '\n';
+std::ranges::sort(r, std::greater<int>());               // largest first
+std::cout << r[0] << ' ' << std::ranges::count(r, 2) << '\n';       // 8 2
+std::cout << std::ranges::find(r, 5) - r.begin() << '\n';           // 1, the index of 5
+std::cout << std::boolalpha << std::ranges::contains(r, 9) << '\n'; // false (C++23)
+
 std::vector<int> v = {5, 2, 8, 2};
-std::sort(v.begin(), v.end());
+std::sort(v.begin(), v.end());                           // the iterator forms (C++98)
 for (int x : v) std::cout << x << ' ';                   // 2 2 5 8
 std::cout << '\n';
 std::sort(v.begin(), v.end(), std::greater<int>());
@@ -87,12 +104,16 @@ More algorithms (`unique`, `remove_if`, `transform`) are in Standard Library, an
 ### Sum, min, max, fill, assign
 
 ```cpp
+#include <algorithm>    // max_element, std::ranges::max, std::ranges::fold_left
+#include <functional>   // std::plus
 #include <numeric>      // accumulate, iota
 
 std::vector<int> v = {4, 9, 2, 7};
 std::cout << std::accumulate(v.begin(), v.end(), 0) << '\n';     // 22, the sum
 std::cout << std::accumulate(v.begin(), v.end(), 0LL) << '\n';   // 22, summed in long long
 std::cout << *std::max_element(v.begin(), v.end()) << '\n';      // 9
+std::cout << std::ranges::max(v) << ' ' << std::ranges::min(v) << '\n';   // 9 2, the values themselves (C++20)
+std::cout << std::ranges::fold_left(v, 0, std::plus<>()) << '\n';         // 22, the sum again (C++23)
 std::cout << (std::min_element(v.begin(), v.end()) - v.begin()) << '\n';   // 2, the index of the min
 std::fill(v.begin(), v.end(), -1);
 for (int x : v) std::cout << x << ' ';                           // -1 -1 -1 -1
@@ -139,6 +160,28 @@ std::cout << sizeof(c) / sizeof(c[0]) << '\n';  // 5, the old way
 std::vector<int> fromC(std::begin(c), std::end(c));  // C array to vector
 ```
 
+### std::span: one parameter for any array (C++20)
+
+A `std::span` is a pointer and a length: a view of a vector, a `std::array`, or a C array that copies nothing.
+
+```cpp
+#include <span>
+
+int total(std::span<const int> xs) {
+    int sum = 0;
+    for (int x : xs) sum += x;
+    return sum;
+}
+
+std::vector<int> v = {4, 7, 1, 9};
+int c[] = {2, 4, 6};
+std::cout << total(v) << ' ' << total(c) << '\n';         // 21 12
+std::cout << total(std::span(v).subspan(1, 2)) << '\n';   // 8, a slice: 2 items from index 1
+std::span<int> all = v;
+all[0] = 40;                                              // writes through to v
+std::cout << v[0] << ' ' << all.size() << '\n';           // 40 4
+```
+
 | Call | Does |
 |---|---|
 | `v.push_back(x)` | add to the end |
@@ -146,15 +189,17 @@ std::vector<int> fromC(std::begin(c), std::end(c));  // C array to vector
 | `v.pop_back()` | remove the last (returns nothing) |
 | `v.insert(v.begin() + i, x)` | insert at index `i` |
 | `v.erase(v.begin() + i)` | remove index `i` |
+| `std::erase(v, x)` / `std::erase_if(v, pred)` | remove every match (C++20) |
 | `v.size()` / `v.empty()` | count / is it empty |
 | `v.front()` / `v.back()` | first / last element |
 | `v.clear()` / `v.resize(n)` | empty it / set its length |
 | `v.reserve(n)` | make room for `n` without changing the size |
+| `std::ssize(v)` | the size as a signed number (C++20) |
 | `a == b` | same length and elements |
 
 ### Gotchas
 
 - `v[i]` with a bad index is undefined behavior, not an error. Use `v.at(i)` when you want the check.
 - `std::vector<int> v(5)` is five zeros, `std::vector<int> v{5}` is one element, 5.
-- `v.size()` is unsigned, so `v.size() - 1` on an empty vector is a huge number, not -1.
-- `std::cout << v` doesn't compile. Print the elements in a loop.
+- `v.size()` is unsigned, so `v.size() - 1` on an empty vector is a huge number, not -1. `std::ssize(v) - 1` (C++20) is -1.
+- `std::cout << v` doesn't compile. Print the elements in a loop, or the whole vector with `std::println("{}", v)` (C++23).

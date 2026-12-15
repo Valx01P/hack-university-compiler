@@ -51,6 +51,34 @@ for (const auto& [name, age] : ages) {        // structured bindings (C++17)
 }
 ```
 
+### Index and value, two lists, a range of numbers
+
+`<ranges>` has views to loop over: `enumerate` adds the index, `zip` walks several containers in step, and `iota` counts.
+
+```cpp
+#include <ranges>
+#include <string>
+#include <vector>
+
+std::vector<std::string> names = {"ann", "bo", "cy"};
+std::vector<int> ages = {31, 25, 40};
+for (auto [i, name] : std::views::enumerate(names)) {     // index and value (C++23)
+    std::cout << i << ':' << name << ' ';                 // 0:ann 1:bo 2:cy
+}
+std::cout << '\n';
+for (auto [name, age] : std::views::zip(names, ages)) {   // two containers in step (C++23)
+    std::cout << name << '=' << age << ' ';               // ann=31 bo=25 cy=40
+}
+std::cout << '\n';
+for (int i : std::views::iota(0, 5)) std::cout << i << ' ';                         // 0 1 2 3 4 (C++20)
+std::cout << '\n';
+for (int i : std::views::iota(0, 5) | std::views::reverse) std::cout << i << ' ';   // 4 3 2 1 0 (C++20)
+std::cout << '\n';
+for (int i = 0; const auto& name : names) {               // a range-for with its own counter (C++20)
+    std::cout << i++ << name << ' ';                      // 0ann 1bo 2cy
+}
+```
+
 ### Two variables at once
 
 ```cpp
@@ -107,11 +135,15 @@ std::cout << std::boolalpha << found << '\n';   // true
 | `for (auto x : v)` | each element, as a copy |
 | `for (auto& x : v)` | each element, editable |
 | `for (const auto& x : v)` | each element, read-only, no copy |
+| `for (const auto& [k, v] : m)` | each key and value of a map (C++17) |
+| `for (auto [i, x] : std::views::enumerate(v))` | index and element (C++23) |
+| `for (auto [a, b] : std::views::zip(v, w))` | two containers in step (C++23) |
+| `for (int i : std::views::iota(0, n))` | count 0 to n-1 as a range (C++20) |
 | `for (;;)` | loop forever, leave with `break` |
 
 ### Gotchas
 
 - Range-based `for (auto x : v)` copies each element, so changing `x` does not change `v`. Use `auto&` to edit.
-- `i < v.size()` compares a signed `int` with an unsigned `size_t` (a warning). Use `std::size_t i` or `(int)v.size()`.
+- `i < v.size()` compares a signed `int` with an unsigned `size_t` (a warning). Use `std::size_t i`, `(int)v.size()`, or the signed `std::ssize(v)` (C++20).
 - Never `push_back` into a vector while range-for looping over it. The vector can reallocate and the loop reads freed memory.
 - A stray semicolon, `for (int i = 0; i < 3; i++);`, gives the loop an empty body.

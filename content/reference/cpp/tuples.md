@@ -1,6 +1,6 @@
 # Tuples and Pairs
 
-`std::pair` holds two values (`.first`, `.second`) and `std::tuple` holds any fixed number. Both are fixed size and can mix types. Unpack either one with structured bindings: `auto [a, b] = p;`.
+`std::pair` holds two values (`.first`, `.second`) and `std::tuple` holds any fixed number. Both are fixed size and can mix types. Unpack either one with structured bindings (C++17): `auto [a, b] = p;`.
 
 ### Pair
 
@@ -10,7 +10,7 @@
 
 std::pair<std::string, int> p = {"ana", 31};
 auto q = std::make_pair("bo", 25);   // type deduced
-std::pair r("cy", 40);               // C++17 deduces the types too
+std::pair r("cy", 40);               // the types are deduced from the arguments (C++17)
 
 std::cout << p.first << '\n';    // ana
 std::cout << p.second << '\n';   // 31
@@ -20,6 +20,7 @@ p.second = 32;                   // members are writable
 ### Tuple
 
 ```cpp
+#include <print>
 #include <tuple>
 
 std::tuple<std::string, int, double> t = {"ana", 31, 1.68};
@@ -27,8 +28,9 @@ auto u = std::make_tuple(1, 'x', true);
 
 std::cout << std::get<0>(t) << '\n';     // ana
 std::get<2>(t) = 1.70;                   // write by index
-std::cout << std::get<int>(t) << '\n';   // 31, by type (only if the type appears once)
-std::cout << std::tuple_size_v<decltype(t)> << '\n';   // 3
+std::cout << std::get<int>(t) << '\n';   // 31, by type, only if the type appears once (C++14)
+std::cout << std::tuple_size_v<decltype(t)> << '\n';   // 3 (C++17)
+std::println("{} {}", t, u);             // ("ana", 31, 1.7) (1, 'x', true), a whole tuple or pair (C++23)
 ```
 
 ### Unpack
@@ -48,12 +50,17 @@ int main() {
 ```
 
 ```cpp
-auto [name, age] = p;                 // copies
+auto [name, age] = p;                 // structured bindings: new names, copies (C++17)
 auto& [n2, a2] = p;                   // references, edits change p
 auto [who, years, height] = t;
+
+std::string first;                    // before C++17: declare, then std::tie (C++11)
+int second;
+std::tie(first, second) = p;
+std::cout << first << ' ' << second << '\n';   // ana 31
 ```
 
-`std::tie` for variables that already exist is in Multiple Assignment. Returning several values from a function is in Functions.
+More on `std::tie` is in Multiple Assignment. Returning several values from a function is in Functions.
 
 ### Use it in a loop
 
@@ -66,13 +73,13 @@ std::vector<std::pair<std::string, int>> scores = {{"ana", 90}, {"bo", 75}};
 scores.push_back({"cy", 82});
 scores.emplace_back("dee", 60);
 
-for (const auto& [name, score] : scores) {
+for (const auto& [name, score] : scores) {   // (C++17)
     std::cout << name << ' ' << score << '\n';
 }
 
 // Looping a std::map gives you pairs too
 std::map<std::string, int> ages = {{"ana", 31}, {"bo", 25}};
-for (const auto& kv : ages) {
+for (const auto& kv : ages) {         // before C++17: .first and .second
     std::cout << kv.first << '=' << kv.second << '\n';
 }
 ```
@@ -106,7 +113,7 @@ std::sort(v.begin(), v.end());
 for (const auto& [k, s] : v) std::cout << k << s << ' ';   // 1z 2a 2b
 
 // sort by score descending, then name ascending
-std::sort(scores.begin(), scores.end(), [](const auto& x, const auto& y) {
+std::sort(scores.begin(), scores.end(), [](const auto& x, const auto& y) {   // auto parameters (C++14)
     return std::make_tuple(-x.second, x.first) < std::make_tuple(-y.second, y.first);
 });
 ```
@@ -116,8 +123,9 @@ std::sort(scores.begin(), scores.end(), [](const auto& x, const auto& y) {
 | `std::make_pair(a, b)` | build a pair |
 | `std::make_tuple(a, b, c)` | build a tuple |
 | `std::get<i>(t)` | element `i` (a compile-time number) |
+| `auto [x, y] = t` | unpack into new variables (C++17) |
 | `std::tie(x, y) = t` | unpack into existing variables |
-| `std::tuple_size_v<T>` | number of elements |
+| `std::tuple_size_v<T>` | number of elements (C++17) |
 
 ### Gotchas
 

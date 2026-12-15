@@ -87,13 +87,15 @@ String to number and back (`std::stoi`, `std::to_string`) is in Strings.
 ### Literals
 
 ```cpp
-int million = 1'000'000;   // quotes are digit separators
+int million = 1'000'000;   // quotes are digit separators (C++14)
 int hex = 0xFF;
-int bin = 0b1010;
+int bin = 0b1010;          // binary literal (C++14)
 long long huge = 9'000'000'000LL;  // LL makes a long long literal
 float f = 1.5f;            // without f it's a double
 unsigned u = 42u;
+auto len = 42uz;           // uz makes a std::size_t literal (C++23)
 std::cout << million << ' ' << hex << ' ' << bin << '\n';   // 1000000 255 10
+std::cout << len << ' ' << sizeof(len) << '\n';             // 42 8
 ```
 
 ### Use it in a loop
@@ -111,4 +113,4 @@ std::cout << total << '\n';    // 5000050000
 - Signed overflow is undefined. `INT_MAX + 1` printed `-2147483648` here, but don't rely on it. Use `long long` for big sums.
 - `auto s = "hi"` is a C string, so `s + "!"` doesn't compile. Write `std::string s = "hi"`.
 - Unsigned wraps around: `unsigned int u = 0` then `u - 1` is `4294967295`.
-- `std::uint8_t` and `std::int8_t` are chars, so `std::cout` prints them as characters. Print `+x` to see the number.
+- `std::uint8_t` and `std::int8_t` are chars, so `std::cout` prints them as characters. Print `+x` to see the number, or use `std::println("{}", x)` (C++23), which prints the number.

@@ -90,7 +90,7 @@ int main() {
 #include <vector>
 
 std::vector<std::unique_ptr<Animal>> zoo;
-zoo.push_back(std::make_unique<Dog>("Rex"));
+zoo.push_back(std::make_unique<Dog>("Rex"));   // std::make_unique (C++14)
 zoo.push_back(std::make_unique<Cat>("Tom"));
 
 for (const auto& a : zoo) {
@@ -170,6 +170,8 @@ Vec c = a + b * 2;
 std::cout << c.x << ' ' << c.y << '\n';   // 7 10
 ```
 
+Since C++20 the compiler writes the comparisons: `auto operator<=>(const Vec&) const = default;` gives `==`, `!=`, `<`, `<=`, `>`, and `>=`, member by member (see Classes and Objects).
+
 ### Smart pointers
 
 ```cpp harness
@@ -193,7 +195,7 @@ int main() {
 ```cpp
 #include <memory>
 
-auto p = std::make_unique<Dog>("Rex");    // one owner, freed automatically
+auto p = std::make_unique<Dog>("Rex");    // one owner, freed automatically (C++14)
 auto q = std::move(p);                    // ownership moves, p is now null
 std::cout << std::boolalpha << (p == nullptr) << ' ' << q->name() << '\n';   // true Rex
 

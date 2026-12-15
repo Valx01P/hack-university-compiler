@@ -1,6 +1,6 @@
 # Heaps and Priority Queues
 
-`std::priority_queue` from `<queue>` is a binary heap stored in a vector. The one thing to know first: it's a **max heap**, so `top()` is the largest. Pass `std::greater<>` for a min heap. `push` and `pop` are O(log n), `top` is O(1), and only the top is visible.
+`std::priority_queue` from `<queue>` is a binary heap stored in a vector. The one thing to know first: it's a **max heap**, so `top()` is the largest. Pass `std::greater<int>` for a min heap. `push` and `pop` are O(log n), `top` is O(1), and only the top is visible.
 
 ### Max heap
 
@@ -65,7 +65,7 @@ std::priority_queue<Item, std::vector<Item>, std::greater<Item>> pq;
 pq.push({4, 1});
 pq.push({1, 2});
 pq.push({1, 0});
-auto [dist, node] = pq.top();       // a copy, safe after pop
+auto [dist, node] = pq.top();       // a copy, safe after pop (structured bindings, C++17)
 pq.pop();
 std::cout << dist << ' ' << node << '\n';    // 1 0, ties broken by node
 std::cout << pq.top().second << '\n';        // 2
@@ -106,7 +106,7 @@ auto cmp = [](const std::pair<int, std::string>& a, const std::pair<int, std::st
     if (a.first != b.first) return a.first < b.first;   // higher count on top
     return a.second > b.second;                         // ties: earlier word on top
 };
-std::priority_queue<std::pair<int, std::string>, std::vector<std::pair<int, std::string>>, decltype(cmp)> pq(cmp);
+std::priority_queue<std::pair<int, std::string>, std::vector<std::pair<int, std::string>>, decltype(cmp)> pq;   // no pq(cmp) needed (C++20)
 pq.push({2, "love"});
 pq.push({3, "i"});
 pq.push({2, "code"});
@@ -116,7 +116,7 @@ while (!pq.empty()) {
 }
 ```
 
-In C++17 the lambda must be passed to the constructor, `pq(cmp)`. A lambda type has no default constructor until C++20.
+Before C++20 a lambda type has no default constructor, so older code also passes the lambda to the constructor: `pq(cmp)`. That form still works.
 
 ### Top k: a min heap kept at size k
 

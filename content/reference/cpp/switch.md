@@ -47,7 +47,7 @@ int level = 2;
 switch (level) {
     case 3:
         std::cout << "gold ";
-        [[fallthrough]];   // C++17, says "I meant this"
+        [[fallthrough]];   // says "I meant this" (C++17)
     case 2:
         std::cout << "silver ";
         [[fallthrough]];
@@ -83,6 +83,8 @@ using namespace std;
 ```
 
 ```cpp
+#include <utility>   // std::to_underlying
+
 enum class Color { Red, Green, Blue };
 
 int main() {
@@ -92,6 +94,26 @@ int main() {
         case Color::Green: std::cout << "go\n"; break;   // runs
         case Color::Blue:  std::cout << "blue?\n"; break;
     }
+    switch (c) {
+        using enum Color;                                // the names without Color:: (C++20)
+        case Red:   std::cout << "stop\n"; break;
+        case Green: std::cout << "go\n"; break;          // runs
+        case Blue:  std::cout << "blue?\n"; break;
+    }
+    std::cout << std::to_underlying(c) << '\n';          // 1, the number behind the name (C++23)
+    std::cout << static_cast<int>(c) << '\n';            // 1, the cast older code uses
+}
+```
+
+### Switch with an initializer (C++17)
+
+```cpp
+#include <string>
+
+std::string word = "abc";
+switch (auto len = word.size(); len) {   // len lives only inside the switch
+    case 3: std::cout << "three letters\n"; break;   // runs
+    default: std::cout << len << " letters\n";
 }
 ```
 
@@ -148,6 +170,7 @@ std::cout << letters << ' ' << digits << ' ' << other << '\n';   // 2 2 1
 | `default:` | runs when nothing matched, optional |
 | `[[fallthrough]];` | mark an intended fallthrough (C++17) |
 | `switch (auto x = f(); x)` | switch with an initializer (C++17) |
+| `using enum Color;` | case labels without the `Color::` prefix (C++20) |
 
 ### Gotchas
 

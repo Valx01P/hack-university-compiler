@@ -42,7 +42,7 @@ std::cout << paths(16, 16, memo) << '\n';   // 601080390
 
 std::map<std::pair<int, int>, long long> byPair;   // a pair key works in a std::map
 byPair[{2, 3}] = 10;
-std::cout << byPair.count({2, 3}) << '\n';    // 1
+std::cout << byPair.contains({2, 3}) << '\n';   // 1, the key is there (contains is C++20)
 ```
 
 ### 1D table, then two variables

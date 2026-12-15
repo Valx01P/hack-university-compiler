@@ -10,10 +10,11 @@
 #include <vector>
 
 std::vector<int> v = {5, 2, 9, 1};
-std::sort(v.begin(), v.end());
+std::ranges::sort(v);                             // the whole container (C++20)
+std::sort(v.begin(), v.end());                    // the same with iterators (C++98)
 for (int x : v) std::cout << x << ' ';            // 1 2 5 9
 std::cout << '\n';
-std::sort(v.begin(), v.end(), std::greater<>());  // largest first
+std::sort(v.begin(), v.end(), std::greater<>());  // largest first (std::greater<> is C++14)
 for (int x : v) std::cout << x << ' ';            // 9 5 2 1
 std::cout << '\n';
 std::sort(v.rbegin(), v.rend());                  // sorting it backwards is also descending
@@ -61,10 +62,10 @@ for (const auto& w : words) std::cout << w << ' ';   // fig date kiwi pear apple
 std::cout << '\n';
 
 std::vector<std::pair<std::string, int>> scores = {{"cy", 90}, {"ana", 95}, {"bo", 90}};
-std::sort(scores.begin(), scores.end(), [](const auto& a, const auto& b) {
+std::sort(scores.begin(), scores.end(), [](const auto& a, const auto& b) {   // auto parameters (C++14)
     return std::tie(b.second, a.first) < std::tie(a.second, b.first);  // score high first, then name
 });
-for (const auto& [name, score] : scores) std::cout << name << score << ' ';  // ana95 bo90 cy90
+for (const auto& [name, score] : scores) std::cout << name << score << ' ';  // ana95 bo90 cy90, structured bindings (C++17)
 ```
 
 ### Pairs, arrays, and rows
@@ -134,6 +135,8 @@ std::sort(players.begin(), players.end(), [](const Player& a, const Player& b) {
     return a.name < b.name;                                 // ties: name A to Z
 });
 for (const auto& p : players) std::cout << p.name << p.score << ' ';  // ana95 bo90 cy90
+std::ranges::sort(players, {}, &Player::score);             // by one member: a projection (C++20)
+std::cout << '\n' << players.back().name << '\n';          // ana, the highest score is last
 ```
 
 ### A map's entries by value
@@ -214,8 +217,6 @@ mergeSort(a, 0, static_cast<int>(a.size()));
 for (int x : a) std::cout << x << ' ';            // 1 2 5 7 9
 ```
 
-`std::merge(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(out))` merges two sorted ranges for you.
-
 ### Sweep line: rooms in use at once
 
 Sort the starts and the ends on their own, then walk the starts. A meeting that ends at 10 frees its room for one that starts at 10.
@@ -245,11 +246,13 @@ std::cout << rooms << '\n';  // 2
 | `std::sort(b, e)` | ascending, O(n log n), not stable |
 | `std::sort(b, e, cmp)` | `cmp(x, y)` is true when `x` goes first |
 | `std::stable_sort(b, e, cmp)` | keeps ties in their earlier order |
-| `std::greater<>()` | the descending comparator, from `<functional>` |
+| `std::greater<>()` | the descending comparator, from `<functional>` (C++14, before it `std::greater<int>()`) |
 | `std::reverse(b, e)` | reverse in place |
 | `std::partial_sort(b, m, e)` | the smallest `m - b` items, sorted, at the front |
 | `std::nth_element(b, n, e)` | the right item at `n`, smaller ones before it, O(n) average |
 | `std::is_sorted(b, e)` | whether it's already sorted |
+| `std::merge(b1, e1, b2, e2, std::back_inserter(out))` | merge two sorted ranges into `out` |
+| `std::ranges::sort(v, cmp, proj)` | the whole container, with an optional comparator and key (C++20) |
 
 ### Gotchas
 

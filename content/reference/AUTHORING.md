@@ -79,9 +79,13 @@ structures.
 - Write for the exact runtime versions in `content/learn/AUTHORING.md`
   ("Runtime facts"): Python 3.12, Node 20 as CommonJS, C++23 on g++ 15.2,
   Java 15, Go 1.16, and PostgreSQL 18 for SQL. Never show a feature newer
-  than that (no `std::format`, records, generics in Go, `Object.groupBy`). If
+  than that (no `std::mdspan`, records, generics in Go, `Object.groupBy`). If
   a newer feature is the modern way, you may mention it in one line as "not
-  available here".
+  available here". C++ shows the modern form first where it's now the normal
+  way (`std::println`, `contains`, `std::ranges::sort`), keeps the older
+  form after it when existing code still uses it, and labels anything newer
+  than C++11 with its standard, like `(C++20)` at the end of a heading, a
+  code comment, or a table cell.
 - Snippets may be fragments, but every line must be valid in context. Before
   you write a snippet, wrap it in a complete program and run it in the sandbox:
   `curl -s http://127.0.0.1:2000/api/v2/execute -H 'content-type: application/json'

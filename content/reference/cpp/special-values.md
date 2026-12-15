@@ -68,7 +68,7 @@ if (p == nullptr) std::cout << "null\n";
 if (!p) std::cout << "still null\n";   // same test, shorter
 ```
 
-### Optional value: std::optional
+### Optional value: std::optional (C++17)
 
 ```cpp harness
 #include <bits/stdc++.h>
@@ -94,6 +94,8 @@ int main() {
     if (r) std::cout << *r << '\n';                      // 2
     std::cout << findIndex(v, 9).has_value() << '\n';    // 0
     std::cout << findIndex(v, 9).value_or(-1) << '\n';   // -1
+    auto doubled = r.transform([](int i) { return i * 2; });   // runs only when there is a value (C++23)
+    std::cout << doubled.value_or(-1) << '\n';           // 4
 }
 ```
 
@@ -108,6 +110,7 @@ int main() {
 | `*opt`, `opt.value()` | get the value |
 | `opt.value_or(d)` | the value, or `d` if empty |
 | `opt.reset()` | make it empty |
+| `opt.transform(f)`, `opt.and_then(f)`, `opt.or_else(f)` | chain steps that skip an empty one (C++23) |
 
 ### Gotchas
 

@@ -121,7 +121,7 @@ std::pair<int, int> minMax(const std::vector<int>& v) {
 }
 
 std::vector<int> v = {4, 1, 7};
-auto [lo, hi] = minMax(v);              // lo 1, hi 7
+auto [lo, hi] = minMax(v);              // lo 1, hi 7, structured bindings (C++17)
 std::pair<int, int> mm = minMax(v);     // or mm.first, mm.second
 
 std::tuple<int, int, int> rgb() { return {255, 128, 0}; }   // three or more: std::tuple (<tuple>)
@@ -151,7 +151,7 @@ std::cout << factorial(5) << '\n';      // 120
 ### auto return, static locals, templates
 
 ```cpp
-auto twice(int x) { return x * 2; }   // return type deduced: int
+auto twice(int x) { return x * 2; }   // return type deduced: int (C++14)
 
 int nextId() {
     static int id = 0;          // kept between calls
@@ -164,6 +164,26 @@ T biggest(T a, T b) { return a > b ? a : b; }
 std::cout << biggest(3, 9) << '\n';                                 // 9
 std::cout << biggest(std::string("a"), std::string("b")) << '\n';   // b
 for (int i = 0; i < 3; i++) std::cout << nextId() << ' ';           // 1 2 3
+```
+
+### auto parameters and concepts (C++20)
+
+An `auto` parameter makes the function a template, one version per argument type. A concept is a named rule that says which types are allowed.
+
+```cpp
+#include <concepts>
+#include <string>
+
+auto larger(auto a, auto b) { return a > b ? a : b; }           // any two types that compare
+
+template <typename T>
+concept Number = std::integral<T> || std::floating_point<T>;    // true for int, long, double, ...
+
+auto half(Number auto x) { return x / 2; }                      // only numbers get in
+
+std::cout << larger(3, 9) << ' ' << larger(std::string("a"), std::string("b")) << '\n';   // 9 b
+std::cout << half(9) << ' ' << half(9.0) << '\n';               // 4 4.5
+// half(std::string("a"));   // error: the argument is not a Number
 ```
 
 ### Lambdas
@@ -201,6 +221,9 @@ std::cout << '\n';
 
 std::function<int(int, int)> op = [](int x, int y) { return x * y; };
 std::cout << op(3, 4) << '\n';                          // 12
+
+auto add = [](auto a, auto b) { return a + b; };        // auto parameters: a generic lambda (C++14)
+std::cout << add(1, 2.5) << ' ' << add(std::string("a"), "b") << '\n';   // 3.5 ab
 ```
 
 | Syntax | Means |
@@ -211,6 +234,8 @@ std::cout << op(3, 4) << '\n';                          // 12
 | `int f(int x = 1)` | default argument |
 | `[](int x) { ... }` | lambda, captures nothing |
 | `[=]` / `[&]` | lambda captures everything by copy / by reference |
+| `[](auto x) { ... }` | generic lambda, works for any type (C++14) |
+| `auto f(auto x)` | a function template without `template <...>` (C++20) |
 | `std::function<R(A, B)>` | holds any function or lambda |
 
 ### Gotchas

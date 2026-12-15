@@ -61,9 +61,26 @@ if (auto it = stock.find("apple"); it != stock.end()) {
     std::cout << "none\n";
 }
 // it is out of scope here
+
+if (auto [pos, added] = stock.insert({"kiwi", 1}); added) {   // with structured bindings (C++17)
+    std::cout << pos->first << " added\n";                    // kiwi added
+}
 ```
 
-The variable before the `;` lives only inside the `if` and its `else` branches.
+The variable before the `;` lives only inside the `if` and its `else` branches. Before C++17 you declare it on the line above, and it stays in scope after the `if`.
+
+### Mark the usual branch (C++20)
+
+```cpp
+int n = 7;
+if (n > 0) [[likely]] {
+    std::cout << "positive\n";       // runs
+} else [[unlikely]] {
+    std::cout << "not positive\n";
+}
+```
+
+`[[likely]]` and `[[unlikely]]` are hints for the optimizer. They never change which branch runs.
 
 ### Early return instead of nesting
 

@@ -71,6 +71,9 @@ Point a;
 std::cout << a.x << ' ' << a.y << '\n';   // 0 0
 Point b{3, 4};                            // aggregate init, in member order
 b.x = 10;
+Point c{.x = 3, .y = 4};                  // designated initializers name the members (C++20)
+Point d{.y = 9};                          // the ones you skip keep their defaults
+std::cout << d.x << ' ' << d.y << '\n';   // 0 9
 ```
 
 ### Constructors
@@ -100,16 +103,34 @@ std::cout << c.area() << '\n';   // 6 (2x3)
 class Counter {
 public:
     Counter() { count++; }
-    static int count;                  // shared by all objects
+    inline static int count = 0;       // shared by all objects, defined right here (C++17)
     static int total() { return count; }
 };
-int Counter::count = 0;               // define it once, outside the class
 
 Counter x, y;
 std::cout << Counter::total();        // 2
 ```
 
-In C++17 you can write `inline static int count = 0;` inside the class instead.
+Before C++17 the class only declares it, `static int count;`, and one line outside the class defines it: `int Counter::count = 0;`.
+
+### Compare objects: == and <=> (C++20)
+
+```cpp
+#include <compare>
+
+struct Date {
+    int year = 0;
+    int month = 0;
+    int day = 0;
+    auto operator<=>(const Date&) const = default;   // all six comparisons, member by member
+};
+
+std::cout << std::boolalpha;
+std::cout << (Date{2024, 5, 1} == Date{2024, 5, 1}) << '\n';   // true
+std::cout << (Date{2024, 5, 1} < Date{2024, 12, 1}) << '\n';   // true, year first, then month, then day
+```
+
+Write `bool operator==(const Date&) const = default;` when you only want `==` and `!=`. Before C++20 you write each operator by hand (see Inheritance and Polymorphism).
 
 ### Print an object with `<<`
 
@@ -177,6 +198,7 @@ std::cout << total << '\n';     // 10
 | `this` | pointer to the current object (`this->name_`) |
 | `static` | belongs to the class, not each object |
 | `explicit` | constructor can't be used for implicit conversions |
+| `= default` on `operator<=>` | the compiler writes the comparisons (C++20) |
 
 ### Gotchas
 

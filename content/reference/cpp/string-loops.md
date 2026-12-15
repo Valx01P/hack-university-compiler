@@ -6,6 +6,7 @@ A `std::string` is a sequence of `char`, so every vector loop works on it. Each 
 
 ```cpp
 #include <iostream>
+#include <ranges>
 #include <string>
 
 std::string s = "code";
@@ -19,6 +20,14 @@ for (std::size_t i = 0; i < s.size(); i++) {
 
 for (int i = (int)s.size() - 1; i >= 0; i--) {
     std::cout << s[i];                // edoc
+}
+std::cout << '\n';
+
+for (auto [i, c] : std::views::enumerate(s)) {
+    std::cout << i << c << ' ';       // 0c 1o 2d 3e, index and char from <ranges> (C++23)
+}
+for (char c : std::views::reverse(s)) {
+    std::cout << c;                   // edoc (C++20)
 }
 ```
 
@@ -37,6 +46,8 @@ std::cout << t << '\n';   // HI THERE
 ### Count and classify
 
 ```cpp
+#include <string_view>
+
 std::string text = "Hi 2 you!";
 int letters = 0, digits = 0, spaces = 0, vowels = 0;
 for (char c : text) {
@@ -44,7 +55,7 @@ for (char c : text) {
     if (std::isalpha(u)) letters++;
     else if (std::isdigit(u)) digits++;
     else if (std::isspace(u)) spaces++;
-    if (std::string("aeiouAEIOU").find(c) != std::string::npos) vowels++;
+    if (std::string_view("aeiouAEIOU").contains(c)) vowels++;   // contains (C++23), before it find(c) != npos
 }
 std::cout << letters << ' ' << digits << ' ' << spaces << ' ' << vowels << '\n';   // 5 1 2 3
 ```

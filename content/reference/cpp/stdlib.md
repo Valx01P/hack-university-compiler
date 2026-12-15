@@ -1,6 +1,6 @@
 # Standard Library
 
-Beyond `vector`, `map`, and `set`, the standard library gives you ready-made stacks, queues, heaps, and a big set of algorithms that work on any range through iterators (`v.begin(), v.end()`). Include the header for each one. `std::optional` is in Infinity, NaN, and nullptr.
+Beyond `vector`, `map`, and `set`, the standard library gives you ready-made stacks, queues, heaps, and a big set of algorithms. Since C++20 the `std::ranges` versions take the container itself. The older ones, which most existing code uses, take a pair of iterators (`v.begin(), v.end()`). Include the header for each one. `std::optional` is in Infinity, NaN, and nullptr.
 
 ### Stack, queue, deque
 
@@ -82,6 +82,39 @@ std::cout << pos << '\n';                           // 2, where 2 would go
 
 Sum, min, and max of a range (`std::accumulate`, `std::max_element`) are in Built-in Functions.
 
+### Ranges algorithms and views (C++20)
+
+Every algorithm above has a `std::ranges` twin that takes the container. A view is a lazy step you chain with `|`, and nothing runs until you loop over it.
+
+```cpp
+#include <algorithm>
+#include <functional>
+#include <ranges>
+#include <string>
+#include <vector>
+
+std::vector<int> v = {4, 1, 3, 1, 5};
+std::ranges::sort(v);                                       // no begin() and end()
+std::cout << std::ranges::count(v, 1) << ' ' << std::ranges::max(v) << '\n';   // 2 5
+std::cout << std::boolalpha << std::ranges::any_of(v, [](int x) { return x > 4; }) << '\n';   // true
+std::cout << std::ranges::find(v, 3) - v.begin() << '\n';   // 2, the index of 3
+
+std::vector<std::string> words = {"kiwi", "fig", "banana"};
+std::ranges::sort(words, {}, &std::string::size);           // by a key, here the length: a projection
+for (const auto& w : words) std::cout << w << ' ';          // fig kiwi banana
+std::cout << '\n';
+
+auto evenSquares = v | std::views::filter([](int x) { return x % 2 == 0; })
+                     | std::views::transform([](int x) { return x * x; });
+for (int x : evenSquares) std::cout << x << ' ';            // 16
+std::cout << '\n';
+for (int x : v | std::views::drop(1) | std::views::take(3)) std::cout << x << ' ';   // 1 3 4
+std::cout << '\n';
+auto doubled = v | std::views::transform([](int x) { return x * 2; }) | std::ranges::to<std::vector>();   // (C++23)
+std::cout << doubled.size() << ' ' << doubled.back() << '\n';                        // 5 10
+std::cout << std::ranges::fold_left(v, 0, std::plus<>()) << '\n';                    // 14, the sum (C++23)
+```
+
 | Call | Does |
 |---|---|
 | `std::sort(b, e, cmp)` | sort, optional comparator |
@@ -95,6 +128,10 @@ Sum, min, and max of a range (`std::accumulate`, `std::max_element`) are in Buil
 | `std::lower_bound(b, e, x)` | first element >= `x` in a sorted range |
 | `std::all_of` / `std::any_of` / `std::none_of` | test a predicate on every element |
 | `std::next_permutation(b, e)` | next ordering, false after the last one |
+| `std::ranges::sort(v)`, `std::ranges::find(v, x)`, ... | the same algorithms on a whole container (C++20) |
+| `std::views::filter(f)` / `std::views::transform(f)` | lazy filter / map, chained with `\|` (C++20) |
+| `std::ranges::to<std::vector>()` | collect a view into a container (C++23) |
+| `std::erase(v, x)` / `std::erase_if(v, f)` | remove every match from a container (C++20) |
 
 ### Remove duplicates and filter
 
@@ -114,13 +151,17 @@ int main() {
 ```
 
 ```cpp
-std::vector<int> v = {3, 1, 3, 2, 1};
+std::vector<int> v = {3, 1, 3, 2, 1, 6};
 std::sort(v.begin(), v.end());                       // puts repeats side by side
 v.erase(std::unique(v.begin(), v.end()), v.end());
+for (int x : v) std::cout << x << ' ';               // 1 2 3 6
+std::cout << '\n';
+
+std::erase_if(v, [](int x) { return x > 5; });       // drop every match (C++20)
 for (int x : v) std::cout << x << ' ';               // 1 2 3
 std::cout << '\n';
 
-// erase-remove idiom: drop every even number
+// before C++20, the erase-remove idiom: drop every even number
 v.erase(std::remove_if(v.begin(), v.end(), [](int x) { return x % 2 == 0; }),
         v.end());
 for (int x : v) std::cout << x << ' ';               // 1 3
@@ -180,6 +221,6 @@ std::cout << ms << " ms\n";   // the time it took, varies by run
 ### Gotchas
 
 - `pop()` on a stack, queue, or heap returns nothing. Read `top()` or `front()` first.
-- `std::remove` and `std::unique` don't shrink the vector. Pair them with `erase`.
+- `std::remove` and `std::unique` don't shrink the vector. Pair them with `erase`, or call `std::erase_if` (C++20).
 - `std::lower_bound` and `std::binary_search` need a sorted range. On unsorted data they give wrong answers silently.
 - `std::priority_queue` is a max-heap by default. Use `std::greater<int>` for a min-heap.

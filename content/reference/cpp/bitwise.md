@@ -5,7 +5,7 @@ Bitwise operators work on the binary digits of integers. Use `unsigned` types (o
 ### Operators
 
 ```cpp
-unsigned a = 0b1100;                  // binary literal
+unsigned a = 0b1100;                  // binary literal (C++14)
 unsigned b = 0b1010;
 std::cout << a << ' ' << b << '\n';   // 12 10
 
@@ -50,7 +50,9 @@ std::cout << x << '\n';    // 8
 ```cpp
 #include <iostream>
 #include <bitset>
+#include <print>
 
+std::println("{:b} {:08b}", 13, 13);    // 1101 00001101, the b format spec (C++23)
 std::cout << std::boolalpha;
 std::bitset<8> bits(13);
 std::cout << bits << '\n';              // 00001101
@@ -75,9 +77,26 @@ bool pow2 = n > 0 && (n & (n - 1)) == 0;   // power of two: 8 yes, 6 no
 int lowest = n & -n;                 // lowest set bit
 std::cout << lowest << '\n';         // 4, from 12
 x ^= y; y ^= x; x ^= y;              // swap without a temp (just use std::swap)
+```
 
-std::cout << __builtin_popcount(13) << '\n';  // 3, count 1 bits (g++ builtin, ...ll for long long)
-std::cout << __builtin_ctz(12) << '\n';       // 2, trailing zeros (undefined for 0)
+### Count and find bits with the bit header (C++20)
+
+`<bit>` has the counting functions as real library calls. They take unsigned values only.
+
+```cpp
+#include <bit>
+
+std::cout << std::boolalpha;
+std::cout << std::popcount(13u) << '\n';          // 3, count 1 bits (any unsigned type)
+std::cout << std::countr_zero(12u) << '\n';       // 2, trailing zeros (32 for 0u, not undefined)
+std::cout << std::countl_zero(1u) << '\n';        // 31, leading zeros
+std::cout << std::bit_width(13u) << '\n';         // 4, bits needed to hold it
+std::cout << std::has_single_bit(8u) << '\n';     // true, a power of two
+std::cout << std::bit_ceil(13u) << ' ' << std::bit_floor(13u) << '\n';       // 16 8, the powers of two around it
+std::cout << std::hex << std::byteswap(0x12345678u) << std::dec << '\n';    // 78563412, bytes reversed (C++23)
+
+std::cout << __builtin_popcount(13) << '\n';      // 3, the g++ builtin older code uses (...ll for long long)
+std::cout << __builtin_ctz(12) << '\n';           // 2, trailing zeros (undefined for 0)
 ```
 
 ### XOR tricks and counting bits
@@ -146,4 +165,4 @@ for (int mask = 0; mask < (1 << n); mask++) {
 - `&`, `|`, and `^` bind weaker than `==`. `x & 1 == 0` means `x & (1 == 0)`. Write `(x & 1) == 0`.
 - `1 << 40` overflows an `int`. Use `1LL << 40` or `1ULL << 40` for big shifts.
 - Shifting by the type's width or more (like `x << 32` on a 32-bit `int`) is undefined.
-- `>>` on a negative signed number keeps the sign bit on g++, and `~5` is `-6`. Use `unsigned` to avoid surprises.
+- `>>` on a negative signed number keeps the sign bit (`-8 >> 1` is `-4`, guaranteed since C++20), and `~5` is `-6`. Use `unsigned` to avoid surprises.

@@ -136,7 +136,7 @@ for (const auto& m : meetings) {
 }
 std::sort(events.begin(), events.end());
 int inUse = 0, most = 0;
-for (const auto& [time, change] : events) {
+for (const auto& [time, change] : events) {   // structured bindings (C++17)
     inUse += change;
     most = std::max(most, inUse);
 }

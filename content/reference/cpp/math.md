@@ -59,10 +59,12 @@ std::cout << b << ' ' << i << '\n';   // 7 7, i went up, then b got it
 
 ```cpp
 #include <cmath>
+#include <numbers>
 
 std::cout << std::pow(2, 10) << '\n';     // 1024, returned as a double
 std::cout << std::sqrt(16.0) << '\n';     // 4
 std::cout << std::fmod(7.5, 2) << '\n';   // 1.5, % for doubles
+std::cout << std::numbers::pi << '\n';    // 3.14159, the constant from <numbers> (C++20)
 ```
 
 The rest of `<cmath>` (`abs`, `floor`, `round`, `log`, ...) and `std::max` are in Built-in Functions.
@@ -81,9 +83,10 @@ std::cout << (2 + 3) * 4 << '\n';   // 20
 ```cpp
 #include <climits>   // INT_MAX, INT_MIN, LLONG_MAX
 #include <limits>    // std::numeric_limits
-#include <numeric>   // std::gcd, std::lcm
+#include <numeric>   // std::gcd, std::lcm, std::midpoint
 
-std::cout << std::gcd(12, 18) << ' ' << std::lcm(4, 6) << '\n';   // 6 12
+std::cout << std::gcd(12, 18) << ' ' << std::lcm(4, 6) << '\n';   // 6 12 (C++17)
+std::cout << std::midpoint(INT_MAX, INT_MAX - 2) << '\n';         // 2147483646, an average that can't overflow (C++20)
 std::cout << INT_MAX << ' ' << INT_MIN << '\n';                    // 2147483647 -2147483648
 std::cout << LLONG_MAX << '\n';                                    // 9223372036854775807
 std::cout << std::numeric_limits<int>::max() << '\n';              // 2147483647, the same as INT_MAX

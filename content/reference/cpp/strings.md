@@ -72,9 +72,8 @@ std::cout << str.rfind("an") << '\n';       // 3, last match
 std::cout << (str.find('z') == std::string::npos) << '\n';      // true, not found
 std::cout << std::count(str.begin(), str.end(), 'a') << '\n';   // 3, how many 'a'
 
-if (str.find("split") != std::string::npos) {
-    std::cout << "contains\n";
-}
+if (str.contains("split")) std::cout << "contains\n";                     // (C++23)
+if (str.find("split") != std::string::npos) std::cout << "contains\n";    // the same test (C++98)
 ```
 
 ### Edit in place
@@ -89,17 +88,36 @@ x.erase(3, 6);
 std::cout << x << '\n';                // big split (start, length)
 ```
 
-### Starts and ends with
-
-`starts_with` and `ends_with` are C++20, not available here.
+### Starts and ends with (C++20)
 
 ```cpp
+std::cout << std::boolalpha;
 std::string fn = "photo.png";
-std::string suf = ".png";
-bool starts = fn.rfind("photo", 0) == 0;
-bool ends = fn.size() >= suf.size() &&
-            fn.compare(fn.size() - suf.size(), suf.size(), suf) == 0;
-std::cout << std::boolalpha << starts << ' ' << ends << '\n';   // true true
+std::cout << fn.starts_with("photo") << ' ' << fn.ends_with(".png") << '\n';   // true true (C++20)
+
+bool starts = fn.rfind("photo", 0) == 0;        // before C++20: rfind from index 0, and compare
+bool ends = fn.size() >= 4 && fn.compare(fn.size() - 4, 4, ".png") == 0;
+std::cout << starts << ' ' << ends << '\n';     // true true
+```
+
+### std::string_view (C++17)
+
+A `std::string_view` is a read-only window onto characters that live somewhere else. Take one as a parameter and both a `std::string` and a literal pass with no copy. It doesn't own the characters, so never return one that points into a local `std::string`.
+
+```cpp
+#include <string_view>
+
+bool isImage(std::string_view name) {
+    return name.ends_with(".png") || name.ends_with(".jpg");
+}
+
+std::string fn = "photo.png";
+std::string_view sv = fn;                                   // looks at fn, copies nothing
+std::cout << sv.substr(0, 5) << ' ' << sv.size() << '\n';   // photo 9, substr is a view too
+sv.remove_prefix(6);                                        // the view shrinks, fn is untouched
+std::cout << sv << '\n';                                    // png
+std::cout << std::boolalpha << isImage(fn) << ' ' << isImage("notes.txt") << '\n';   // true false
+std::string owned(sv);                                      // an owning copy when you need one
 ```
 
 ### Compare
@@ -120,6 +138,7 @@ std::cout << std::stod("3.5") << '\n';           // 3.5, double
 std::cout << std::stoi("12abc") << '\n';         // 12, stops at the first non-digit
 std::cout << std::to_string(7) << '\n';          // 7
 std::cout << std::to_string(2.5) << '\n';        // 2.500000
+std::cout << std::format("{}", 2.5) << '\n';     // 2.5, from <format> (C++20)
 char d = '7';
 int digit = d - '0';
 std::cout << digit << '\n';                      // 7
@@ -184,7 +203,9 @@ std::cout << r << '\n';                // abc
 ### Split and join
 
 ```cpp
+#include <ranges>
 #include <sstream>
+#include <string_view>
 #include <vector>
 
 std::istringstream in("a b  c");
@@ -207,6 +228,13 @@ for (std::size_t i = 0; i < parts.size(); i++) {
     joined += parts[i];
 }
 std::cout << joined << '\n';                                // x-y--z
+
+for (auto piece : std::views::split(std::string_view("x,y,,z"), ',')) {   // the same split as a range (C++20)
+    std::cout << '[' << std::string_view(piece) << ']';     // [x][y][][z]
+}
+std::cout << '\n';
+std::string dashed = parts | std::views::join_with('-') | std::ranges::to<std::string>();   // and join (C++23)
+std::cout << dashed << '\n';                                // x-y--z
 ```
 
 To build a string from mixed values with `<<`, use `std::ostringstream` (see Printing Variables).
@@ -216,6 +244,8 @@ To build a string from mixed values with `<<`, use `std::ostringstream` (see Pri
 | `s.size()` | length |
 | `s.substr(i, n)` | `n` chars from index `i` |
 | `s.find(t)` | index of `t`, or `std::string::npos` |
+| `s.starts_with(t)` / `s.ends_with(t)` | prefix / suffix test (C++20) |
+| `s.contains(t)` | is `t` inside (C++23) |
 | `s.replace(i, n, t)` | swap `n` chars at `i` for `t` |
 | `s.insert(i, t)` / `s.erase(i, n)` | add / remove at index `i` |
 | `s.c_str()` | a `const char*` for C functions |

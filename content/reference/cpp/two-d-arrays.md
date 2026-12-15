@@ -5,6 +5,7 @@ A 2D grid in C++ is a vector of vectors, `std::vector<std::vector<int>>`. Index 
 ### Create
 
 ```cpp
+#include <print>
 #include <vector>
 
 int rows = 3, cols = 4;
@@ -15,6 +16,7 @@ std::vector<std::vector<int>> m = {
     {1, 2, 3},
     {4, 5, 6},
 };
+std::println("{}", m);   // [[1, 2, 3], [4, 5, 6]], the whole grid from <print> (C++23)
 ```
 
 ### Access and size

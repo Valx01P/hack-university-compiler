@@ -45,7 +45,7 @@ std::vector<std::vector<int>> adj = {{1, 2}, {0, 3}, {0}, {1}, {}};
 ```
 
 ```cpp
-#include <functional>   // std::function, for a recursive lambda
+#include <functional>   // std::function, for a recursive lambda (the C++23 form is in Recursion)
 #include <stack>
 
 std::vector<bool> seen(n, false);
@@ -131,7 +131,7 @@ for (int r = 0; r < R; r++) {
 int minutes = 0;
 while (!q.empty() && fresh > 0) {
     for (int size = static_cast<int>(q.size()); size > 0; size--) {   // only this level
-        auto [r, c] = q.front();
+        auto [r, c] = q.front();       // structured bindings (C++17)
         q.pop();
         for (int d = 0; d < 4; d++) {
             int nr = r + dr[d], nc = c + dc[d];

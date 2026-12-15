@@ -73,7 +73,7 @@ struct MapNode {
     std::unordered_map<char, MapNode*> children;
     bool isEnd = false;
     ~MapNode() {
-        for (auto& [c, child] : children) delete child;
+        for (auto& [c, child] : children) delete child;   // structured bindings (C++17)
     }
 };
 

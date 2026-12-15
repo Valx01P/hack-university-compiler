@@ -20,7 +20,7 @@ a = b = c = 0;     // = runs right to left
 std::cout << a << ' ' << b << ' ' << c << '\n';   // 0 0 0, all three
 ```
 
-### Unpack with structured bindings
+### Unpack with structured bindings (C++17)
 
 ```cpp
 #include <iostream>
@@ -40,6 +40,8 @@ std::cout << x + y << ' ' << name << ' ' << q << '\n';      // 7 Ada 20
 ```
 
 ### Assign to existing variables
+
+`std::tie` is also how code written before C++17 unpacks a pair or tuple: declare the variables first, then tie them.
 
 ```cpp
 #include <tuple>
@@ -93,8 +95,8 @@ std::cout << '\n';   // 04 13
 
 | Call | Does |
 |---|---|
-| `auto [a, b] = pair;` | new variables from a pair, tuple, array, or struct |
-| `auto& [a, b] = pair;` | bind by reference, writes go back to the source |
+| `auto [a, b] = pair;` | new variables from a pair, tuple, array, or struct (C++17) |
+| `auto& [a, b] = pair;` | bind by reference, writes go back to the source (C++17) |
 | `std::tie(a, b) = tuple;` | assign into variables that already exist (`<tuple>`) |
 | `std::ignore` | skip one slot in `std::tie` |
 | `std::swap(a, b)` | swap two values (`<utility>`) |
@@ -104,4 +106,4 @@ std::cout << '\n';   // 04 13
 - `int a, b = 0;` sets only `b`. Write `int a = 0, b = 0;`.
 - `int* p, q;` makes `p` a pointer and `q` a plain `int`.
 - Structured bindings always declare new names. To overwrite existing variables use `std::tie`.
-- The number of names must match the size exactly, and there is no `_` placeholder in C++17.
+- The number of names must match the size exactly. A `_` you can repeat for the slots you skip is C++26, which g++ 15 already accepts.

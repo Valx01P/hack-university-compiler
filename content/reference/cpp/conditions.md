@@ -82,6 +82,7 @@ if (!p) std::cout << "no pointer\n";        // a null pointer is false
 std::string a = "apple", b = "banana";
 std::cout << (a == "apple") << (a < b) << '\n';   // 11, compares text
 std::cout << a.compare(b) << '\n';                // negative, a sorts first
+std::cout << ((a <=> b) < 0) << '\n';             // 1, the three-way comparison says the same (C++20)
 
 double x = 0.1 + 0.2;
 std::cout << (x == 0.3) << '\n';                    // 0

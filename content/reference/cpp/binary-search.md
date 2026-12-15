@@ -23,8 +23,11 @@ std::cout << (it - v.begin()) << '\n';               // 4, where 4 would go (sea
 auto past = std::lower_bound(v.begin(), v.end(), 99);
 std::cout << (past == v.end()) << '\n';              // true, so never read *past
 
-auto [first, last] = std::equal_range(v.begin(), v.end(), 3);  // both bounds at once
+auto [first, last] = std::equal_range(v.begin(), v.end(), 3);  // both bounds at once (structured bindings, C++17)
 std::cout << (first - v.begin()) << ' ' << (last - v.begin()) << '\n';   // 1 4
+
+std::cout << std::ranges::binary_search(v, 5) << '\n';             // true, std::ranges takes the container (C++20)
+std::cout << (std::ranges::lower_bound(v, 3) - v.begin()) << '\n'; // 1
 ```
 
 On a vector sorted from high to low, pass the same comparator it was sorted with: `std::lower_bound(v.begin(), v.end(), x, std::greater<>())`.
@@ -178,10 +181,12 @@ std::cout << findMin(a) << '\n';                                          // 0
 | `it - v.begin()` | the index of an iterator |
 | `s.lower_bound(x)`, `m.upper_bound(k)` | the member versions, O(log n) on a set or map |
 | `std::prev(it)` | the element before, for "largest at or before" |
+| `std::ranges::lower_bound(v, x)` | the same searches on a whole container (C++20) |
+| `std::midpoint(lo, hi)` | the middle without overflow, from `<numeric>` (C++20) |
 
 ### Gotchas
 
 - The range must be sorted by the same order you search with. On unsorted data the calls return nonsense without any error.
 - `lower_bound` returns `end()` when every value is smaller. Check before you dereference it.
-- Write `mid = lo + (hi - lo) / 2`. With `int` bounds near 2 billion, `lo + hi` overflows.
+- Write `mid = lo + (hi - lo) / 2`, or `std::midpoint(lo, hi)` (C++20). With `int` bounds near 2 billion, `lo + hi` overflows.
 - Keep `lo` and `hi` as `int` (or `long long`), not `std::size_t`. `hi = mid - 1` at `mid == 0` wraps an unsigned index to a huge number.
