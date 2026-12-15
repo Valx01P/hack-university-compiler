@@ -504,6 +504,38 @@ so $\bar{x} = 7$ for 4, 8, and 9.
 span, failing TeX that doesn't parse with the field and KaTeX's message, and
 `npm run snippets:verify -- math` runs its body snippets.
 
+## Computer science courses
+
+The courses in Learn's third and fourth rows (`intro-to-computer-science`,
+`data-structures`, `algorithms`, `testing`, `git`, `operating-systems`,
+`networking`, `computer-networks`, `system-design`, `docker`, `aws`) follow
+everything above or the Read courses section below, plus these:
+
+- **Who's reading.** `intro-to-computer-science` assumes nothing at all.
+  Every other one assumes Learn Python (its `index.json` is exactly what
+  that taught) and nothing else, and explains every term it uses.
+- **The interactive four run in Python's compiler**, registered the way Math
+  is. Python 3.12 from the standard library only, and nothing the website's
+  in-browser Python can't do: no third-party packages, no subprocesses, no
+  sockets, no threads that must run in parallel, no file the lesson didn't
+  write itself.
+- **A read lesson's output is what really printed** when the author ran the
+  command, never written from memory. Where something can't be run (a cloud
+  account, a paid service, GitHub's own runners), the lesson shows no output
+  for it.
+- **Nothing from the author's computer.** Captured output gets neutral
+  names before it goes in: user `sam`, host `laptop`, `/Users/sam` or
+  `/home/sam`, addresses from 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24
+  or the usual private ranges, and hardware numbers a typical laptop has.
+- **Facts that change are checked the day they're written** against the
+  vendor's own page (a service's limits and prices, an action's current
+  version, an RFC's number), and a wrong fact in an older lesson is
+  corrected, not copied.
+- **A practice's tests must fail a wrong answer.** Before a practice ships,
+  run a few plausible wrong solutions against its tests (an off-by-one, a
+  missed empty input, the right output by the wrong method the lesson is
+  about) and add a test for any that pass.
+
 ## Read courses
 
 The project courses (`web`, `react`, `nextjs`, `express`, `fastapi`, `spring`,

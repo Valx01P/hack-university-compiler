@@ -182,6 +182,24 @@ before committing it.
   installing it is installing Python (`npm run add -- math` says so and adds
   Python, `remove` leaves Python be). The verifiers run it as Python
   (`runsAs` in `scripts/lib/verify-kit.mjs`).
+- **The computer science courses are Learn-only, in Learn's third and
+  fourth course rows** (`row` in `content/courses.json`, four rows of up to
+  eight). Four run in Python's compiler the way Math does
+  (`"runsIn": "python"`, standard library only): `intro-to-computer-science`
+  (the first course, for a reader who knows nothing yet),
+  `data-structures`, `algorithms`, and `testing`. Seven are read courses
+  (runtime `none`): `git`, `operating-systems`, `networking`,
+  `computer-networks`, `system-design`, `docker`, and `aws`. None is on the
+  rail or has a compiler page, cheatsheet, or challenges. A course shows in
+  Learn once its `index.json` lists a lesson. Their rules are in
+  `content/learn/AUTHORING.md` (Computer science courses).
+- **The website builds its lessons from this repo.** hackuniversity.dev's
+  web edition (the `hack-university` repo) copies `content/` from the commit
+  pinned in its `client/compiler.lock.json`, so a lesson, cheatsheet, or
+  course change reaches the site only once it's pushed here and that lock
+  is moved. Anything this app has is written here, never edited in the
+  site's copy. This app stays local only: the site's accounts, analytics, and
+  browser runtimes are its own and never come back here.
 - **Math is typeset with KaTeX in a course with `"math": true`** (Math's):
   `$x^2$` inline by Pandoc's rule (no space just inside either `$`, and no
   digit after the closing one, so `$5 and $10` stay prices), `\$` for a
