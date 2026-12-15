@@ -1,0 +1,153 @@
+{
+  "id": "hashable-keys",
+  "title": "Hashable Keys",
+  "section": "Hash Tables",
+  "summary": "Learn the two rules a key must follow, why a list can't be a key and a string can, how to make your own objects into keys, and what a hash table can't do.",
+  "intro": "The tables in this section hashed strings with a function written for strings. Python's dict takes many kinds of key: numbers, strings, tuples, your own objects. It also refuses some. This lesson is about what a key has to promise, and it ends with the questions a hash table is the wrong tool for.",
+  "steps": [
+    {
+      "title": "Equal keys, equal hashes",
+      "body": "A dict finds a key in two steps. The hash picks where to look, and `==` confirms that the key stored there is the one asked for. Python calls `hash(key)`, which runs the key's `__hash__` method, and then the key's `__eq__`.\n\nFor that to work, a key has to keep two rules:\n\n1. Keys that are equal must have the same hash. If two equal keys hashed differently, the lookup would search in the wrong place and miss.\n2. The hash of a key must never change while the key is in the table.\n\nAn object that keeps both rules is **hashable**. Python's numbers keep rule 1 even across types:\n\n```python\nprint(hash(1), hash(1.0), hash(True))          # 1 1 1\nprint({1: \"int\", 1.0: \"float\", True: \"bool\"})  # {1: 'bool'}\n```\n\n`1`, `1.0`, and `True` are equal, so they are one key. The dict kept the first key and the last value.\n\nThe rules don't say that different keys need different hashes. A dict compares the stored hashes first and calls `==` only when they match, so a hash that collides is still correct. It is only slow.",
+      "example": {
+        "title": "Watching a dict compare",
+        "prompt": "Give a Point class an __eq__ that counts its calls. Build a dict of 300 points and look each one up, once with a hash that spreads and once with a hash that is always 7.",
+        "code": "class Point:\n    checks = 0\n    constant_hash = False\n\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __eq__(self, other):\n        Point.checks += 1\n        return self.x == other.x and self.y == other.y\n\n    def __hash__(self):\n        if Point.constant_hash:\n            return 7\n        return hash((self.x, self.y))\n\n\nfor constant in [False, True]:\n    Point.constant_hash = constant\n    Point.checks = 0\n    table = {}\n    for n in range(300):\n        table[Point(n, n * n)] = n\n    built = Point.checks\n    found = 0\n    for n in range(300):\n        if Point(n, n * n) in table:\n            found += 1\n    print(f\"constant hash {constant}: {built:,} == calls to build, {Point.checks - built:,} to find {found} keys\")\n",
+        "output": "constant hash False: 0 == calls to build, 300 to find 300 keys\nconstant hash True: 44,850 == calls to build, 45,150 to find 300 keys",
+        "explanation": "`Point` keeps both rules. Two points with the same `x` and `y` are equal, and `__hash__` builds their hash from the same two numbers, so equal points hash alike. The class attribute `checks` counts every call of `__eq__`.\n\nWith the hash that spreads, building the dict calls `==` 0 times. Every new point has a hash that no stored point has, and the dict does not compare keys whose hashes differ. Each lookup makes a new, equal point, finds one stored hash that matches, and confirms it with a single `==`: 300 calls for 300 lookups.\n\nA constant hash of 7 still keeps the rules, and all 300 keys are found. But every key now collides with every other. Each new point is compared with all the points before it, which is 44,850 calls to build, and the lookups make 45,150 more. That is the O(n) worst case, measured on Python's own dict."
+      },
+      "practice": {
+        "title": "One key per name",
+        "prompt": "A sign-in sheet has names typed with mixed capitals. Make `Name` objects that count as the same key when their letters match, whatever the case.\n\nThe input is one line of names.\n\n1. Write `__eq__` so two names are equal when their `text` is the same in lowercase.\n2. Write `__hash__` so equal names have the same hash: return `hash` of the lowercase text.\n\nThe starter counts the names in a dict and prints each key with its count. The first spelling of a name is the one that is kept.\n\nInput:\n\n```text\nAna ben ANA Cai Ben ana\n```\n\nExpected output:\n\n```text\nAna: 3\nben: 2\nCai: 1\n```",
+        "starter": "class Name:\n    def __init__(self, text):\n        self.text = text\n\n    # TODO: add __eq__ and __hash__ that ignore case\n\n\ncounts = {}\nfor word in input().split():\n    name = Name(word)\n    counts[name] = counts.get(name, 0) + 1\n\nfor name, count in counts.items():\n    print(f\"{name.text}: {count}\")\n",
+        "solution": "class Name:\n    def __init__(self, text):\n        self.text = text\n\n    def __eq__(self, other):\n        return self.text.lower() == other.text.lower()\n\n    def __hash__(self):\n        return hash(self.text.lower())\n\n\ncounts = {}\nfor word in input().split():\n    name = Name(word)\n    counts[name] = counts.get(name, 0) + 1\n\nfor name, count in counts.items():\n    print(f\"{name.text}: {count}\")\n",
+        "tests": [
+          {
+            "stdin": "Ana ben ANA Cai Ben ana\n",
+            "output": "Ana: 3\nben: 2\nCai: 1"
+          },
+          {
+            "stdin": "kim KIM Kim kIm\n",
+            "output": "kim: 4"
+          },
+          {
+            "stdin": "dee Eli fay\n",
+            "output": "dee: 1\nEli: 1\nfay: 1"
+          }
+        ],
+        "hints": [
+          "`__eq__` takes `self` and `other` and compares `self.text.lower()` with `other.text.lower()`.",
+          "If `__hash__` returned `hash(self.text)`, `Ana` and `ANA` would be equal with different hashes. That breaks rule 1, and the dict would count them apart.",
+          "Hash exactly what `__eq__` compares: `hash(self.text.lower())`."
+        ]
+      }
+    },
+    {
+      "title": "Why a list can't be a key, and a string can",
+      "body": "Rule 2 says a key's hash must never change. Two lists are equal when their contents are equal, so by rule 1 a list's hash would have to come from its contents. And the contents of a list can change.\n\nPicture a list filed as a key and then appended to. Its hash is now different, but the table filed it under the old one. A lookup with the new contents goes to the wrong slot. A lookup with the old contents reaches the right slot and fails the `==`. The pair is in the table and nothing can find it.\n\nPython does not allow that to start. Lists, dicts, and sets have no hash at all:\n\n```python\ntry:\n    {[1, 2]: \"value\"}\nexcept TypeError:\n    print(\"a list can't be a key\")\nprint({(1, 2): \"value\"})  # {(1, 2): 'value'}\n```\n\nA tuple can't be changed, so a tuple of hashable items is a fine key.\n\nThis is also the promise left open in Strings in Memory. A string can never be changed in place. Its hash is worked out from its characters, so it can never change either. Python even stores the hash inside the string the first time it is needed, so hashing the same string again costs one step, not one per character.",
+      "example": {
+        "title": "Losing a key",
+        "prompt": "Write a Box class that breaks rule 2: its hash comes from a list that can change. Use a box as a dict key, change it, and try to find it again.",
+        "code": "class Box:\n    def __init__(self, items):\n        self.items = items\n\n    def __eq__(self, other):\n        return self.items == other.items\n\n    def __hash__(self):\n        return sum(self.items)\n\n\nbox = Box([1, 2])\ntable = {box: \"shelf A\"}\nprint(\"hash\", hash(box), \"found\", box in table)\n\nbox.items.append(5)\nprint(\"hash\", hash(box), \"found\", box in table)\nprint(\"old contents found:\", Box([1, 2]) in table)\nprint(\"new contents found:\", Box([1, 2, 5]) in table)\nprint(\"keys in the table:\", len(table), \"and it is the box:\", list(table)[0] is box)\n",
+        "output": "hash 3 found True\nhash 8 found False\nold contents found: False\nnew contents found: False\nkeys in the table: 1 and it is the box: True",
+        "explanation": "`Box` hashes to the sum of its items, and its items are a list that anyone can change. That breaks rule 2.\n\nAt first the box hashes to 3 and the dict finds it. After the append the same box hashes to 8. The dict looks where a key with hash 8 would be, finds nothing, and reports `False`. The box was not removed. It is filed under 3.\n\nA new box with the old contents `[1, 2]` hashes to 3 and reaches the stored box, but the two are no longer equal, so that fails too. A box with the new contents fails for the same reason as the first lookup.\n\nThe last line shows the table still has one key, and it is this box. The value `shelf A` can't be reached by any key. That is why Python gives lists no hash, and why a class with a hash should build it only from parts that never change."
+      },
+      "practice": {
+        "title": "Change a key the safe way",
+        "prompt": "A key that has to change must leave the table first. Write `add_item`, which adds an item to a box that is in use as a key.\n\nThe first input line holds the box's starting items. The second holds the items to add, one call each.\n\n1. Take the box out of the table and keep its value: `table.pop(box)` does both.\n2. Append the item to `box.items`.\n3. Put the box back into the table with the value you kept.\n\nThe starter has the `Box` class from the example and prints the state after each call.\n\nInput:\n\n```text\n1 2\n5 10 3\n```\n\nExpected output:\n\n```text\nadded 5: hash 8, found True, value shelf A, keys 1\nadded 10: hash 18, found True, value shelf A, keys 1\nadded 3: hash 21, found True, value shelf A, keys 1\n```",
+        "starter": "class Box:\n    def __init__(self, items):\n        self.items = items\n\n    def __eq__(self, other):\n        return self.items == other.items\n\n    def __hash__(self):\n        return sum(self.items)\n\n\ndef add_item(table, box, item):\n    # TODO: remove the box from the table before changing it, then file it again\n    box.items.append(item)\n\n\nbox = Box([int(word) for word in input().split()])\ntable = {box: \"shelf A\"}\nfor word in input().split():\n    add_item(table, box, int(word))\n    print(f\"added {word}: hash {hash(box)}, found {box in table}, value {table.get(box)}, keys {len(table)}\")\n",
+        "solution": "class Box:\n    def __init__(self, items):\n        self.items = items\n\n    def __eq__(self, other):\n        return self.items == other.items\n\n    def __hash__(self):\n        return sum(self.items)\n\n\ndef add_item(table, box, item):\n    value = table.pop(box)\n    box.items.append(item)\n    table[box] = value\n\n\nbox = Box([int(word) for word in input().split()])\ntable = {box: \"shelf A\"}\nfor word in input().split():\n    add_item(table, box, int(word))\n    print(f\"added {word}: hash {hash(box)}, found {box in table}, value {table.get(box)}, keys {len(table)}\")\n",
+        "tests": [
+          {
+            "stdin": "1 2\n5 10 3\n",
+            "output": "added 5: hash 8, found True, value shelf A, keys 1\nadded 10: hash 18, found True, value shelf A, keys 1\nadded 3: hash 21, found True, value shelf A, keys 1"
+          },
+          {
+            "stdin": "4\n1\n",
+            "output": "added 1: hash 5, found True, value shelf A, keys 1"
+          },
+          {
+            "stdin": "2 2 2\n7 7 9 100\n",
+            "output": "added 7: hash 13, found True, value shelf A, keys 1\nadded 7: hash 20, found True, value shelf A, keys 1\nadded 9: hash 29, found True, value shelf A, keys 1\nadded 100: hash 129, found True, value shelf A, keys 1"
+          }
+        ],
+        "hints": [
+          "The order matters. The pop has to come before the append, while the box still has the hash it was filed under.",
+          "`value = table.pop(box)` removes the key and gives back its value.",
+          "After the append, `table[box] = value` files the box under its new hash."
+        ]
+      }
+    },
+    {
+      "title": "A set is a hash table of keys",
+      "body": "A set is a hash table with the values left out. It stores keys only, and it answers one question: is this key here?\n\nEverything else carries over. Adding a key hashes it, checks whether an equal key is already stored, and stores it if not, which is why a set never holds a duplicate. `in` hashes the key and looks in one place. Both are O(1) on average, and O(n) in the worst case of a bad hash. The items of a set must be hashable, for the same two reasons as the keys of a dict.\n\nOne difference from a dict: a set does not promise any order. Python's set has no separate list of entries, so looping over a set gives the items in the order of its slots, not the order they were added.\n\nA table needs only two things from its keys, `hash` and `==`. So the class below can call Python's built-in `hash` and store any hashable key: numbers, tuples, or the `Name` objects from the first part.",
+      "example": {
+        "title": "A HashSet class",
+        "prompt": "Write a HashSet with chaining that stores only keys and uses Python's hash. Use it to record the squares a robot visits, and report each square it steps on twice.",
+        "code": "class HashSet:\n    def __init__(self, capacity):\n        self.buckets = [[] for _ in range(capacity)]\n        self.size = 0\n\n    def _bucket(self, key):\n        return self.buckets[hash(key) % len(self.buckets)]\n\n    def contains(self, key):\n        return key in self._bucket(key)\n\n    def add(self, key):\n        bucket = self._bucket(key)\n        if key in bucket:\n            return False\n        bucket.append(key)\n        self.size += 1\n        return True\n\n\nvisited = HashSet(16)\nx, y = 0, 0\nvisited.add((x, y))\nfor move in \"RRULLDRU\":\n    if move == \"R\":\n        x += 1\n    elif move == \"L\":\n        x -= 1\n    elif move == \"U\":\n        y += 1\n    else:\n        y -= 1\n    if not visited.add((x, y)):\n        print(f\"back at {(x, y)} after {move}\")\n\nprint(\"squares visited:\", visited.size)\nprint(visited.contains((2, 1)), visited.contains((5, 5)))\n",
+        "output": "back at (0, 0) after D\nback at (1, 0) after R\nback at (1, 1) after U\nsquares visited: 6\nTrue False",
+        "explanation": "A bucket here is a list of keys, with no values. `_bucket` picks the bucket with the built-in `hash`, which works for the tuples this program stores.\n\n`key in bucket` is the scan of the chain. It compares the key with each stored key using `==`. `add` returns `False` when the key is already there and stores nothing, so `size` counts each square once.\n\nThe robot starts at `(0, 0)` and makes eight moves. The last three land on squares it has already visited, and `add` reports each one. Nine positions were added and six of them were different.\n\n`contains` hashes its key and scans one chain. `(2, 1)` was visited. `(5, 5)` was not, and the set knows that after looking in a single bucket."
+      },
+      "practice": {
+        "title": "Badge scanner",
+        "prompt": "A door scanner records badge numbers and refuses a badge that has already been used today. Write `add` for the set behind it.\n\nThe first input line is the number of buckets. The second holds the badge numbers scanned, in order.\n\n1. Get the key's bucket with `self._bucket(key)`. If the key is already in the bucket, return `False`.\n2. Otherwise append the key, add 1 to `size`, and return `True`.\n\nThe starter has the rest of `HashSet` and prints one line per scan, then the size and the buckets.\n\nInput:\n\n```text\n4\n17 42 17 8 33 42 17\n```\n\nExpected output:\n\n```text\n17 enters\n42 enters\n17 refused\n8 enters\n33 enters\n42 refused\n17 refused\nbadges used: 4\n[[8], [17, 33], [42], []]\n```",
+        "starter": "class HashSet:\n    def __init__(self, capacity):\n        self.buckets = [[] for _ in range(capacity)]\n        self.size = 0\n\n    def _bucket(self, key):\n        return self.buckets[hash(key) % len(self.buckets)]\n\n    def contains(self, key):\n        return key in self._bucket(key)\n\n    def add(self, key):\n        # TODO: store the key unless it is already there\n        return False\n\n\nbadges = HashSet(int(input()))\nfor word in input().split():\n    badge = int(word)\n    print(badge, \"enters\" if badges.add(badge) else \"refused\")\n\nprint(\"badges used:\", badges.size)\nprint(badges.buckets)\n",
+        "solution": "class HashSet:\n    def __init__(self, capacity):\n        self.buckets = [[] for _ in range(capacity)]\n        self.size = 0\n\n    def _bucket(self, key):\n        return self.buckets[hash(key) % len(self.buckets)]\n\n    def contains(self, key):\n        return key in self._bucket(key)\n\n    def add(self, key):\n        bucket = self._bucket(key)\n        if key in bucket:\n            return False\n        bucket.append(key)\n        self.size += 1\n        return True\n\n\nbadges = HashSet(int(input()))\nfor word in input().split():\n    badge = int(word)\n    print(badge, \"enters\" if badges.add(badge) else \"refused\")\n\nprint(\"badges used:\", badges.size)\nprint(badges.buckets)\n",
+        "tests": [
+          {
+            "stdin": "4\n17 42 17 8 33 42 17\n",
+            "output": "17 enters\n42 enters\n17 refused\n8 enters\n33 enters\n42 refused\n17 refused\nbadges used: 4\n[[8], [17, 33], [42], []]"
+          },
+          {
+            "stdin": "1\n5 5 6\n",
+            "output": "5 enters\n5 refused\n6 enters\nbadges used: 2\n[[5, 6]]"
+          },
+          {
+            "stdin": "8\n100 200 300 400\n",
+            "output": "100 enters\n200 enters\n300 enters\n400 enters\nbadges used: 4\n[[200, 400], [], [], [], [100, 300], [], [], []]"
+          }
+        ],
+        "hints": [
+          "`bucket = self._bucket(key)` gives you the list to check and to append to.",
+          "`if key in bucket:` is the duplicate check. Return `False` there, before anything is stored."
+        ]
+      }
+    },
+    {
+      "title": "What hashing can't do",
+      "body": "A hash table is fast because it scatters keys. A good hash sends keys that are close in value to slots that have nothing to do with each other. That is what keeps collisions rare, and it is also the table's limit.\n\nAny question about order gets no help from the hash:\n\n- What is the smallest key?\n- Which key comes next after 50,000?\n- Which keys lie between 60 and 80?\n\nThe table can't jump to the answer, because the answer is not a key it can hash. It has to look at every key it holds, which is O(n).\n\nA sorted list answers those questions quickly. The smallest key is at index 0, and a binary search finds where 50,000 would go in about log₂ n steps. But a sorted list pays for it on every insert, which shifts items to keep the order: O(n).\n\nSo far the choice is a fast insert with no order, or order with a slow insert. The next section, on trees, builds a structure that keeps its keys in order and still inserts and finds in about log₂ n steps.",
+      "example": {
+        "title": "Membership is fast, order is not",
+        "prompt": "Take a set of 10,000 ids. Check membership, then find the first id at or after a number two ways: by scanning the set, and by binary search in a sorted list, counting the steps.",
+        "code": "def next_in_set(numbers, x):\n    best = None\n    steps = 0\n    for number in numbers:\n        steps += 1\n        if number >= x and (best is None or number < best):\n            best = number\n    return best, steps\n\n\ndef next_in_sorted(ordered, x):\n    low = 0\n    high = len(ordered)\n    steps = 0\n    while low < high:\n        steps += 1\n        mid = (low + high) // 2\n        if ordered[mid] < x:\n            low = mid + 1\n        else:\n            high = mid\n    return ordered[low], steps\n\n\nids = {n * n * 7919 % 100003 for n in range(1, 10001)}\nordered = sorted(ids)\nprint(len(ids), \"ids, 31676 is one:\", 31676 in ids)\nfor x in [50000, 99000]:\n    print(f\"first id at or after {x:,}: set {next_in_set(ids, x)}, sorted list {next_in_sorted(ordered, x)}\")\n",
+        "output": "10000 ids, 31676 is one: True\nfirst id at or after 50,000: set (50005, 10000), sorted list (50005, 13)\nfirst id at or after 99,000: set (99008, 10000), sorted list (99008, 13)",
+        "explanation": "`ids` is a set of 10,000 scattered numbers. `31676 in ids` is one hash and one look, whatever the size of the set.\n\n`next_in_set` wants the smallest id that is at least `x`. The set has no idea where that is. The function looks at every id and keeps the best so far, so it always takes 10,000 steps.\n\n`next_in_sorted` runs a binary search on a sorted copy. Each step halves the range that can hold the answer, and it finishes in 13 steps. Both functions return the same id.\n\nThe sorted list wins this question, 13 steps against 10,000. It would lose badly on inserts: adding one id to it shifts about 5,000 items on average, where the set adds in O(1). No structure so far is good at both, which is where the next section starts."
+      },
+      "practice": {
+        "title": "Scores in a range",
+        "prompt": "A dict maps scores to names. Find the scores in a range, and count how many keys you had to check.\n\nThe first input line holds `score=name` tokens. The second holds the low and high ends of the range.\n\n1. In `keys_between`, loop over every key of the table, adding 1 to a count of keys checked.\n2. Collect the keys with `low <= key <= high`.\n3. Return the collected keys in sorted order, and the count.\n\nThe starter reads the input and prints the result.\n\nInput:\n\n```text\n91=ana 84=ben 70=cai 78=dee 62=eli 88=fay\n75 90\n```\n\nExpected output:\n\n```text\n75 to 90: ['dee', 'ben', 'fay']\nkeys checked: 6 of 6\n```",
+        "starter": "def keys_between(table, low, high):\n    # TODO: check every key, keep the ones in the range\n    return [], 0\n\n\ntable = {}\nfor token in input().split():\n    score, name = token.split(\"=\")\n    table[int(score)] = name\nlow, high = [int(word) for word in input().split()]\n\nfound, checked = keys_between(table, low, high)\nprint(f\"{low} to {high}: {[table[key] for key in found]}\")\nprint(f\"keys checked: {checked} of {len(table)}\")\n",
+        "solution": "def keys_between(table, low, high):\n    found = []\n    checked = 0\n    for key in table:\n        checked += 1\n        if low <= key <= high:\n            found.append(key)\n    return sorted(found), checked\n\n\ntable = {}\nfor token in input().split():\n    score, name = token.split(\"=\")\n    table[int(score)] = name\nlow, high = [int(word) for word in input().split()]\n\nfound, checked = keys_between(table, low, high)\nprint(f\"{low} to {high}: {[table[key] for key in found]}\")\nprint(f\"keys checked: {checked} of {len(table)}\")\n",
+        "tests": [
+          {
+            "stdin": "91=ana 84=ben 70=cai 78=dee 62=eli 88=fay\n75 90\n",
+            "output": "75 to 90: ['dee', 'ben', 'fay']\nkeys checked: 6 of 6"
+          },
+          {
+            "stdin": "91=ana 84=ben 70=cai\n0 50\n",
+            "output": "0 to 50: []\nkeys checked: 3 of 3"
+          },
+          {
+            "stdin": "15=kim 40=lee 33=max 8=ivy 27=gus\n8 33\n",
+            "output": "8 to 33: ['ivy', 'kim', 'gus', 'max']\nkeys checked: 5 of 5"
+          }
+        ],
+        "hints": [
+          "`for key in table:` visits every key of a dict.",
+          "Python lets you chain the two comparisons: `low <= key <= high`.",
+          "The count goes up for every key, in the range or not. That is the point: the table can't skip any."
+        ]
+      }
+    }
+  ],
+  "recap": "- A key must keep two rules: equal keys have equal hashes, and a key's hash never changes while it is in the table.\n- A dict compares hashes first and calls `==` only on a match. A hash that collides is correct and slow.\n- Lists, dicts, and sets can change, so they have no hash. Tuples and strings can't change, which is why they can be keys.\n- A class that defines `__eq__` should define `__hash__` from the same parts, and only from parts that never change.\n- A set is a hash table of keys only. A hash table answers \"is it here?\" in O(1) on average and can't answer questions about order without a scan."
+}

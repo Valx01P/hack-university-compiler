@@ -1,0 +1,166 @@
+{
+  "id": "balance",
+  "title": "Keeping a Tree Balanced",
+  "section": "Trees and Binary Search Trees",
+  "summary": "Watch sorted input turn a BST into a chain, fix a lopsided spot with a rotation, and learn what balanced trees promise and what Python uses instead.",
+  "intro": "Every cost in the last two lessons was O(height), followed by the same warning: the height is about log₂ n only when the tree is balanced. This lesson is about that warning. It shows how easily a binary search tree goes wrong, the one small operation that repairs it, what the trees that repair themselves guarantee, and what a Python program reaches for when it needs sorted, searchable data.",
+  "steps": [
+    {
+      "title": "The insert order decides the shape",
+      "body": "`insert` never moves a node that is already in the tree. It only adds a leaf. So the shape of a BST is decided by the order the values arrive in, and by nothing else.\n\nFeed it values in sorted order. Each new value is larger than everything in the tree, so it goes to the right of the node added before it. The result is a chain: height n, every search and insert O(n), and about n² / 2 comparisons to build it.\n\nThe trouble is that sorted input is the most natural kind. Ids count up. Timestamps only grow. A file was sorted before it was loaded. The input that looks the most orderly gives the worst tree.\n\nValues in a mixed-up order do far better. The tree is not perfect, but its height stays within a small multiple of log₂ n, as the 1,000-value tree in the Binary Search Trees lesson showed: 22 levels where 10 was the least possible.\n\nThe best order puts the middle value first, then the middle of each half, and so on. But a program rarely chooses the order. Values arrive when they arrive, and they have to be inserted then.",
+      "example": {
+        "title": "Four orders, four heights",
+        "prompt": "Insert the values 1 to 500 in four different orders and print the height of each tree.",
+        "code": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef insert(node, val):\n    if node is None:\n        return TreeNode(val)\n    if val < node.val:\n        node.left = insert(node.left, val)\n    elif val > node.val:\n        node.right = insert(node.right, val)\n    return node\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\ndef scramble(vals):\n    # A fixed shuffle: the same mixed-up order on every run.\n    out = list(vals)\n    x = 7\n    for i in range(len(out) - 1, 0, -1):\n        x = (x * 75 + 74) % 65537\n        j = x % (i + 1)\n        out[i], out[j] = out[j], out[i]\n    return out\n\n\ndef build(order):\n    root = None\n    for val in order:\n        root = insert(root, val)\n    return root\n\n\nn = 500\nends_first = []\nfor i in range(n // 2):\n    ends_first += [i + 1, n - i]\norders = [\n    (\"sorted\", range(1, n + 1)),\n    (\"reversed\", range(n, 0, -1)),\n    (\"smallest, largest, next smallest\", ends_first),\n    (\"mixed up\", scramble(range(1, n + 1))),\n]\nfor name, order in orders:\n    print(f\"{name}: height {height(build(order))}\")\n",
+        "output": "sorted: height 500\nreversed: height 500\nsmallest, largest, next smallest: height 500\nmixed up: height 19",
+        "explanation": "Sorted input gives a chain down the right side, 500 levels for 500 values. Reversed input gives the mirror image, a chain down the left.\n\nThe third order is 1, 500, 2, 499, 3, and so on. It is not sorted, yet it also gives height 500. Each value falls between the last two, so the tree zigzags down with one child at every node. A chain doesn't need sorted input, only input where each new value lands at the bottom of the one path.\n\nThe mixed-up order gives height 19. The least possible for 500 values is 9. So this tree is about twice as tall as a perfect one, and 26 times shorter than the chain.\n\nThe values stop at 500 because `insert` and `height` here are recursive, and a taller chain would hit Python's limit of about 1,000 open calls. That is one more cost of a tree that has lost its balance."
+      },
+      "practice": {
+        "title": "The best insert order",
+        "prompt": "Write `good_order(lo, hi, out)`, which appends the values from `lo` to `hi` to the list `out` in an order that builds the shortest possible tree.\n\nThe input is one number, n. The starter calls `good_order(1, n, order)`, inserts the values in that order, and prints the order, the height, and the shortest possible height.\n\n1. If `lo` is more than `hi`, there is nothing to add.\n2. Find the middle value, `(lo + hi) // 2`, and append it.\n3. Do the same for the values below the middle, then for the values above it.\n\nThe starter's version appends the values in sorted order, which builds a chain.\n\nInput:\n\n```text\n7\n```\n\nExpected output:\n\n```text\norder: 4 2 1 3 6 5 7\nheight: 3\nshortest possible: 3\n```",
+        "starter": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef insert(node, val):\n    if node is None:\n        return TreeNode(val)\n    if val < node.val:\n        node.left = insert(node.left, val)\n    elif val > node.val:\n        node.right = insert(node.right, val)\n    return node\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\ndef shortest(n):\n    # The fewest levels that have room for n nodes.\n    levels = 0\n    room = 0\n    while room < n:\n        room += 2 ** levels\n        levels += 1\n    return levels\n\n\ndef good_order(lo, hi, out):\n    # TODO: this is sorted order. Append the middle value first, then each half.\n    for val in range(lo, hi + 1):\n        out.append(val)\n\n\nn = int(input())\norder = []\ngood_order(1, n, order)\nroot = None\nfor val in order:\n    root = insert(root, val)\nprint(\"order:\", \" \".join(str(v) for v in order))\nprint(\"height:\", height(root))\nprint(\"shortest possible:\", shortest(n))\n",
+        "solution": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef insert(node, val):\n    if node is None:\n        return TreeNode(val)\n    if val < node.val:\n        node.left = insert(node.left, val)\n    elif val > node.val:\n        node.right = insert(node.right, val)\n    return node\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\ndef shortest(n):\n    # The fewest levels that have room for n nodes.\n    levels = 0\n    room = 0\n    while room < n:\n        room += 2 ** levels\n        levels += 1\n    return levels\n\n\ndef good_order(lo, hi, out):\n    if lo > hi:\n        return\n    mid = (lo + hi) // 2\n    out.append(mid)\n    good_order(lo, mid - 1, out)\n    good_order(mid + 1, hi, out)\n\n\nn = int(input())\norder = []\ngood_order(1, n, order)\nroot = None\nfor val in order:\n    root = insert(root, val)\nprint(\"order:\", \" \".join(str(v) for v in order))\nprint(\"height:\", height(root))\nprint(\"shortest possible:\", shortest(n))\n",
+        "tests": [
+          {
+            "stdin": "7\n",
+            "output": "order: 4 2 1 3 6 5 7\nheight: 3\nshortest possible: 3"
+          },
+          {
+            "stdin": "10\n",
+            "output": "order: 5 2 1 3 4 8 6 7 9 10\nheight: 4\nshortest possible: 4"
+          },
+          {
+            "stdin": "3\n",
+            "output": "order: 2 1 3\nheight: 2\nshortest possible: 2"
+          },
+          {
+            "stdin": "20\n",
+            "output": "order: 10 5 2 1 3 4 7 6 8 9 15 12 11 13 14 18 16 17 19 20\nheight: 5\nshortest possible: 5"
+          }
+        ],
+        "hints": [
+          "The function calls itself twice, once for `lo` to `mid - 1` and once for `mid + 1` to `hi`.",
+          "Append the middle before the two calls. A value has to be in the tree before the values that will hang under it.",
+          "For 7 the order is 4, then 2 1 3, then 6 5 7."
+        ]
+      }
+    },
+    {
+      "title": "A rotation changes the shape and keeps the order",
+      "body": "Since the order of inserts can't be chosen, the tree has to be repaired after the fact. The tool for that is the **rotation**. It changes the shape of a small part of the tree and leaves the sorted order as it was.\n\n```diagram bst-rotation\nRotating left at x lifts its right child y into its place. The subtree B changes parent.\n```\n\nTo **rotate left** at a node x, its right child y moves up into its place, and x becomes the left child of y. That leaves y's old left subtree, B, without a place. Every value in B is more than x and less than y, so B fits as the new right subtree of x.\n\nThree links change: the right link of x, the left link of y, and the link from above that pointed at x. So a rotation is O(1), however large the subtrees A, B, and C are.\n\nRead from left to right, the order is A, x, B, y, C both before and after. It is still a binary search tree.\n\nWhat changes is the depth. Everything in C moves up a level, everything in A moves down a level, and B stays where it was. So a left rotation helps where the right side is the deeper one. A **rotate right** is the mirror image, for a left side that is too deep.",
+      "example": {
+        "title": "One rotation at the root",
+        "prompt": "Build a tree that is deeper on the right, rotate left at the root, and compare the shape, the height, and the sorted order before and after.",
+        "code": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef insert(node, val):\n    if node is None:\n        return TreeNode(val)\n    if val < node.val:\n        node.left = insert(node.left, val)\n    elif val > node.val:\n        node.right = insert(node.right, val)\n    return node\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\ndef show(node):\n    # The subtree as text: value(left right), with - for a missing child.\n    if node is None:\n        return \"-\"\n    if node.left is None and node.right is None:\n        return str(node.val)\n    return f\"{node.val}({show(node.left)} {show(node.right)})\"\n\n\ndef in_order(node):\n    if node is None:\n        return []\n    return in_order(node.left) + [node.val] + in_order(node.right)\n\n\ndef rotate_left(node):\n    # The right child moves up, and node becomes its left child.\n    pivot = node.right\n    node.right = pivot.left\n    pivot.left = node\n    return pivot\n\n\nroot = None\nfor val in [10, 5, 20, 15, 30, 25, 40]:\n    root = insert(root, val)\nbefore = in_order(root)\nprint(f\"before: {show(root)}, height {height(root)}\")\nroot = rotate_left(root)\nprint(f\"after:  {show(root)}, height {height(root)}\")\nprint(\"same sorted order:\", in_order(root) == before)\n",
+        "output": "before: 10(5 20(15 30(25 40))), height 4\nafter:  20(10(5 15) 30(25 40)), height 3\nsame sorted order: True",
+        "explanation": "Before the rotation the root is 10, with the single node 5 on its left and a subtree three levels deep on its right. The height is 4.\n\n`rotate_left` takes the right child, 20, as the pivot. The pivot's left subtree, which is just 15, becomes the right subtree of 10. Then 10 becomes the left child of the pivot, and the function returns the pivot as the new top. The caller stores it in `root`, as it stores what `insert` and `delete` return.\n\nAfterwards 20 is on top, with `10(5 15)` on its left and `30(25 40)` on its right. The right side moved up a level and the left side moved down one, and the height dropped from 4 to 3. 15 is the B of the picture: it changed parent and kept its depth.\n\nThe in-order walk gives the same list both times. The rotation wrote three links and moved no values."
+      },
+      "practice": {
+        "title": "Rotate right",
+        "prompt": "Write `rotate_right(node)`, the mirror image of `rotate_left`. The left child moves up, and `node` becomes its right child.\n\nThe input is one line of values, inserted in that order. The root always has a left child.\n\n1. Call the left child of `node` the pivot.\n2. The pivot's right subtree holds values between the pivot and `node`. Make it the left subtree of `node`.\n3. Make `node` the right child of the pivot.\n4. Return the pivot, which is the new top.\n\nThe starter builds the tree, rotates right at the root, and prints the shape and height before and after.\n\nInput:\n\n```text\n30 20 40 10 25 5\n```\n\nExpected output:\n\n```text\nbefore: 30(20(10(5 -) 25) 40), height 4\nafter: 20(10(5 -) 30(25 40)), height 3\n```",
+        "starter": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef insert(node, val):\n    if node is None:\n        return TreeNode(val)\n    if val < node.val:\n        node.left = insert(node.left, val)\n    elif val > node.val:\n        node.right = insert(node.right, val)\n    return node\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\ndef show(node):\n    # The subtree as text: value(left right), with - for a missing child.\n    if node is None:\n        return \"-\"\n    if node.left is None and node.right is None:\n        return str(node.val)\n    return f\"{node.val}({show(node.left)} {show(node.right)})\"\n\n\ndef rotate_right(node):\n    # TODO: lift the left child into node's place and return it\n    return node\n\n\nroot = None\nfor val in [int(t) for t in input().split()]:\n    root = insert(root, val)\nprint(f\"before: {show(root)}, height {height(root)}\")\nroot = rotate_right(root)\nprint(f\"after: {show(root)}, height {height(root)}\")\n",
+        "solution": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef insert(node, val):\n    if node is None:\n        return TreeNode(val)\n    if val < node.val:\n        node.left = insert(node.left, val)\n    elif val > node.val:\n        node.right = insert(node.right, val)\n    return node\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\ndef show(node):\n    # The subtree as text: value(left right), with - for a missing child.\n    if node is None:\n        return \"-\"\n    if node.left is None and node.right is None:\n        return str(node.val)\n    return f\"{node.val}({show(node.left)} {show(node.right)})\"\n\n\ndef rotate_right(node):\n    pivot = node.left\n    node.left = pivot.right\n    pivot.right = node\n    return pivot\n\n\nroot = None\nfor val in [int(t) for t in input().split()]:\n    root = insert(root, val)\nprint(f\"before: {show(root)}, height {height(root)}\")\nroot = rotate_right(root)\nprint(f\"after: {show(root)}, height {height(root)}\")\n",
+        "tests": [
+          {
+            "stdin": "30 20 40 10 25 5\n",
+            "output": "before: 30(20(10(5 -) 25) 40), height 4\nafter: 20(10(5 -) 30(25 40)), height 3"
+          },
+          {
+            "stdin": "3 2 1\n",
+            "output": "before: 3(2(1 -) -), height 3\nafter: 2(1 3), height 2"
+          },
+          {
+            "stdin": "50 30 70 20 40 60 80\n",
+            "output": "before: 50(30(20 40) 70(60 80)), height 3\nafter: 30(20 50(40 70(60 80))), height 4"
+          },
+          {
+            "stdin": "9 4 2 7 1 3\n",
+            "output": "before: 9(4(2(1 3) 7) -), height 4\nafter: 4(2(1 3) 9(7 -)), height 3"
+          }
+        ],
+        "hints": [
+          "Take `rotate_left` from the example and swap `left` and `right` everywhere.",
+          "The order of the three lines matters. Read `pivot.right` before you overwrite it.",
+          "The function has to return the pivot. The starter stores the result as the new root."
+        ]
+      }
+    },
+    {
+      "title": "Trees that rebalance themselves",
+      "body": "A **self-balancing** search tree does the repair on its own. After every insert and every delete, it goes back up the path it came down, checks a balance rule at each node, and rotates where the rule is broken.\n\nDifferent designs use different rules. Two are in wide use:\n\n- An **AVL tree** keeps, at every node, the heights of the two subtrees within 1 of each other.\n- A **red-black tree** uses a looser rule, which keeps the longest path from the root to a leaf no more than twice as long as the shortest.\n\nBoth rules hold the height to O(log n) for any order of inserts and deletes. That is the promise of a balanced tree: search, insert, and delete are O(log n) in the worst case, and not only on input that happens to be mixed up. The repair itself is a few O(1) rotations on one path, so it doesn't change the cost.\n\nYou will rarely write one. They are library code: Java's `TreeMap`, for one, is a red-black tree. What matters here is the promise, and that it is paid for with rotations.\n\nThe example below is a small AVL insert. Read it for the idea. The details of which rotation to use are not something to memorize.",
+      "example": {
+        "title": "Sorted input, kept short",
+        "prompt": "Insert sorted values into a tree that checks the AVL rule on the way back up and rotates when it is broken, then print the height.",
+        "code": "class AVLNode:\n    def __init__(self, val):\n        self.val = val\n        self.left = None\n        self.right = None\n        self.height = 1\n\n\ndef h(node):\n    return node.height if node else 0\n\n\ndef update(node):\n    node.height = 1 + max(h(node.left), h(node.right))\n\n\ndef rotate_left(node):\n    pivot = node.right\n    node.right = pivot.left\n    pivot.left = node\n    update(node)\n    update(pivot)\n    return pivot\n\n\ndef rotate_right(node):\n    pivot = node.left\n    node.left = pivot.right\n    pivot.right = node\n    update(node)\n    update(pivot)\n    return pivot\n\n\ndef insert(node, val):\n    if node is None:\n        return AVLNode(val)\n    if val < node.val:\n        node.left = insert(node.left, val)\n    elif val > node.val:\n        node.right = insert(node.right, val)\n    update(node)\n    lean = h(node.left) - h(node.right)\n    if lean > 1:\n        if h(node.left.left) < h(node.left.right):\n            node.left = rotate_left(node.left)\n        return rotate_right(node)\n    if lean < -1:\n        if h(node.right.right) < h(node.right.left):\n            node.right = rotate_right(node.right)\n        return rotate_left(node)\n    return node\n\n\nfor n in [1000, 10000]:\n    root = None\n    for val in range(1, n + 1):\n        root = insert(root, val)\n    print(f\"{n:,} sorted inserts: height {root.height}\")\n",
+        "output": "1,000 sorted inserts: height 10\n10,000 sorted inserts: height 14",
+        "explanation": "Each node stores the height of its own subtree, so the balance check doesn't have to measure anything. `update` recomputes it from the two children in O(1).\n\nThe first half of `insert` is the insert you know. The second half runs on the way back up, at every node on the path. `lean` is the height of the left subtree minus the height of the right. If it is more than 1, the left side is too deep, and a right rotation lifts it. If it is less than -1, a left rotation does the same for the right side. The inner `if` handles a deep side that leans the other way inside, by straightening it with one extra rotation first.\n\nA plain BST given 1,000 sorted values is a chain of 1,000 levels. This tree comes out 10 levels tall, the least possible. With 10,000 sorted values it is 14 levels tall, again the least possible. That is also why the recursion is safe here: the calls never go deeper than the height."
+      },
+      "practice": {
+        "title": "Check the AVL rule",
+        "prompt": "Find the nodes of a plain BST that break the AVL rule: the heights of a node's two subtrees may differ by 1 at most.\n\nThe input is one line of values, inserted in that order with the plain `insert`.\n\nWrite `check(node, broken)`, a postorder walk that returns the height of the subtree:\n\n1. An empty subtree has height 0.\n2. Get the height of the left subtree, then of the right subtree, by calling `check` on each.\n3. If the two heights differ by more than 1, append the node's value to `broken`.\n4. Return 1 plus the larger of the two heights.\n\nThe starter prints the height of the tree and the values in `broken`.\n\nInput:\n\n```text\n1 2 3 4 5\n```\n\nExpected output:\n\n```text\nheight: 5\nnodes that break the rule: 3 2 1\n```",
+        "starter": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef insert(node, val):\n    if node is None:\n        return TreeNode(val)\n    if val < node.val:\n        node.left = insert(node.left, val)\n    elif val > node.val:\n        node.right = insert(node.right, val)\n    return node\n\n\ndef check(node, broken):\n    # TODO: return the height, and record the nodes whose subtrees differ by more than 1\n    return 0\n\n\nroot = None\nfor val in [int(t) for t in input().split()]:\n    root = insert(root, val)\nbroken = []\nprint(\"height:\", check(root, broken))\nif broken:\n    print(\"nodes that break the rule:\", \" \".join(str(v) for v in broken))\nelse:\n    print(\"every node keeps the rule\")\n",
+        "solution": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef insert(node, val):\n    if node is None:\n        return TreeNode(val)\n    if val < node.val:\n        node.left = insert(node.left, val)\n    elif val > node.val:\n        node.right = insert(node.right, val)\n    return node\n\n\ndef check(node, broken):\n    if node is None:\n        return 0\n    left = check(node.left, broken)\n    right = check(node.right, broken)\n    if abs(left - right) > 1:\n        broken.append(node.val)\n    return 1 + max(left, right)\n\n\nroot = None\nfor val in [int(t) for t in input().split()]:\n    root = insert(root, val)\nbroken = []\nprint(\"height:\", check(root, broken))\nif broken:\n    print(\"nodes that break the rule:\", \" \".join(str(v) for v in broken))\nelse:\n    print(\"every node keeps the rule\")\n",
+        "tests": [
+          {
+            "stdin": "1 2 3 4 5\n",
+            "output": "height: 5\nnodes that break the rule: 3 2 1"
+          },
+          {
+            "stdin": "50 30 70 20 40 60 80\n",
+            "output": "height: 3\nevery node keeps the rule"
+          },
+          {
+            "stdin": "10 5 20 15 30 25 40 45\n",
+            "output": "height: 5\nnodes that break the rule: 20 10"
+          },
+          {
+            "stdin": "8 3 10 1 6 14 4 7 13\n",
+            "output": "height: 4\nnodes that break the rule: 10"
+          }
+        ],
+        "hints": [
+          "This is the `height` function with one extra check between the two calls and the `return`.",
+          "`abs(left - right)` is the difference between the two heights, whichever side is deeper.",
+          "Each height is computed once and passed up. Don't call a separate `height` function inside `check`, or the work is done again at every level."
+        ]
+      }
+    },
+    {
+      "title": "What Python programs use",
+      "body": "Python's standard library has no balanced search tree. For data that has to stay in order, Python programs most often keep a sorted list and use the `bisect` module from Learn Python. `bisect_left` and `bisect_right` find a position in O(log n). `insort` inserts in O(n), because the items after the position still shift.\n\nThat trade suits data that is loaded once, sorted once, and then searched many times, and it suits small lists. When a large collection takes inserts and deletes all the time, the shifts add up, and a balanced tree from a library is the tool.\n\n| Operation | Sorted list | Plain BST | Balanced BST |\n| --- | --- | --- | --- |\n| search, floor, ceiling | O(log n) | O(height) | O(log n) |\n| insert, delete | O(n) | O(height) | O(log n) |\n| smallest, largest | O(1) | O(height) | O(log n) |\n| all values in order | O(n) | O(n) | O(n) |\n\nThe height of a plain BST is anywhere from log₂ n to n.\n\nThis closes the promise from the Nodes and Links lesson. A tree is the sorted, searchable structure that a chain can't be, because every node leads to two halves. The promise holds only while the two halves stay near the same size. A tree that loses its balance is a chain again.",
+      "example": {
+        "title": "Each one's worst input",
+        "prompt": "Insert 1,000 values into a plain BST and into a sorted list, first in sorted order and then mixed up, and count the tree's comparisons and the list's shifts.",
+        "code": "import bisect\n\n\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef scramble(vals):\n    # A fixed shuffle: the same mixed-up order on every run.\n    out = list(vals)\n    x = 7\n    for i in range(len(out) - 1, 0, -1):\n        x = (x * 75 + 74) % 65537\n        j = x % (i + 1)\n        out[i], out[j] = out[j], out[i]\n    return out\n\n\ndef insert_counted(root, val):\n    # Insert a new value with a loop. Returns the root and the comparisons made.\n    if root is None:\n        return TreeNode(val), 0\n    node = root\n    steps = 0\n    while True:\n        steps += 1\n        if val < node.val:\n            if node.left is None:\n                node.left = TreeNode(val)\n                return root, steps\n            node = node.left\n        else:\n            if node.right is None:\n                node.right = TreeNode(val)\n                return root, steps\n            node = node.right\n\n\nfor name, values in [(\"sorted\", range(1, 1001)), (\"mixed up\", scramble(range(1, 1001)))]:\n    root = None\n    compared = 0\n    in_order = []\n    shifted = 0\n    for val in values:\n        root, steps = insert_counted(root, val)\n        compared += steps\n        i = bisect.bisect_left(in_order, val)\n        shifted += len(in_order) - i\n        in_order.insert(i, val)\n    print(f\"{name}: tree {compared:,} comparisons, list {shifted:,} shifts\")\n",
+        "output": "sorted: tree 499,500 comparisons, list 0 shifts\nmixed up: tree 11,378 comparisons, list 247,202 shifts",
+        "explanation": "Each value goes into both structures. The tree counts the nodes it compares on the way down, and the list counts the items that shift to make room.\n\nSorted input is the worst case for the plain tree. It builds a chain, and the inserts take 499,500 comparisons, which is 0 + 1 + 2 + ... + 999. The same input is the best case for the list: every value belongs at the end, so nothing ever shifts.\n\nMixed-up input swaps the two. The tree needs 11,378 comparisons, and the list shifts 247,202 items.\n\nA balanced tree has no bad input. Its height for 1,000 values stays near 10, so no insert takes more than about 10 comparisons, in either order. That steady cost is what the rotations buy."
+      },
+      "practice": {
+        "title": "Floor and ceiling with bisect",
+        "prompt": "Answer the nearest-value questions from the Binary Search Trees lesson on a sorted list, with `bisect`.\n\nThe first input line holds the values, in any order. The starter sorts them. The second line holds the values of x to ask about.\n\n1. `floor(vals, x)` is the largest value that is not more than x. `bisect.bisect_right(vals, x)` counts the values that are not more than x. If that count is 0, return `None`. Otherwise the floor is the item just before that position.\n2. `ceiling(vals, x)` is the smallest value that is not less than x. `bisect.bisect_left(vals, x)` is the position of the first such value. If that position is past the end of the list, return `None`. Otherwise return the item there.\n\nThe starter prints both answers for each x.\n\nInput:\n\n```text\n50 30 70 20 40 60 80\n65 20 81 5\n```\n\nExpected output:\n\n```text\n65: floor 60, ceiling 70\n20: floor 20, ceiling 20\n81: floor 80, ceiling none\n5: floor none, ceiling 20\n```",
+        "starter": "import bisect\n\n\ndef floor(vals, x):\n    # TODO: use bisect_right\n    return None\n\n\ndef ceiling(vals, x):\n    # TODO: use bisect_left\n    return None\n\n\nvals = sorted(int(t) for t in input().split())\nfor x in [int(t) for t in input().split()]:\n    low = floor(vals, x)\n    high = ceiling(vals, x)\n    print(f\"{x}: floor {'none' if low is None else low}, ceiling {'none' if high is None else high}\")\n",
+        "solution": "import bisect\n\n\ndef floor(vals, x):\n    i = bisect.bisect_right(vals, x)\n    if i == 0:\n        return None\n    return vals[i - 1]\n\n\ndef ceiling(vals, x):\n    i = bisect.bisect_left(vals, x)\n    if i == len(vals):\n        return None\n    return vals[i]\n\n\nvals = sorted(int(t) for t in input().split())\nfor x in [int(t) for t in input().split()]:\n    low = floor(vals, x)\n    high = ceiling(vals, x)\n    print(f\"{x}: floor {'none' if low is None else low}, ceiling {'none' if high is None else high}\")\n",
+        "tests": [
+          {
+            "stdin": "50 30 70 20 40 60 80\n65 20 81 5\n",
+            "output": "65: floor 60, ceiling 70\n20: floor 20, ceiling 20\n81: floor 80, ceiling none\n5: floor none, ceiling 20"
+          },
+          {
+            "stdin": "5\n5 4 6\n",
+            "output": "5: floor 5, ceiling 5\n4: floor none, ceiling 5\n6: floor 5, ceiling none"
+          },
+          {
+            "stdin": "8 3 10 1 6 14 4 7 13\n9 2 11 15 0\n",
+            "output": "9: floor 8, ceiling 10\n2: floor 1, ceiling 3\n11: floor 10, ceiling 13\n15: floor 14, ceiling none\n0: floor none, ceiling 1"
+          }
+        ],
+        "hints": [
+          "For `vals = [20, 30, 40]` and x = 35, `bisect_right` gives 2, so the floor is `vals[1]`, which is 30.",
+          "`bisect_left` gives the same 2 for x = 35, and `vals[2]` is 40, the ceiling.",
+          "When x is in the list, `bisect_right` lands just after it and `bisect_left` lands on it, so both functions return x itself."
+        ]
+      }
+    }
+  ],
+  "recap": "- A plain BST gets its shape from the order of the inserts. Sorted input, the most common kind, builds a chain of height n.\n- A rotation lifts one child into its parent's place. It is O(1), changes three links, and keeps the sorted order.\n- Self-balancing trees such as AVL and red-black trees rotate after inserts and deletes, and that holds the height to O(log n).\n- A balanced tree promises O(log n) search, insert, and delete in the worst case.\n- Python has no balanced tree built in. A sorted list with `bisect` searches in O(log n) and inserts in O(n).\n- A tree beats a chain because every node leads to two halves, and only while those halves stay close in size."
+}

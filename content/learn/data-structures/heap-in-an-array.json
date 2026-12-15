@@ -1,0 +1,120 @@
+{
+  "id": "heap-in-an-array",
+  "title": "A Heap in an Array",
+  "section": "Heaps and Priority Queues",
+  "summary": "Read the list behind heapq as a complete tree: find parents and children by arithmetic, check the heap rule, and see why it has only about log n levels.",
+  "intro": "You have used `heapq` since Learn Python: push, pop, and the smallest item is always at index 0. This section opens it up. A heap is a tree, but it is stored with no nodes and no links, in a plain list. This lesson shows how to read that list as a tree, what rule its values keep, and why it can never grow tall.",
+  "steps": [
+    {
+      "title": "A tree with no links",
+      "body": "A heap is a binary tree with a fixed shape. It is **complete**: every level is full except possibly the last, and the last level fills from the left with no gaps.\n\nA tree like that needs no node objects. Number its positions level by level, left to right, starting at 0, and store each value at its number in a list.\n\n```diagram heap-tree-array\nThe same seven values as a tree and as the list that stores it.\n```\n\nBecause there are no gaps, arithmetic on an index does the job of the links:\n\n- The children of index `i` are at `2 * i + 1` and `2 * i + 2`.\n- The parent of index `i` is at `(i - 1) // 2`.\n\nA child index at or past the length of the list means that child does not exist. Index 0 is the root, and it has no parent.\n\nThis is the list that `heapq` works on. Python has no heap object, only a list read this way. It is also why a push can start with `append`: the end of the list is the next free position on the last level.",
+      "example": {
+        "title": "Walking a tree by arithmetic",
+        "prompt": "Take the list from the diagram, print the children of every index using the two formulas, and then climb from the last item to the root.",
+        "code": "heap = [1, 4, 2, 9, 5, 3, 8]\n\nfor i in range(len(heap)):\n    left, right = 2 * i + 1, 2 * i + 2\n    kids = [heap[c] for c in [left, right] if c < len(heap)]\n    print(f\"index {i}: value {heap[i]}, children {kids}\")\n\ni = len(heap) - 1\npath = [heap[i]]\nwhile i > 0:\n    i = (i - 1) // 2\n    path.append(heap[i])\nprint(\"from the last item up to the root:\", path)\n",
+        "output": "index 0: value 1, children [4, 2]\nindex 1: value 4, children [9, 5]\nindex 2: value 2, children [3, 8]\nindex 3: value 9, children []\nindex 4: value 5, children []\nindex 5: value 3, children []\nindex 6: value 8, children []\nfrom the last item up to the root: [8, 2, 1]",
+        "explanation": "The first loop works out the two child indexes of every position and keeps the ones that are inside the list. Index 1 holds 4, and its children are at 3 and 4, the values 9 and 5. Indexes 3 to 6 have child indexes of 7 and more, which are past the end, so those four are leaves.\n\nThe second loop goes the other way. It starts at the last index, 6, and applies the parent formula: (6 - 1) // 2 is 2, and (2 - 1) // 2 is 0. That is the path 8, 2, 1 in the diagram.\n\nNo node was created and no link was followed. The tree exists only in how the indexes are read."
+      },
+      "practice": {
+        "title": "Path to the root",
+        "prompt": "Climb from chosen positions of a heap to its root, using the parent formula.\n\nThe first input line holds the heap as a list of numbers. The second holds indexes into it.\n\n1. In `path_to_root`, start a list with the value at index `i`.\n2. While `i` is greater than 0, move `i` to its parent, `(i - 1) // 2`, and append the value there.\n3. Return the list.\n\nThe starter prints the path for each index, and its number of hops, which is one less than the length of the path.\n\nInput:\n\n```text\n1 4 2 9 5 3 8\n6 3 0\n```\n\nExpected output:\n\n```text\nindex 6: path [8, 2, 1], hops 2\nindex 3: path [9, 4, 1], hops 2\nindex 0: path [1], hops 0\n```",
+        "starter": "def path_to_root(heap, i):\n    # TODO: collect the values from index i up to the root\n    return []\n\n\nheap = [int(x) for x in input().split()]\nfor i in [int(x) for x in input().split()]:\n    path = path_to_root(heap, i)\n    print(f\"index {i}: path {path}, hops {len(path) - 1}\")\n",
+        "solution": "def path_to_root(heap, i):\n    path = [heap[i]]\n    while i > 0:\n        i = (i - 1) // 2\n        path.append(heap[i])\n    return path\n\n\nheap = [int(x) for x in input().split()]\nfor i in [int(x) for x in input().split()]:\n    path = path_to_root(heap, i)\n    print(f\"index {i}: path {path}, hops {len(path) - 1}\")\n",
+        "tests": [
+          {
+            "stdin": "1 4 2 9 5 3 8\n6 3 0\n",
+            "output": "index 6: path [8, 2, 1], hops 2\nindex 3: path [9, 4, 1], hops 2\nindex 0: path [1], hops 0"
+          },
+          {
+            "stdin": "5 7 6 9 8 10 11 12 13 14 15\n10 7 2\n",
+            "output": "index 10: path [15, 8, 7, 5], hops 3\nindex 7: path [12, 9, 7, 5], hops 3\nindex 2: path [6, 5], hops 1"
+          },
+          {
+            "stdin": "42\n0\n",
+            "output": "index 0: path [42], hops 0"
+          }
+        ],
+        "hints": [
+          "The loop is `while i > 0:` with `i = (i - 1) // 2` as its first line.",
+          "The root is at index 0. A path that starts there is one value long and takes 0 hops."
+        ]
+      }
+    },
+    {
+      "title": "The heap rule",
+      "body": "The shape is half of a heap. The other half is a rule about the values, the **heap rule**: every value is less than or equal to its children. That makes a min-heap, the kind `heapq` keeps.\n\nIt is a weak promise. It says nothing about left against right, or about two values on the same level. `[1, 4, 2, 9, 5, 3, 8]` is a heap, and it is not sorted.\n\nIt does fix where the minimum is. Climb from any value toward the root and the values can only get smaller or stay equal, and every climb ends at the root. So `heap[0]` is the smallest value, and reading it is O(1).\n\nThat is all a priority queue needs. It never asks for everything in order, only for the next smallest. Keeping a whole list sorted costs O(n) for every insert. Keeping the heap rule costs O(log n), as the next lesson shows.\n\nThe largest value has no fixed place. The rule only says it has no children, so it is one of the leaves.\n\nTo check the rule, compare every index from 1 on with its parent.",
+      "example": {
+        "title": "Checking the rule",
+        "prompt": "Write is_heap(a), which checks every value against its parent, and run it on an unsorted list, a sorted one, and lists arranged by heapq.heapify.",
+        "code": "import heapq\n\n\ndef is_heap(a):\n    for i in range(1, len(a)):\n        if a[(i - 1) // 2] > a[i]:\n            return False\n    return True\n\n\nnums = [7, 2, 9, 4, 1, 8, 3]\nprint(nums, is_heap(nums))\nprint(sorted(nums), is_heap(sorted(nums)))\nheapq.heapify(nums)\nprint(nums, is_heap(nums), \"| smallest first:\", nums[0] == min(nums))\nnums.append(0)\nprint(nums, is_heap(nums))\n\nbig = [(k * 7919) % 10007 for k in range(5000)]\nheapq.heapify(big)\nprint(\"5,000 values after heapify: heap\", is_heap(big), \"| sorted\", big == sorted(big))\n",
+        "output": "[7, 2, 9, 4, 1, 8, 3] False\n[1, 2, 3, 4, 7, 8, 9] True\n[1, 2, 3, 4, 7, 8, 9] True | smallest first: True\n[1, 2, 3, 4, 7, 8, 9, 0] False\n5,000 values after heapify: heap True | sorted False",
+        "explanation": "`is_heap` looks at each index after the root and returns `False` as soon as a parent is larger than its child. The first list fails at once, because 7 sits above 2.\n\nA sorted list always passes. Every parent comes earlier in the list than its children, so it is smaller. Sorted is a stronger property than the heap rule.\n\n`heapify` rearranges the list just enough to make the rule true. The smallest value, 1, is now at index 0. Appending 0 breaks the rule again, because the new last item is smaller than its parent. That is why a heap must only be changed through the `heapq` functions.\n\nThe last lines show the difference at scale: 5,000 values after `heapify` are a valid heap and are not in sorted order."
+      },
+      "practice": {
+        "title": "Find the broken links",
+        "prompt": "Check a list against the heap rule, and report every link where a child is smaller than its parent.\n\nThe input is one line of numbers.\n\n1. In `broken_links`, loop over every index from 1 to the end. Each one is a link to check, so count it.\n2. When the value at the parent index is greater than the value at the index, append the pair `(parent, i)` to `broken`.\n3. Return the count of links checked and the list.\n\nThe starter prints the links checked, each broken link, and how many there are. For a valid heap it also prints the smallest value.\n\nInput:\n\n```text\n1 4 6 9 5 3 8\n```\n\nExpected output:\n\n```text\nlinks checked: 6\nbroken: 3 at index 5 is under 6 at index 2\nbroken links: 1\n```",
+        "starter": "def broken_links(a):\n    checked = 0\n    broken = []\n    # TODO: compare every index from 1 on with its parent\n    return checked, broken\n\n\na = [int(x) for x in input().split()]\nchecked, broken = broken_links(a)\nprint(\"links checked:\", checked)\nfor parent, child in broken:\n    print(f\"broken: {a[child]} at index {child} is under {a[parent]} at index {parent}\")\nprint(\"broken links:\", len(broken))\nif not broken:\n    print(\"valid heap, smallest:\", a[0])\n",
+        "solution": "def broken_links(a):\n    checked = 0\n    broken = []\n    for i in range(1, len(a)):\n        checked += 1\n        parent = (i - 1) // 2\n        if a[parent] > a[i]:\n            broken.append((parent, i))\n    return checked, broken\n\n\na = [int(x) for x in input().split()]\nchecked, broken = broken_links(a)\nprint(\"links checked:\", checked)\nfor parent, child in broken:\n    print(f\"broken: {a[child]} at index {child} is under {a[parent]} at index {parent}\")\nprint(\"broken links:\", len(broken))\nif not broken:\n    print(\"valid heap, smallest:\", a[0])\n",
+        "tests": [
+          {
+            "stdin": "1 4 6 9 5 3 8\n",
+            "output": "links checked: 6\nbroken: 3 at index 5 is under 6 at index 2\nbroken links: 1"
+          },
+          {
+            "stdin": "1 4 2 9 5 3 8\n",
+            "output": "links checked: 6\nbroken links: 0\nvalid heap, smallest: 1"
+          },
+          {
+            "stdin": "9 8 7 6 5\n",
+            "output": "links checked: 4\nbroken: 8 at index 1 is under 9 at index 0\nbroken: 7 at index 2 is under 9 at index 0\nbroken: 6 at index 3 is under 8 at index 1\nbroken: 5 at index 4 is under 8 at index 1\nbroken links: 4"
+          },
+          {
+            "stdin": "2 2 2\n",
+            "output": "links checked: 2\nbroken links: 0\nvalid heap, smallest: 2"
+          }
+        ],
+        "hints": [
+          "The loop is `for i in range(1, len(a)):`. Index 0 is the root and has no link above it.",
+          "The parent is `(i - 1) // 2`. Equal values are fine: the rule is broken only when the parent is greater."
+        ]
+      }
+    },
+    {
+      "title": "The height of a heap",
+      "body": "The tree lessons showed that work on a tree costs a walk along one path, and that a tree of n nodes can have anything from about log₂ n levels to n levels, a chain. A heap cannot be a chain. Its shape is fixed by the number of items, whatever their values are and whatever order they came in.\n\nEach full level holds twice as many items as the one above it: 1, 2, 4, 8. So the levels use up items fast. A heap of n items has floor(log₂ n) + 1 levels, which is its height, and its bottom level is at depth floor(log₂ n). A heap of a million items has 20 levels, and nothing in it is more than 19 hops from the root.\n\nTwo more facts come from the same doubling.\n\n- The last item is on the bottom level. Climbing from index `n - 1` to the root takes exactly floor(log₂ n) hops.\n- About half of the items are leaves. The first index with no child is `n // 2`.\n\nA push and a pop each walk one path between the root and a leaf, so neither can take more steps than the heap has levels. That is where their O(log n) comes from. It holds for every heap, with no balancing to do.",
+      "example": {
+        "title": "How many levels",
+        "prompt": "Measure the depth of the last item in heaps of five sizes by climbing from the last index to the root, and compare it with the logarithm.",
+        "code": "import math\n\n\ndef last_depth(n):\n    hops = 0\n    i = n - 1\n    while i > 0:\n        i = (i - 1) // 2\n        hops += 1\n    return hops\n\n\nfor n in [1, 7, 8, 1000, 1_000_000]:\n    log = math.floor(math.log2(n))\n    depth = last_depth(n)\n    print(f\"n={n:,}: levels {depth + 1}, last item at depth {depth}, floor(log2 n) {log}, first leaf at index {n // 2:,}\")\n",
+        "output": "n=1: levels 1, last item at depth 0, floor(log2 n) 0, first leaf at index 0\nn=7: levels 3, last item at depth 2, floor(log2 n) 2, first leaf at index 3\nn=8: levels 4, last item at depth 3, floor(log2 n) 3, first leaf at index 4\nn=1,000: levels 10, last item at depth 9, floor(log2 n) 9, first leaf at index 500\nn=1,000,000: levels 20, last item at depth 19, floor(log2 n) 19, first leaf at index 500,000",
+        "explanation": "`last_depth` needs only the number of items. It starts at the last index and counts the hops to the root with the parent formula.\n\nSeven items fill three levels exactly, and the last one is at depth 2. The eighth item starts a fourth level. After that the levels are added very slowly: 10 levels hold 1,000 items and 20 hold 1,000,000. The depth of the last item matches floor(log₂ n) at every size. It is the count from the logarithms lesson, where a million took 19 halvings to reach 1.\n\nThe leaves are the indexes from `n // 2` to the end. In the heap of a million items, 500,000 items have no children at all, which matters when a heap is built in one go two lessons from now."
+      },
+      "practice": {
+        "title": "Level by level",
+        "prompt": "Print a heap one level per line, and its height, which is the number of levels.\n\nThe input is one line holding the heap's values.\n\n1. Level 0 starts at index 0 and is 1 item wide. Print the level number and the values of that level.\n2. The next level starts right after it and is twice as wide. Repeat while the start is inside the list. A slice past the end of the list stops at the end, so the last level can be partly full.\n3. Print the height. The levels are numbered from 0, so it is one more than the number of the last level.\n\nInput:\n\n```text\n1 4 2 9 5 3 8\n```\n\nExpected output:\n\n```text\nlevel 0: 1\nlevel 1: 4 2\nlevel 2: 9 5 3 8\nheight: 3\n```",
+        "starter": "heap = input().split()\nstart = 0\nwidth = 1\nlevel = 0\n# TODO: print each level, moving start forward and doubling width\nprint(\"height:\", level)\n",
+        "solution": "heap = input().split()\nstart = 0\nwidth = 1\nlevel = 0\nwhile start < len(heap):\n    print(f\"level {level}: {' '.join(heap[start:start + width])}\")\n    start += width\n    width *= 2\n    level += 1\nprint(\"height:\", level)\n",
+        "tests": [
+          {
+            "stdin": "1 4 2 9 5 3 8\n",
+            "output": "level 0: 1\nlevel 1: 4 2\nlevel 2: 9 5 3 8\nheight: 3"
+          },
+          {
+            "stdin": "5 7 6 9 8 10 11 12 13 14 15\n",
+            "output": "level 0: 5\nlevel 1: 7 6\nlevel 2: 9 8 10 11\nlevel 3: 12 13 14 15\nheight: 4"
+          },
+          {
+            "stdin": "42\n",
+            "output": "level 0: 42\nheight: 1"
+          }
+        ],
+        "hints": [
+          "The loop is `while start < len(heap):`, and the level is the slice `heap[start:start + width]`.",
+          "After printing a level, add `width` to `start`, double `width`, and add 1 to `level`.",
+          "When the loop ends, `level` is one more than the last level printed. That is the number of levels, so the last line of the starter needs no change."
+        ]
+      }
+    }
+  ],
+  "recap": "- A heap is a complete binary tree stored in a list, level by level, with no nodes and no links.\n- The children of index `i` are at `2 * i + 1` and `2 * i + 2`, and its parent is at `(i - 1) // 2`.\n- The heap rule: every value is less than or equal to its children. The list is not sorted, but its smallest value is at index 0.\n- The largest value is somewhere among the leaves, which start at index `n // 2`.\n- A heap of n items has floor(log₂ n) + 1 levels, whatever order the items arrived in, so no item is more than floor(log₂ n) hops from the root."
+}

@@ -1,0 +1,130 @@
+{
+  "id": "modeling-with-graphs",
+  "title": "Modeling with Graphs",
+  "section": "Graphs",
+  "summary": "Find the vertices and edges hidden in a problem, and count V and E for graphs that are never stored: grids and the states of a puzzle.",
+  "intro": "Few problems arrive as a list of edges. They arrive as train lines, a floor plan, or the rules of a puzzle. The first step is to say what the vertices are and what the edges are. After that the problem is a graph, and its size in V and E tells you what any search of it will cost.",
+  "steps": [
+    {
+      "title": "Find the vertices and the edges",
+      "body": "To turn a problem into a graph, answer three questions.\n\n1. **What are the vertices?** They are the things you can be at or point to: stations, people, tasks.\n2. **What are the edges?** An edge is one direct connection or one step. Decide whether it goes both ways, and whether it carries a weight.\n3. **What is asked, in graph words?** \"The busiest station\" is the vertex with the highest degree. \"Can I get from here to there\" asks whether two vertices are in the same connected part. \"The fewest stops\" asks for a shortest path counted in edges.\n\nThe data rarely has the shape of the graph. A train line is a list of stops, and the edges are between stops that are next to each other on it. Two lines can share a piece of track, and that piece is still one edge. So the code that builds the graph checks before it adds.\n\nOnce the graph is built, count it. V and E are the sizes that every cost in this section is written in.",
+      "example": {
+        "title": "Train lines into a graph",
+        "prompt": "Turn three train lines, each a list of stops, into an adjacency list. Then count the stations and the pieces of track, and answer two questions with degrees.",
+        "code": "lines = {\n    \"red\": [\"airport\", \"market\", \"central\", \"harbor\"],\n    \"blue\": [\"zoo\", \"central\", \"museum\", \"stadium\"],\n    \"green\": [\"harbor\", \"central\", \"museum\", \"park\"],\n}\n\nadj = {}\nfor name in lines:\n    stops = lines[name]\n    for i in range(len(stops) - 1):\n        for a, b in [(stops[i], stops[i + 1]), (stops[i + 1], stops[i])]:\n            if a not in adj:\n                adj[a] = []\n            if b not in adj[a]:\n                adj[a].append(b)\n\ntrack = sum([len(adj[s]) for s in adj]) // 2\nprint(\"stations:\", len(adj))\nprint(\"pieces of track:\", track)\n\nbusiest = \"airport\"\nfor s in adj:\n    if len(adj[s]) > len(adj[busiest]):\n        busiest = s\nprint(\"busiest:\", busiest, \"->\", \" \".join(adj[busiest]))\nprint(\"ends of the network:\", \" \".join([s for s in adj if len(adj[s]) == 1]))\n",
+        "output": "stations: 8\npieces of track: 7\nbusiest: central -> market harbor zoo museum\nends of the network: airport harbor zoo stadium park",
+        "explanation": "A vertex is a station and an edge is a piece of track between two stops that follow each other on a line. Each piece is added in both directions, because trains run both ways.\n\nThe three lines have 3 + 3 + 3 = 9 pieces between them, and the graph has 7 edges. The green line shares the track from `central` to `museum` with the blue line, and from `harbor` to `central` with the red line going the other way. The test `b not in adj[a]` keeps each of those to one edge.\n\nBoth questions became questions about degrees. The busiest station is the vertex of highest degree, `central` with 4. An end of the network is a vertex of degree 1.\n\nThe test `b not in adj[a]` scans a list, which costs the degree of `a`. That is fine for short lists. With long ones, keep the neighbors in sets."
+      },
+      "practice": {
+        "title": "Who has met whom",
+        "prompt": "A log lists meetings. Build the graph where a vertex is a person and an edge joins two people who were in a meeting together.\n\nThe first input line holds the meetings. Each is a token of names joined by commas, like `ana,ben,cai`. The second line holds the names to report.\n\n1. Make every person in a meeting a vertex of `adj`, even one who met alone.\n2. Join every pair of people in a meeting, in both directions. A meeting of three people gives three edges.\n3. Two people who met twice still share one edge. Add a neighbor only if it is not in the list yet.\n\nThe starter reads the input and prints the counts and each person's contacts in the order they were first met.\n\nInput:\n\n```text\nana,ben,cai ben,dee eve,ana\nana dee\n```\n\nExpected output:\n\n```text\npeople: 5\nedges: 5\nana: ben cai eve\ndee: ben\n```",
+        "starter": "meetings = [token.split(\",\") for token in input().split()]\nnames = input().split()\n\nadj = {}\n\n# TODO: for every meeting, make each person a vertex and join every pair of people in it\n\nedges = sum([len(adj[p]) for p in adj]) // 2\nprint(\"people:\", len(adj))\nprint(\"edges:\", edges)\nfor name in names:\n    print(f\"{name}:\", \" \".join(adj.get(name, [])) or \"nobody\")\n",
+        "solution": "meetings = [token.split(\",\") for token in input().split()]\nnames = input().split()\n\nadj = {}\n\nfor people in meetings:\n    for p in people:\n        if p not in adj:\n            adj[p] = []\n    for i in range(len(people)):\n        for j in range(i + 1, len(people)):\n            a, b = people[i], people[j]\n            if b not in adj[a]:\n                adj[a].append(b)\n                adj[b].append(a)\n\nedges = sum([len(adj[p]) for p in adj]) // 2\nprint(\"people:\", len(adj))\nprint(\"edges:\", edges)\nfor name in names:\n    print(f\"{name}:\", \" \".join(adj.get(name, [])) or \"nobody\")\n",
+        "tests": [
+          {
+            "stdin": "ana,ben,cai ben,dee eve,ana\nana dee\n",
+            "output": "people: 5\nedges: 5\nana: ben cai eve\ndee: ben"
+          },
+          {
+            "stdin": "a,b a,b b,a,c\na b c\n",
+            "output": "people: 3\nedges: 3\na: b c\nb: a c\nc: b a"
+          },
+          {
+            "stdin": "zed kim,lou\nzed kim max\n",
+            "output": "people: 3\nedges: 1\nzed: nobody\nkim: lou\nmax: nobody"
+          },
+          {
+            "stdin": "p,q,r,s,t\np t\n",
+            "output": "people: 5\nedges: 10\np: q r s t\nt: p q r s"
+          }
+        ],
+        "hints": [
+          "First loop over the people of the meeting and give each one an empty list in `adj` if they have none.",
+          "Every pair is two loops over positions: `for i in range(len(people))` and inside it `for j in range(i + 1, len(people))`.",
+          "If `b` is not in `adj[a]`, append `b` to `adj[a]` and `a` to `adj[b]`. One test covers both, because the lists are always kept in step."
+        ]
+      }
+    },
+    {
+      "title": "A grid is a graph you never store",
+      "body": "You walked grids in Learn Python. A grid is a graph too. A vertex is an open cell, and an edge joins two open cells that touch.\n\n```diagram grid-as-graph\nA grid of 3 rows and 4 columns with 2 walls is a graph of 10 vertices and 11 edges.\n```\n\nNo adjacency list is built for it. The neighbors of the cell at row `r` and column `c` are worked out when they are asked for: up to four cells, one step up, down, left, and right. A graph like this, whose edges come from a rule and not from stored data, is an **implicit graph**. It takes no memory beyond the grid.\n\nIt still has a V and an E, and you can count them.\n\n- V is the number of open cells, at most rows × columns.\n- Each cell has at most 4 neighbors, so the degrees add up to at most 4V. The degrees always add up to 2E, so E is at most 2V.\n\nSo a grid is always a sparse graph. Any cost written as O(V + E) is O(rows × columns) on a grid.",
+      "example": {
+        "title": "Counting a grid's graph",
+        "prompt": "Write the function that computes the neighbors of a cell in a grid with walls. Use it to count the vertices and edges of the grid in the diagram, then count a large open grid with a formula.",
+        "code": "grid = [\n    \"..#.\",\n    \"....\",\n    \".#..\",\n]\nrows, cols = len(grid), len(grid[0])\n\n\ndef neighbors(r, c):\n    out = []\n    for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        nr, nc = r + dr, c + dc\n        if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == \".\":\n            out.append((nr, nc))\n    return out\n\n\nprint(\"neighbors of (1, 1):\", neighbors(1, 1))\nprint(\"neighbors of (0, 3):\", neighbors(0, 3))\n\nvertices = 0\ndegrees = 0\nfor r in range(rows):\n    for c in range(cols):\n        if grid[r][c] == \".\":\n            vertices += 1\n            degrees += len(neighbors(r, c))\nprint(\"vertices:\", vertices, \"| edges:\", degrees // 2)\n\nn = 1000\nprint(f\"open grid of {n} by {n}: {n * n:,} vertices, {n * (n - 1) + n * (n - 1):,} edges\")\n",
+        "output": "neighbors of (1, 1): [(0, 1), (1, 0), (1, 2)]\nneighbors of (0, 3): [(1, 3)]\nvertices: 10 | edges: 11\nopen grid of 1000 by 1000: 1,000,000 vertices, 1,998,000 edges",
+        "explanation": "`neighbors` is the whole graph. It tries the four steps and keeps the ones that stay on the grid and land on an open cell. The cell `(1, 1)` has three neighbors, because the cell below it is a wall. The corner `(0, 3)` has one.\n\nThe count visits every open cell and adds up the degrees. Each edge is counted from both of its ends, so the 22 becomes 11 edges, the same 11 lines as in the diagram.\n\nAn open grid needs no loop. Each row of `n` cells has `n - 1` edges along it, and each column has `n - 1` edges down it. A grid of 1,000 by 1,000 has a million vertices and just under two million edges, close to the limit of 2V."
+      },
+      "practice": {
+        "title": "The knight's graph",
+        "prompt": "A chess knight jumps two squares one way and one square the other. On a board, that makes a graph: a vertex is a square, and an edge joins two squares one jump apart.\n\nThe first input line holds the rows and columns of the board. The second holds the row and column of one square.\n\n1. Finish `neighbors(r, c)`. For each `(dr, dc)` in `JUMPS`, the square at `(r + dr, c + dc)` is a neighbor if it is on the board.\n2. Count the edges of the whole board. Add up the number of neighbors of every square, and halve the total.\n\nThe starter holds the eight jumps and prints the counts and the neighbors of the square asked about.\n\nInput:\n\n```text\n8 8\n0 0\n```\n\nExpected output:\n\n```text\nsquares: 64\nedges: 168\nmoves from (0, 0): [(1, 2), (2, 1)]\n```",
+        "starter": "JUMPS = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]\nrows, cols = [int(x) for x in input().split()]\nr0, c0 = [int(x) for x in input().split()]\n\n\ndef neighbors(r, c):\n    out = []\n    # TODO: add each square one jump away that is on the board\n    return out\n\n\nedges = 0\n# TODO: add up the degrees of every square, then halve the total\n\nprint(\"squares:\", rows * cols)\nprint(\"edges:\", edges)\nprint(f\"moves from ({r0}, {c0}):\", sorted(neighbors(r0, c0)))\n",
+        "solution": "JUMPS = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]\nrows, cols = [int(x) for x in input().split()]\nr0, c0 = [int(x) for x in input().split()]\n\n\ndef neighbors(r, c):\n    out = []\n    for dr, dc in JUMPS:\n        nr, nc = r + dr, c + dc\n        if 0 <= nr < rows and 0 <= nc < cols:\n            out.append((nr, nc))\n    return out\n\n\ndegrees = 0\nfor r in range(rows):\n    for c in range(cols):\n        degrees += len(neighbors(r, c))\nedges = degrees // 2\n\nprint(\"squares:\", rows * cols)\nprint(\"edges:\", edges)\nprint(f\"moves from ({r0}, {c0}):\", sorted(neighbors(r0, c0)))\n",
+        "tests": [
+          {
+            "stdin": "8 8\n0 0\n",
+            "output": "squares: 64\nedges: 168\nmoves from (0, 0): [(1, 2), (2, 1)]"
+          },
+          {
+            "stdin": "3 3\n1 1\n",
+            "output": "squares: 9\nedges: 8\nmoves from (1, 1): []"
+          },
+          {
+            "stdin": "1 5\n0 2\n",
+            "output": "squares: 5\nedges: 0\nmoves from (0, 2): []"
+          },
+          {
+            "stdin": "4 5\n2 2\n",
+            "output": "squares: 20\nedges: 34\nmoves from (2, 2): [(0, 1), (0, 3), (1, 0), (1, 4), (3, 0), (3, 4)]"
+          }
+        ],
+        "hints": [
+          "A square is on the board when `0 <= nr < rows and 0 <= nc < cols`.",
+          "Loop over every row and column, and add `len(neighbors(r, c))` to a running total.",
+          "Every edge is counted from both of its squares, so the number of edges is the total `// 2`."
+        ]
+      }
+    },
+    {
+      "title": "States as vertices",
+      "body": "A puzzle has no map at all, and it is still a graph. A vertex is a **state**: everything needed to describe the puzzle at one moment. An edge is one legal move, which leads from one state to another.\n\nTake two jugs that hold 3 and 5 liters. A state is the pair of amounts in them, such as `(3, 2)`. A move fills a jug, empties one, or pours one into the other. Nobody stores this graph. A function takes a state and returns the states one move away.\n\nTwo things matter when you model states.\n\n- **A state must be a value that can go in a set.** A search keeps the states it has seen in a set or a dict. So a state is a tuple, a string, or a number, and never a list.\n- **Count the states before you search.** V is the number of possible states, and E is at most V times the number of moves from one state. The jugs have 4 × 6 = 24 possible states and at most 6 moves each. A lock with four dials of ten digits has 10,000 states, and each dial can turn up or down, so 8 moves each.\n\nA search may reach only some of the possible states. The count is still the limit on its work, and it tells you before you write the loop whether the search can finish.",
+      "example": {
+        "title": "Two jugs",
+        "prompt": "Model two jugs of 3 and 5 liters as a graph of states. Explore it from two empty jugs with the frontier loop, and count the states reached and the moves looked at.",
+        "code": "from collections import deque\n\nA, B = 3, 5\n\n\ndef moves(state):\n    a, b = state\n    to_b = min(a, B - b)\n    to_a = min(b, A - a)\n    out = [(A, b), (a, B), (0, b), (a, 0), (a - to_b, b + to_b), (a + to_a, b - to_a)]\n    return [s for s in out if s != state]\n\n\nsteps = {(0, 0): 0}\nfrontier = deque([(0, 0)])\nlooked = 0\nwhile frontier:\n    state = frontier.popleft()\n    for nxt in moves(state):\n        looked += 1\n        if nxt not in steps:\n            steps[nxt] = steps[state] + 1\n            frontier.append(nxt)\n\nprint(\"moves from (3, 2):\", moves((3, 2)))\nprint(\"possible states:\", (A + 1) * (B + 1))\nprint(\"states reached:\", len(steps))\nprint(\"moves looked at:\", looked)\nfor state in steps:\n    if 4 in state:\n        print(\"4 liters at\", state, \"after\", steps[state], \"moves\")\n",
+        "output": "moves from (3, 2): [(3, 5), (0, 2), (3, 0), (0, 5)]\npossible states: 24\nstates reached: 16\nmoves looked at: 58\n4 liters at (3, 4) after 6 moves\n4 liters at (0, 4) after 7 moves",
+        "explanation": "`moves` is the graph. From `(3, 2)` it returns four states: fill the second jug, empty either one, or pour the first into the second. The first jug is full, so filling it or pouring into it changes nothing, and the last line of `moves` drops a move like that.\n\nThe loop is the one from the Deques lesson, taking the oldest state first. The dict `steps` does the work of the `seen` set, and it also records how many moves away each state is, as the distances did in Learn Python's breadth-first search.\n\nOf the 24 possible states the search reaches 16. No sequence of moves leaves both jugs partly full, and those are the 8 missing states. The search looked at 58 moves, under the limit of 24 × 6 = 144.\n\nThe old puzzle asks for exactly 4 liters. Two reached states hold it, and the nearer one is 6 moves from the start."
+      },
+      "practice": {
+        "title": "Double or step back",
+        "prompt": "A counter starts at 1. One move doubles it, and another takes 3 away. It must stay between 1 and a limit. As a graph, a vertex is a number from 1 to the limit, and an edge is a move.\n\nThe input line holds the limit and a target number.\n\n1. Finish `moves(n)`. It returns a list: first `n * 2` if that is at most `limit`, then `n - 3` if that is at least 1.\n2. Write the search. While the frontier is not empty, take the oldest number. For each number in its `moves`, add 1 to `looked`. If that number is not in `steps`, record it with one step more than the number you took, and append it to the frontier.\n\nThe starter sets up `steps`, the frontier, and `looked`, and prints the results.\n\nInput:\n\n```text\n20 7\n```\n\nExpected output:\n\n```text\nnumbers: 20\nreached: 13\nmoves looked at: 18\nfewest moves to 7: 6\n```",
+        "starter": "from collections import deque\n\nlimit, target = [int(x) for x in input().split()]\n\n\ndef moves(n):\n    out = []\n    # TODO: add n * 2 if it is at most limit, then n - 3 if it is at least 1\n    return out\n\n\nsteps = {1: 0}\nfrontier = deque([1])\nlooked = 0\n# TODO: take numbers oldest first, count each move looked at, and record the steps of each new number\n\nprint(\"numbers:\", limit)\nprint(\"reached:\", len(steps))\nprint(\"moves looked at:\", looked)\nif target in steps:\n    print(f\"fewest moves to {target}:\", steps[target])\nelse:\n    print(target, \"is never reached\")\n",
+        "solution": "from collections import deque\n\nlimit, target = [int(x) for x in input().split()]\n\n\ndef moves(n):\n    out = []\n    if n * 2 <= limit:\n        out.append(n * 2)\n    if n - 3 >= 1:\n        out.append(n - 3)\n    return out\n\n\nsteps = {1: 0}\nfrontier = deque([1])\nlooked = 0\nwhile frontier:\n    n = frontier.popleft()\n    for nxt in moves(n):\n        looked += 1\n        if nxt not in steps:\n            steps[nxt] = steps[n] + 1\n            frontier.append(nxt)\n\nprint(\"numbers:\", limit)\nprint(\"reached:\", len(steps))\nprint(\"moves looked at:\", looked)\nif target in steps:\n    print(f\"fewest moves to {target}:\", steps[target])\nelse:\n    print(target, \"is never reached\")\n",
+        "tests": [
+          {
+            "stdin": "20 7\n",
+            "output": "numbers: 20\nreached: 13\nmoves looked at: 18\nfewest moves to 7: 6"
+          },
+          {
+            "stdin": "20 9\n",
+            "output": "numbers: 20\nreached: 13\nmoves looked at: 18\n9 is never reached"
+          },
+          {
+            "stdin": "100 97\n",
+            "output": "numbers: 100\nreached: 67\nmoves looked at: 99\nfewest moves to 97: 12"
+          },
+          {
+            "stdin": "2 2\n",
+            "output": "numbers: 2\nreached: 2\nmoves looked at: 1\nfewest moves to 2: 1"
+          }
+        ],
+        "hints": [
+          "`moves` has two `if` tests, one for each move, and each appends to `out`.",
+          "The loop is `while frontier:` with `n = frontier.popleft()` as its first line.",
+          "A new number gets `steps[nxt] = steps[n] + 1`. Count the move in `looked` before the test, so moves to numbers already found are counted too."
+        ]
+      }
+    }
+  ],
+  "recap": "- To model a problem, name the vertices, name the edges with their direction and weight, and restate the question in graph words.\n- Build the graph from the data's own shape, and check before adding so that one connection is one edge.\n- An implicit graph is never stored. A function computes the neighbors of a vertex when they are asked for.\n- A grid is a sparse graph: V is at most rows × columns and E is at most 2V.\n- A puzzle is a graph of states. A state must be a value that can go in a set, and V is the number of possible states."
+}

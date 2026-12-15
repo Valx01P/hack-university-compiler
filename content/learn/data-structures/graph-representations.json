@@ -1,0 +1,152 @@
+{
+  "id": "graph-representations",
+  "title": "Storing a Graph",
+  "section": "Graphs",
+  "summary": "Store one graph as an edge list, an adjacency list, and an adjacency matrix, and count what each costs in space and for each question you ask.",
+  "intro": "A graph is the most general structure in this course: a set of things, and connections between pairs of them. A linked list and a tree are graphs with rules about their links. Python has no graph type, so you choose how to store one, and that choice sets the cost of every question you ask it. This lesson stores the same graph three ways.\n\n```diagram graph-three-ways\nOne graph of four vertices and four edges, and the three ways this lesson stores it.\n```",
+  "steps": [
+    {
+      "title": "Vertices, edges, and the edge list",
+      "body": "A **graph** is a set of **vertices**, also called nodes, and a set of **edges**, each joining two vertices. Cities and roads make a graph, and so do people and friendships, or pages and links. Costs are written with V, the number of vertices, and E, the number of edges.\n\nAn edge can be **undirected**, like a friendship, which goes both ways. Or it can be **directed**, like a link from one page to another, which goes one way. An edge can also carry a number, a **weight**, such as the length of a road.\n\nThe **degree** of a vertex is the number of edges at it. An undirected edge adds 1 to the degree of each of its two ends, so the degrees of a graph always add up to 2E.\n\nThe simplest store is an **edge list**, a list of pairs. It takes E entries, and adding an edge is one `append`. But the list knows nothing about any one vertex. Finding a vertex's neighbors, its degree, or whether two vertices are joined means scanning every edge, O(E).\n\n```python\nedges = [(\"A\", \"B\"), (\"A\", \"C\"), (\"B\", \"C\"), (\"C\", \"D\")]\nprint((\"C\", \"D\") in edges, (\"D\", \"C\") in edges)  # True False\n```\n\nAn undirected edge is stored once, so a search has to try both orders.",
+      "example": {
+        "title": "Scanning an edge list",
+        "prompt": "Keep five flight routes as an edge list, find each airport's neighbors by scanning it, and check that the degrees add up to twice the number of edges.",
+        "code": "edges = [(\"sfo\", \"lax\"), (\"sfo\", \"sea\"), (\"lax\", \"jfk\"), (\"sea\", \"jfk\"), (\"jfk\", \"bos\")]\n\n\ndef neighbors(edges, x):\n    found = []\n    looks = 0\n    for a, b in edges:\n        looks += 1\n        if a == x:\n            found.append(b)\n        elif b == x:\n            found.append(a)\n    return found, looks\n\n\ntotal = 0\nfor airport in [\"sfo\", \"lax\", \"sea\", \"jfk\", \"bos\"]:\n    found, looks = neighbors(edges, airport)\n    total += len(found)\n    print(f\"{airport}: neighbors {found}, degree {len(found)}, looks {looks}\")\nprint(\"edges:\", len(edges), \"| the degrees add up to\", total)\n",
+        "output": "sfo: neighbors ['lax', 'sea'], degree 2, looks 5\nlax: neighbors ['sfo', 'jfk'], degree 2, looks 5\nsea: neighbors ['sfo', 'jfk'], degree 2, looks 5\njfk: neighbors ['lax', 'sea', 'bos'], degree 3, looks 5\nbos: neighbors ['jfk'], degree 1, looks 5\nedges: 5 | the degrees add up to 10",
+        "explanation": "A route goes both ways, so each pair is an undirected edge. `neighbors` looks at every pair and keeps the other end of each one that touches `x`. The airport can be first or second in a pair, which is why both are tested.\n\nEvery call costs 5 looks, the whole list, whether the airport has three neighbors like `jfk` or one like `bos`. With a million routes it would cost a million looks to learn that `bos` has one neighbor.\n\nThe degrees are 2, 2, 2, 3, and 1, which add up to 10. That is twice the 5 edges, because every edge was counted once from each of its ends."
+      },
+      "practice": {
+        "title": "Is there a direct flight?",
+        "prompt": "Answer whether two airports are joined by an edge, by scanning an edge list, and count the looks.\n\nThe first input line holds the routes, like `sfo-lax`. The second holds the pairs to check, in the same form. A route goes both ways.\n\n1. In `has_edge`, loop over the edges, adding 1 to `looks` for each one.\n2. If an edge joins `x` and `y` in either order, return `True` and the looks so far.\n3. If the loop ends without a match, return `False` and the looks.\n\nThe starter reads the input and prints one line per pair.\n\nInput:\n\n```text\nsfo-lax sfo-sea lax-jfk sea-jfk jfk-bos\nsfo-sea jfk-lax bos-sfo\n```\n\nExpected output:\n\n```text\nsfo-sea: True, looks 2\njfk-lax: True, looks 3\nbos-sfo: False, looks 5\n```",
+        "starter": "def has_edge(edges, x, y):\n    looks = 0\n    # TODO: scan the edges for x and y in either order, counting the looks\n    return False, looks\n\n\nedges = []\nfor token in input().split():\n    a, b = token.split(\"-\")\n    edges.append((a, b))\nfor token in input().split():\n    a, b = token.split(\"-\")\n    found, looks = has_edge(edges, a, b)\n    print(f\"{token}: {found}, looks {looks}\")\n",
+        "solution": "def has_edge(edges, x, y):\n    looks = 0\n    for a, b in edges:\n        looks += 1\n        if (a == x and b == y) or (a == y and b == x):\n            return True, looks\n    return False, looks\n\n\nedges = []\nfor token in input().split():\n    a, b = token.split(\"-\")\n    edges.append((a, b))\nfor token in input().split():\n    a, b = token.split(\"-\")\n    found, looks = has_edge(edges, a, b)\n    print(f\"{token}: {found}, looks {looks}\")\n",
+        "tests": [
+          {
+            "stdin": "sfo-lax sfo-sea lax-jfk sea-jfk jfk-bos\nsfo-sea jfk-lax bos-sfo\n",
+            "output": "sfo-sea: True, looks 2\njfk-lax: True, looks 3\nbos-sfo: False, looks 5"
+          },
+          {
+            "stdin": "a-b\nb-a a-b a-c\n",
+            "output": "b-a: True, looks 1\na-b: True, looks 1\na-c: False, looks 1"
+          },
+          {
+            "stdin": "n1-n2 n2-n3 n3-n4 n4-n5 n5-n6 n6-n7 n7-n8\nn8-n7 n1-n8 n4-n3\n",
+            "output": "n8-n7: True, looks 7\nn1-n8: False, looks 7\nn4-n3: True, looks 3"
+          }
+        ],
+        "hints": [
+          "Unpack each pair in the loop: `for a, b in edges:`.",
+          "The test for either order is `(a == x and b == y) or (a == y and b == x)`.",
+          "A pair that is not joined costs a look at every edge. That is the O(E) of an edge list."
+        ]
+      }
+    },
+    {
+      "title": "The adjacency list",
+      "body": "An **adjacency list** keeps, for every vertex, a list of its neighbors. In Python that is a dict from each vertex to a list. It is built from the edges in one pass, and an undirected edge goes in twice, once from each end. So the lists hold 2E entries under V keys, and the space is O(V + E).\n\nQuestions about one vertex no longer scan the whole graph.\n\n- **The neighbors of x** are `adj[x]`: one dict lookup, then one step for each neighbor.\n- **The degree of x** is `len(adj[x])`, O(1).\n- **Is there an edge from x to y?** `y in adj[x]` scans the neighbors of x only, O(degree of x). Keep the neighbors in sets and it is O(1) on average, at the price of their order.\n- **Adding an edge** is two appends, O(1).\n\nIn a directed graph the edge a → b goes into the list of `a` only. That answers \"where can I go from a?\" and not \"what leads to b?\". A program that asks both keeps a second adjacency list with every edge reversed.\n\nThis is the usual way to store a graph, and the one Learn Python used.",
+      "example": {
+        "title": "From edges to lists",
+        "prompt": "Build an adjacency list from an edge list, count its entries, and compare reading one vertex's neighbors in a ring of 10,000 vertices with scanning the edge list.",
+        "code": "def build(vertices, edges):\n    adj = {}\n    for v in vertices:\n        adj[v] = []\n    for a, b in edges:\n        adj[a].append(b)\n        adj[b].append(a)\n    return adj\n\n\nedges = [(\"A\", \"B\"), (\"A\", \"C\"), (\"B\", \"C\"), (\"C\", \"D\")]\nadj = build([\"A\", \"B\", \"C\", \"D\"], edges)\nfor v in adj:\n    print(v, adj[v])\nentries = sum([len(adj[v]) for v in adj])\nprint(\"edges:\", len(edges), \"| entries in the lists:\", entries)\n\nn = 10_000\nring = [(i, (i + 1) % n) for i in range(n)]\nadj = build(range(n), ring)\nprint(f\"ring of {n:,}: the neighbors of 5,000 are {adj[5000]}, read in {len(adj[5000])} looks\")\nprint(f\"the edge list needs {len(ring):,} looks for the same answer\")\n",
+        "output": "A ['B', 'C']\nB ['A', 'C']\nC ['A', 'B', 'D']\nD ['C']\nedges: 4 | entries in the lists: 8\nring of 10,000: the neighbors of 5,000 are [4999, 5001], read in 2 looks\nthe edge list needs 10,000 looks for the same answer",
+        "explanation": "`build` gives every vertex an empty list first, so a vertex with no edges still has a key. Then each edge is appended twice: `b` to the list of `a`, and `a` to the list of `b`.\n\nThe four edges of the small graph become eight entries, and `C` has the longest list because three edges touch it. The length of a vertex's list is its degree.\n\nThe ring joins each of 10,000 vertices to the next one, so it has 10,000 edges. The neighbors of vertex 5,000 are one dict lookup and two looks away. The edge list would be scanned from end to end, 10,000 looks, to find the same two neighbors."
+      },
+      "practice": {
+        "title": "Follows and followers",
+        "prompt": "Store a directed graph of who follows whom, with one adjacency list for each direction.\n\nThe first input line holds pairs like `ana>ben`, which means `ana` follows `ben`. The second holds the names to report on.\n\n1. For each pair, make sure both names are keys of `follows` and of `followers`, each with an empty list to start.\n2. Append the second name to the first name's list in `follows`.\n3. Append the first name to the second name's list in `followers`.\n\nThe starter reads the input. It prints who each name follows and is followed by, then the number of edges and the entries in `follows`.\n\nInput:\n\n```text\nana>ben ana>cai dee>ana ben>cai\nana cai dee\n```\n\nExpected output:\n\n```text\nana: follows ben cai | followed by dee\ncai: follows nobody | followed by ana ben\ndee: follows ana | followed by nobody\nedges: 4 | entries in follows: 4\n```",
+        "starter": "pairs = []\nfor token in input().split():\n    a, b = token.split(\">\")\n    pairs.append((a, b))\nnames = input().split()\n\nfollows = {}\nfollowers = {}\n\n# TODO: fill follows and followers from the pairs\n\nfor name in names:\n    out = \" \".join(follows.get(name, [])) or \"nobody\"\n    back = \" \".join(followers.get(name, [])) or \"nobody\"\n    print(f\"{name}: follows {out} | followed by {back}\")\ntotal = sum([len(follows[name]) for name in follows])\nprint(\"edges:\", len(pairs), \"| entries in follows:\", total)\n",
+        "solution": "pairs = []\nfor token in input().split():\n    a, b = token.split(\">\")\n    pairs.append((a, b))\nnames = input().split()\n\nfollows = {}\nfollowers = {}\n\nfor a, b in pairs:\n    for name in [a, b]:\n        if name not in follows:\n            follows[name] = []\n            followers[name] = []\n    follows[a].append(b)\n    followers[b].append(a)\n\nfor name in names:\n    out = \" \".join(follows.get(name, [])) or \"nobody\"\n    back = \" \".join(followers.get(name, [])) or \"nobody\"\n    print(f\"{name}: follows {out} | followed by {back}\")\ntotal = sum([len(follows[name]) for name in follows])\nprint(\"edges:\", len(pairs), \"| entries in follows:\", total)\n",
+        "tests": [
+          {
+            "stdin": "ana>ben ana>cai dee>ana ben>cai\nana cai dee\n",
+            "output": "ana: follows ben cai | followed by dee\ncai: follows nobody | followed by ana ben\ndee: follows ana | followed by nobody\nedges: 4 | entries in follows: 4"
+          },
+          {
+            "stdin": "x>y y>x\nx y z\n",
+            "output": "x: follows y | followed by y\ny: follows x | followed by x\nz: follows nobody | followed by nobody\nedges: 2 | entries in follows: 2"
+          },
+          {
+            "stdin": "a>b a>c a>d a>e b>a c>a\na b e\n",
+            "output": "a: follows b c d e | followed by b c\nb: follows a | followed by a\ne: follows nobody | followed by a\nedges: 6 | entries in follows: 6"
+          }
+        ],
+        "hints": [
+          "A name can first appear on either side of a pair, so check both `a` and `b` before appending.",
+          "A directed edge goes into each dict once: `follows[a].append(b)` and `followers[b].append(a)`.",
+          "The entries in `follows` equal the number of edges, not twice that, because each edge is stored from one end only."
+        ]
+      }
+    },
+    {
+      "title": "The adjacency matrix",
+      "body": "An **adjacency matrix** is a grid with a row and a column for every vertex. Number the vertices from 0 to V - 1. Then `matrix[i][j]` is 1 when there is an edge from `i` to `j`, and 0 when there is not. An undirected edge sets two cells, `[i][j]` and `[j][i]`.\n\n- **Is there an edge from i to j?** One index into the grid, O(1). This is what a matrix is for.\n- **Adding or removing an edge** is one write, O(1).\n- **The neighbors of i** take a scan of row `i`: V looks, however few neighbors there are.\n- **The space** is V² cells, whatever E is.\n\nA column answers the reverse question. Scanning column `j` finds every edge that leads to `j`, so a directed graph needs no second structure.\n\nWeights fit as well. Store the weight in the cell, with a value such as `None` for no edge.\n\nVertices with names need a dict from each name to its number.",
+      "example": {
+        "title": "One cell for every pair",
+        "prompt": "Store the four vertex graph as a matrix, test for two edges with one index each, and list a vertex's neighbors by scanning its row.",
+        "code": "names = [\"A\", \"B\", \"C\", \"D\"]\nindex = {}\nfor i, name in enumerate(names):\n    index[name] = i\nedges = [(\"A\", \"B\"), (\"A\", \"C\"), (\"B\", \"C\"), (\"C\", \"D\")]\n\nn = len(names)\nmatrix = [[0] * n for row in range(n)]\nfor a, b in edges:\n    matrix[index[a]][index[b]] = 1\n    matrix[index[b]][index[a]] = 1\n\nfor name, row in zip(names, matrix):\n    print(name, row)\nprint(\"edge B-C:\", matrix[index[\"B\"]][index[\"C\"]] == 1)\nprint(\"edge A-D:\", matrix[index[\"A\"]][index[\"D\"]] == 1)\n\nrow = matrix[index[\"D\"]]\nfound = [names[j] for j in range(n) if row[j] == 1]\nprint(f\"neighbors of D: {found}, after {n} looks along its row\")\nprint(f\"cells: {n * n}, holding {len(edges)} edges\")\n",
+        "output": "A [0, 1, 1, 0]\nB [1, 0, 1, 0]\nC [1, 1, 0, 1]\nD [0, 0, 1, 0]\nedge B-C: True\nedge A-D: False\nneighbors of D: ['C'], after 4 looks along its row\ncells: 16, holding 4 edges",
+        "explanation": "`index` turns each name into a row number. The grid starts as four rows of four zeros, and every edge sets two cells, one in each direction, so the grid is the same when rows and columns are swapped.\n\nThe test for an edge is a dict lookup for each name and one read of a cell. It costs the same for a graph of four vertices or four thousand. B and C are joined. A and D are not.\n\nListing the neighbors of `D` reads its whole row, four looks, to find the single 1. The 16 cells hold 4 edges as eight 1s, and the other eight cells hold nothing but the fact that an edge is missing."
+      },
+      "practice": {
+        "title": "One-way streets",
+        "prompt": "Store a directed graph in a matrix, and read a vertex's out-degree from its row and its in-degree from its column.\n\nThe first input line is the number of vertices, numbered from 0. The second holds edges like `0>2`. The third holds the vertices to report on.\n\n1. For each edge from `a` to `b`, set `matrix[a][b]` to 1. A directed edge sets one cell.\n2. In `in_degree`, add up column `j`: the cell at index `j` of every row.\n\nThe starter builds a grid of zeros. It prints the rows, then both degrees of each vertex asked for.\n\nInput:\n\n```text\n4\n0>1 0>2 1>2 3>2\n0 2 3\n```\n\nExpected output:\n\n```text\n[0, 1, 1, 0]\n[0, 0, 1, 0]\n[0, 0, 0, 0]\n[0, 0, 1, 0]\nvertex 0: out-degree 2, in-degree 0\nvertex 2: out-degree 0, in-degree 3\nvertex 3: out-degree 1, in-degree 0\n```",
+        "starter": "def in_degree(matrix, j):\n    # TODO: add up column j\n    return 0\n\n\nn = int(input())\nedges = []\nfor token in input().split():\n    a, b = token.split(\">\")\n    edges.append((int(a), int(b)))\nqueries = [int(x) for x in input().split()]\n\nmatrix = [[0] * n for row in range(n)]\n# TODO: set one cell for each edge\n\nfor row in matrix:\n    print(row)\nfor v in queries:\n    print(f\"vertex {v}: out-degree {sum(matrix[v])}, in-degree {in_degree(matrix, v)}\")\n",
+        "solution": "def in_degree(matrix, j):\n    total = 0\n    for row in matrix:\n        total += row[j]\n    return total\n\n\nn = int(input())\nedges = []\nfor token in input().split():\n    a, b = token.split(\">\")\n    edges.append((int(a), int(b)))\nqueries = [int(x) for x in input().split()]\n\nmatrix = [[0] * n for row in range(n)]\nfor a, b in edges:\n    matrix[a][b] = 1\n\nfor row in matrix:\n    print(row)\nfor v in queries:\n    print(f\"vertex {v}: out-degree {sum(matrix[v])}, in-degree {in_degree(matrix, v)}\")\n",
+        "tests": [
+          {
+            "stdin": "4\n0>1 0>2 1>2 3>2\n0 2 3\n",
+            "output": "[0, 1, 1, 0]\n[0, 0, 1, 0]\n[0, 0, 0, 0]\n[0, 0, 1, 0]\nvertex 0: out-degree 2, in-degree 0\nvertex 2: out-degree 0, in-degree 3\nvertex 3: out-degree 1, in-degree 0"
+          },
+          {
+            "stdin": "2\n0>1 1>0\n0 1\n",
+            "output": "[0, 1]\n[1, 0]\nvertex 0: out-degree 1, in-degree 1\nvertex 1: out-degree 1, in-degree 1"
+          },
+          {
+            "stdin": "5\n0>1 1>2 2>3 3>4 4>0 0>2\n0 2 4\n",
+            "output": "[0, 1, 1, 0, 0]\n[0, 0, 1, 0, 0]\n[0, 0, 0, 1, 0]\n[0, 0, 0, 0, 1]\n[1, 0, 0, 0, 0]\nvertex 0: out-degree 2, in-degree 1\nvertex 2: out-degree 1, in-degree 2\nvertex 4: out-degree 1, in-degree 1"
+          }
+        ],
+        "hints": [
+          "The edges are pairs of numbers already, so the loop is `for a, b in edges:` with one assignment inside.",
+          "The out-degree is the sum of a row, which the starter already prints. The in-degree walks down the rows and reads `row[j]` from each."
+        ]
+      }
+    },
+    {
+      "title": "Sparse or dense",
+      "body": "The three stores side by side, for an undirected graph:\n\n| | Edge list | Adjacency list | Adjacency matrix |\n| --- | --- | --- | --- |\n| Space | E | V + 2E | V² |\n| Is there an edge from x to y? | O(E) | O(degree of x) | O(1) |\n| The neighbors of x | O(E) | O(degree of x) | O(V) |\n| Add an edge | O(1) | O(1) | O(1) |\n\nA graph of V vertices has at most V(V - 1)/2 undirected edges, one for each pair. A graph is **dense** when it has most of them, so E is close to V². It is **sparse** when each vertex has only a few neighbors, so E is close to V.\n\nMost real graphs are sparse. A junction joins three or four roads, not every road in the country. For a sparse graph nearly every cell of a matrix is a 0, and the matrix pays V² to store them.\n\nSo the adjacency list is the default. A matrix suits a small, dense graph whose main question is \"are these two joined?\". An edge list suits a program that only ever loops over all the edges.",
+      "example": {
+        "title": "Counting the memory",
+        "prompt": "Count the cells of a matrix and the entries of an adjacency list for three undirected graphs: a town's roads, a league where every team plays every other, and a large social network.",
+        "code": "def sizes(v, e):\n    matrix = v * v\n    lists = v + 2 * e\n    most = v * (v - 1) // 2\n    return matrix, lists, e / most\n\n\ngraphs = [\n    (\"town roads\", 2_000, 3_000),\n    (\"league of 20 teams\", 20, 190),\n    (\"social network\", 1_000_000, 100_000_000),\n]\nfor name, v, e in graphs:\n    matrix, lists, density = sizes(v, e)\n    print(f\"{name}: V {v:,}, E {e:,}, density {density:.2%}\")\n    print(f\"  matrix {matrix:,} cells, lists {lists:,} entries\")\n",
+        "output": "town roads: V 2,000, E 3,000, density 0.15%\n  matrix 4,000,000 cells, lists 8,000 entries\nleague of 20 teams: V 20, E 190, density 100.00%\n  matrix 400 cells, lists 400 entries\nsocial network: V 1,000,000, E 100,000,000, density 0.02%\n  matrix 1,000,000,000,000 cells, lists 201,000,000 entries",
+        "explanation": "`sizes` counts V² cells for the matrix and V keys plus 2E entries for the lists. The density is E divided by the most edges the graph could have.\n\nThe town has 2,000 junctions and 3,000 roads, a density of 0.15%. The matrix needs 4,000,000 cells, 500 times what the lists need. In the social network a million people have 200 friends each on average, and the matrix is about 5,000 times larger.\n\nThe league is as dense as a graph gets: all 190 possible edges exist. Even there the lists take 20 + 380 entries, the same 400 as the matrix. Counted this way, a matrix never takes less room than the lists. What it buys is the O(1) test for an edge."
+      },
+      "practice": {
+        "title": "How full is it?",
+        "prompt": "Measure how dense an undirected graph is, and how much of a matrix it would leave empty.\n\nThe input is one line with V and E.\n\n1. Work out the most edges the graph could have, `V * (V - 1) // 2`, and the density, E divided by that.\n2. Work out the cells of a matrix, `V * V`, and how many of them would hold a 0. Every edge fills two cells.\n3. Work out the entries of an adjacency list, `V + 2 * E`.\n\nPrint the five results as in the expected output. Format the density with `:.1%`.\n\nInput:\n\n```text\n10 9\n```\n\nExpected output:\n\n```text\nmost edges: 45\ndensity: 20.0%\nmatrix cells: 100\ncells holding 0: 82\nlist entries: 28\n```",
+        "starter": "v, e = [int(x) for x in input().split()]\n\n# TODO: compute the most edges, the density, the matrix cells, the zero cells, and the list entries\nprint(\"most edges:\", 0)\n",
+        "solution": "v, e = [int(x) for x in input().split()]\n\nmost = v * (v - 1) // 2\ncells = v * v\nprint(\"most edges:\", most)\nprint(f\"density: {e / most:.1%}\")\nprint(\"matrix cells:\", cells)\nprint(\"cells holding 0:\", cells - 2 * e)\nprint(\"list entries:\", v + 2 * e)\n",
+        "tests": [
+          {
+            "stdin": "10 9\n",
+            "output": "most edges: 45\ndensity: 20.0%\nmatrix cells: 100\ncells holding 0: 82\nlist entries: 28"
+          },
+          {
+            "stdin": "5 10\n",
+            "output": "most edges: 10\ndensity: 100.0%\nmatrix cells: 25\ncells holding 0: 5\nlist entries: 25"
+          },
+          {
+            "stdin": "1000 2500\n",
+            "output": "most edges: 499500\ndensity: 0.5%\nmatrix cells: 1000000\ncells holding 0: 995000\nlist entries: 6000"
+          }
+        ],
+        "hints": [
+          "The density is `e / most`, and `f\"{e / most:.1%}\"` prints it as a percentage with one decimal.",
+          "An undirected edge sets two cells of the matrix, so the cells holding 0 are `cells - 2 * e`."
+        ]
+      }
+    }
+  ],
+  "recap": "- A graph is vertices and edges. Edges can be undirected or directed, and can carry weights. The degrees of an undirected graph add up to 2E.\n- An edge list takes E entries, and every question about one vertex scans all of it.\n- An adjacency list takes V + 2E entries. The neighbors of a vertex cost its degree, not the size of the graph.\n- An adjacency matrix takes V² cells. It tests for an edge in O(1) and scans a row of V cells for neighbors.\n- Most real graphs are sparse, so the adjacency list is the default. A matrix is for small, dense graphs."
+}

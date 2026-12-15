@@ -1,0 +1,122 @@
+{
+  "id": "choosing-a-structure",
+  "title": "Choosing a Structure",
+  "section": "Choosing a Structure",
+  "summary": "Pick a structure with three questions: which operations run most, what order the program needs, and how often the slow operation runs.",
+  "intro": "You have now built every structure in this course and counted what each operation costs. This lesson turns those costs into a way to choose. It comes down to three questions about the program, asked before any code is written: which operations run most, what order the items have to come back in, and how often the chosen structure's slow operation would run.",
+  "steps": [
+    {
+      "title": "Write down the operations",
+      "body": "Every structure is fast at a few operations and pays for it with a slow one. Here is the whole course in one table.\n\n| Structure | Fast | Slow |\n| --- | --- | --- |\n| Dynamic array (`list`) | read by position O(1), add at the back O(1) amortized | add or remove at the front or middle O(n), search O(n) |\n| Sorted array | search O(log n), next larger, ranges | insert and delete O(n) |\n| Linked list | add or remove at a node you hold O(1) | reach a position O(n), search O(n) |\n| Stack, queue, deque | add and remove at the ends O(1) | everything away from the ends |\n| Hash table (`dict`, `set`) | find, add, and remove by key O(1) on average | smallest, next larger, ranges O(n) |\n| Balanced search tree | find, add, and remove O(log n), sorted order | a plain lookup takes more steps than a hash table's |\n| Heap | read the smallest O(1), add and take the smallest O(log n) | find any other item O(n) |\n\nA graph is not in the table because it answers a different need. It stores which items are connected, and it is built out of the structures above.\n\nSo the first question is about the program, not the structures. **Which operations does it run, and how many times each?** Write them down with rough counts. The operation with the biggest count is the one to make cheap, and its row in the table names the candidates.",
+      "example": {
+        "title": "Three ways to look up a code",
+        "prompt": "A shop stores 1,000 product codes and looks up 2,000 codes, half of them unknown. Count the looks on a plain list, on a sorted list, and in hash buckets.",
+        "code": "def scan(items, target):\n    looks = 0\n    for item in items:\n        looks += 1\n        if item == target:\n            break\n    return looks\n\n\ndef binary_search(items, target):\n    low, high, looks = 0, len(items) - 1, 0\n    while low <= high:\n        mid = (low + high) // 2\n        looks += 1\n        if items[mid] == target:\n            break\n        if items[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return looks\n\n\ncodes = [(i * 7919) % 100_003 for i in range(1_000)]\nlookups = [(j * 7919) % 100_003 for j in range(2_000)]\n\nin_order = sorted(codes)\nbuckets = [[] for _ in range(2_000)]\nfor code in codes:\n    buckets[code % 2_000].append(code)\n\nplain = sum([scan(codes, code) for code in lookups])\nhalving = sum([binary_search(in_order, code) for code in lookups])\nhashed = sum([scan(buckets[code % 2_000], code) for code in lookups])\nprint(f\"plain list:   {plain:>9,} looks\")\nprint(f\"sorted list:  {halving:>9,} looks\")\nprint(f\"hash buckets: {hashed:>9,} looks\")\n",
+        "output": "plain list:   1,500,500 looks\nsorted list:     18,965 looks\nhash buckets:     3,153 looks",
+        "explanation": "The program has one hot operation, find by code, and it runs 2,000 times. Nothing else runs often, so that one row of the table decides.\n\nOn the plain list a code that is there takes 500 looks on average and a code that is missing takes all 1,000, which adds up to 1,500,500. The sorted list halves its way to each answer in about 10 looks. The hash buckets go straight to one short bucket, so the 2,000 lookups take 3,153 looks between them, under two each. A missing code often lands on an empty bucket and takes none.\n\nThe sorted list would be a fine choice here too. The hash table wins on the hot operation, and this program asks for nothing a hash table is slow at."
+      },
+      "practice": {
+        "title": "Tickets at the door",
+        "prompt": "A concert sold numbered tickets. At the door, each ticket shown is checked against the numbers that were sold. Count the tickets that are let in and the ones that are turned away, and report the first number that was turned away.\n\nThe first input line is the numbers sold and the second is the numbers shown at the door, in order. The starter reads both into lists.\n\nWrite down the operations first: the list of sold numbers is built once, and \"was this number sold?\" runs once for every ticket shown. The last test has 200,000 tickets sold and 200,000 shown, so a structure that walks the sold list for every ticket will not finish in time.\n\nPrint three lines as in the expected output. When no ticket was turned away, print `none` for the third.\n\nInput:\n\n```text\n4411 2071 9350 1288\n2071 5000 2071 1288 7 4411\n```\n\nExpected output:\n\n```text\nlet in: 4\nturned away: 2\nfirst turned away: 5000\n```",
+        "starter": "def read_numbers():\n    # A line holds the numbers themselves, or \"make count step\" for a long made-up list.\n    parts = input().split()\n    if parts[0] == \"make\":\n        count, step = int(parts[1]), int(parts[2])\n        return [(i * step) % 1_000_003 for i in range(count)]\n    return [int(p) for p in parts]\n\n\nsold = read_numbers()\nshown = read_numbers()\nlet_in = 0\nfirst_away = None\n# TODO: put the sold numbers in a structure that answers \"is it there?\" fast,\n# then count the tickets that are let in and remember the first one turned away.\n\nprint(\"let in:\", let_in)\nprint(\"turned away:\", len(shown) - let_in)\nprint(\"first turned away:\", \"none\" if first_away is None else first_away)\n",
+        "solution": "def read_numbers():\n    # A line holds the numbers themselves, or \"make count step\" for a long made-up list.\n    parts = input().split()\n    if parts[0] == \"make\":\n        count, step = int(parts[1]), int(parts[2])\n        return [(i * step) % 1_000_003 for i in range(count)]\n    return [int(p) for p in parts]\n\n\nsold = read_numbers()\nshown = read_numbers()\nlet_in = 0\nfirst_away = None\nvalid = set(sold)\nfor number in shown:\n    if number in valid:\n        let_in += 1\n    elif first_away is None:\n        first_away = number\n\nprint(\"let in:\", let_in)\nprint(\"turned away:\", len(shown) - let_in)\nprint(\"first turned away:\", \"none\" if first_away is None else first_away)\n",
+        "tests": [
+          {
+            "stdin": "4411 2071 9350 1288\n2071 5000 2071 1288 7 4411\n",
+            "output": "let in: 4\nturned away: 2\nfirst turned away: 5000"
+          },
+          {
+            "stdin": "10 20 30\n30 30 10\n",
+            "output": "let in: 3\nturned away: 0\nfirst turned away: none"
+          },
+          {
+            "stdin": "5\n6 7 8\n",
+            "output": "let in: 0\nturned away: 3\nfirst turned away: 6"
+          },
+          {
+            "stdin": "make 200000 7919\nmake 200000 104729\n",
+            "output": "let in: 40000\nturned away: 160000\nfirst turned away: 104729"
+          }
+        ],
+        "hints": [
+          "The hot operation is a lookup by value and no order is needed, so the row to read is the hash table's. In Python that is a `set`.",
+          "Build it once, before the loop: `valid = set(sold)`. Then `number in valid` takes about one step however many tickets were sold.",
+          "In the loop, add 1 to `let_in` when the number is in the set. Otherwise, when `first_away` is still `None`, store the number in it."
+        ]
+      }
+    },
+    {
+      "title": "Write down the order",
+      "body": "The second question is easy to skip. **In what order does the program need the items back?** Each structure hands back one order for free and no other.\n\n| Order the program needs | Structures that give it |\n| --- | --- |\n| The order the items arrived | list, queue, `dict` |\n| Newest first | stack |\n| The smallest first, one at a time | heap |\n| Fully sorted, the next larger item, everything between two values | sorted array, search tree |\n| No order at all | hash table |\n\nA hash table is the fastest structure for finding a key, and it gets that speed by placing each key where its hash says. Keys that are close in value are not close in the table. So \"what is the smallest key?\", \"which key comes after this one?\", and \"how many keys lie between these two?\" each take a look at every key. The Hashable Keys lesson counted it: 10,000 looks in a set, against 13 in a sorted list.\n\nA sorted array answers all three with a binary search, and a search tree does the same while items come and go. Python's standard library has no balanced search tree. For sorted data that changes rarely, a sorted `list` with the `bisect` module does the job.\n\nA `dict` has one order of its own: it gives its keys back in the order they were added. That is arrival order, not sorted order.",
+      "example": {
+        "title": "The same items, five structures",
+        "prompt": "Put the same five numbers into a queue, a stack, a dict, a heap, and a sorted list, and print the order each one gives them back. Then ask the sorted list two questions about order.",
+        "code": "from bisect import bisect_left, bisect_right\nfrom collections import deque\nimport heapq\n\narrived = [40, 10, 30, 50, 20]\n\nqueue = deque(arrived)\nstack = list(arrived)\nkeys = {}\nfor x in arrived:\n    keys[x] = True\nheap = list(arrived)\nheapq.heapify(heap)\nin_order = sorted(arrived)\n\nprint(\"arrived:    \", *arrived)\nprint(\"queue:      \", *[queue.popleft() for _ in arrived])\nprint(\"stack:      \", *[stack.pop() for _ in arrived])\nprint(\"dict keys:  \", *keys)\nprint(\"heap's list:\", *heap)\nprint(\"heap popped:\", *[heapq.heappop(heap) for _ in arrived])\nprint(\"sorted list:\", *in_order)\n\nprint(\"first above 25:\", in_order[bisect_right(in_order, 25)])\nprint(\"from 15 to 45:\", bisect_right(in_order, 45) - bisect_left(in_order, 15))\n",
+        "output": "arrived:     40 10 30 50 20\nqueue:       40 10 30 50 20\nstack:       20 50 30 10 40\ndict keys:   40 10 30 50 20\nheap's list: 10 20 30 50 40\nheap popped: 10 20 30 40 50\nsorted list: 10 20 30 40 50\nfirst above 25: 30\nfrom 15 to 45: 3",
+        "explanation": "The queue and the dict give the numbers back as they arrived, and the stack gives them back reversed. None of the three knows which number is smallest.\n\nThe heap's own list is `10 20 30 50 40`. The smallest is in front, and the rest are only in heap order, so the list can't be searched like a sorted one. Popping gives everything in order, but each pop costs O(log n) and the heap is empty at the end.\n\nThe sorted list is the only structure here that can answer the last two questions without a scan. `bisect_right(in_order, 25)` is the index just past every item up to 25, which is where the first item above 25 sits. The count from 15 to 45 is the difference of two such indexes, so a range is counted without visiting it."
+      },
+      "practice": {
+        "title": "Price bands",
+        "prompt": "A shop wants to know how many of its products fall in each of many price bands.\n\nThe first input line is the price of every product. The second is the low end of each band. The third is one number, the width: a band that starts at `low` covers every price from `low` to `low + width`, both ends included. The starter reads all three.\n\nFill the list `counts` with one count for each band, in order. The starter prints the first ten counts and the total.\n\nThe prices never change after they are read, and the question is about everything between two values. The last test has 200,000 prices and 20,000 bands, so checking every price for every band will not finish in time.\n\nInput:\n\n```text\n70 15 42 88 42 23 61\n40 0 90 42\n25\n```\n\nExpected output:\n\n```text\nfirst counts: 3 2 0 3\ntotal: 8\n```",
+        "starter": "from bisect import bisect_left, bisect_right\n\n\ndef read_numbers():\n    # A line holds the numbers themselves, or \"make count step\" for a long made-up list.\n    parts = input().split()\n    if parts[0] == \"make\":\n        count, step = int(parts[1]), int(parts[2])\n        return [(i * step) % 1_000_003 for i in range(count)]\n    return [int(p) for p in parts]\n\n\nprices = read_numbers()\nlows = read_numbers()\nwidth = int(input())\ncounts = []\n# TODO: put the prices in an order that makes a band cheap to count,\n# then add one count to counts for each low in lows.\n\nprint(\"first counts:\", *counts[:10])\nprint(\"total:\", sum(counts))\n",
+        "solution": "from bisect import bisect_left, bisect_right\n\n\ndef read_numbers():\n    # A line holds the numbers themselves, or \"make count step\" for a long made-up list.\n    parts = input().split()\n    if parts[0] == \"make\":\n        count, step = int(parts[1]), int(parts[2])\n        return [(i * step) % 1_000_003 for i in range(count)]\n    return [int(p) for p in parts]\n\n\nprices = read_numbers()\nlows = read_numbers()\nwidth = int(input())\ncounts = []\nprices.sort()\nfor low in lows:\n    first = bisect_left(prices, low)\n    past = bisect_right(prices, low + width)\n    counts.append(past - first)\n\nprint(\"first counts:\", *counts[:10])\nprint(\"total:\", sum(counts))\n",
+        "tests": [
+          {
+            "stdin": "70 15 42 88 42 23 61\n40 0 90 42\n25\n",
+            "output": "first counts: 3 2 0 3\ntotal: 8"
+          },
+          {
+            "stdin": "5 5 5 5\n5 4 6\n0\n",
+            "output": "first counts: 4 0 0\ntotal: 4"
+          },
+          {
+            "stdin": "make 200000 7919\nmake 20000 104729\n30000\n",
+            "output": "first counts: 6001 6000 6001 6003 6000 5999 6001 6002 5996 5995\ntotal: 118203591"
+          }
+        ],
+        "hints": [
+          "Sort the prices once, before the loop, with `prices.sort()`. Sorting costs about n log n steps one time, and every band after that is two binary searches.",
+          "`bisect_left(prices, low)` is the index of the first price that is not below `low`. `bisect_right(prices, low + width)` is the index just past the last price that is not above `low + width`.",
+          "The count for one band is the second index minus the first. Append it to `counts`."
+        ]
+      }
+    },
+    {
+      "title": "Check the slow operation",
+      "body": "The first two questions give you a candidate. The third one tests it. **How often would the program run the candidate's slow operation?**\n\nEach row of the first table has a slow side, and a structure is a good choice only for a program that stays off it.\n\n- A sorted array inserts in O(n). It suits data that is loaded once and then searched.\n- A hash table finds the smallest key in O(n). It suits programs that never ask about order, or ask once at the end.\n- A heap finds an item that is not the smallest in O(n). It suits programs that only ever take from the top.\n- A linked list reaches position i in O(n). It suits programs that hold the nodes they change.\n\n\"Rarely\" has a size. A slow operation that costs n steps and runs ten times costs 10n, which is nothing next to n log n of other work. The same operation run once for every item costs n × n.\n\nWhen the slow operation would run as often as the fast one, go back to the table and look for a structure whose slow side the program does not touch. Sometimes there is none, because the program has two hot operations that want different structures. Then you keep two structures side by side, which is the next lesson.",
+      "example": {
+        "title": "One structure, two workloads",
+        "prompt": "Run two workloads on a sorted list and on a plain list of 5,000 numbers. The first has 20 inserts and 5,000 searches. The second has 5,000 inserts and 20 searches. Count the steps of each.",
+        "code": "def lower_bound(items, target):\n    # The index of the first item that is not below target, and the looks it took.\n    low, high, looks = 0, len(items), 0\n    while low < high:\n        mid = (low + high) // 2\n        looks += 1\n        if items[mid] < target:\n            low = mid + 1\n        else:\n            high = mid\n    return low, looks\n\n\ndef sorted_list_steps(start, inserts, searches):\n    items = sorted(start)\n    steps = 0\n    for x in inserts:\n        index, looks = lower_bound(items, x)\n        steps += looks + len(items) - index\n        items.insert(index, x)\n    for x in searches:\n        index, looks = lower_bound(items, x)\n        steps += looks\n    return steps\n\n\ndef plain_list_steps(start, inserts, searches):\n    size = len(start)\n    steps = 0\n    for x in inserts:\n        steps += 1\n        size += 1\n    for x in searches:\n        steps += size\n    return steps\n\n\nstart = [(i * 7919) % 100_003 for i in range(5_000)]\nmany = [(j * 104_729) % 100_003 for j in range(5_000)]\nfew = many[:20]\n\nfor name, inserts, searches in [(\"mostly searches\", few, many), (\"mostly inserts\", many, few)]:\n    kept_sorted = sorted_list_steps(start, inserts, searches)\n    plain = plain_list_steps(start, inserts, searches)\n    print(f\"{name}: sorted list {kept_sorted:,} steps, plain list {plain:,} steps\")\n",
+        "output": "mostly searches: sorted list 117,190 steps, plain list 25,100,020 steps\nmostly inserts: sorted list 18,811,026 steps, plain list 205,000 steps",
+        "explanation": "`lower_bound` is a binary search that counts its looks. It returns the index of the first item that is not below the target, the same index `bisect_left` gives.\n\nA sorted list pays for an insert twice: a binary search to find the place, then one shift for every item after it. A plain list adds at the back in one step, and pays for a search with a look at every item that is missing.\n\nWith mostly searches, the sorted list's 20 slow inserts are lost among 5,000 cheap searches, and it wins by a factor of about 200. With mostly inserts, the same structure spends millions of steps shifting, and the plain list does about 90 times less work.\n\nNothing about the two structures changed between the two lines. Only the counts did. That is why the operations and their counts are written down first."
+      },
+      "practice": {
+        "title": "Where the steps go",
+        "prompt": "Replay a log of operations on a sorted list, and report how much of the work went to its slow operation.\n\nThe first input line holds the starting numbers. The second holds the operations: `+x` inserts x and keeps the list sorted, and `?x` asks how many items are below x.\n\nFor every operation, call `lower_bound(items, x)`. It returns the index of the first item that is not below x, and the looks it took.\n\n1. Add the looks to `searching`, for both kinds of operation.\n2. For `?x`, print `below x: index`, since the index is the number of items below x.\n3. For `+x`, add the number of items that have to shift, `len(items) - index`, to `shifting`. Then insert x at that index.\n\nThe starter prints the two totals, the share that went to shifting, and a verdict.\n\nInput:\n\n```text\n50 10 40 20 30 60 70 80\n?45 +25 ?45 ?5 ?100 ?30\n```\n\nExpected output:\n\n```text\nbelow 45: 4\nbelow 45: 5\nbelow 5: 0\nbelow 100: 9\nbelow 30: 3\nsearching: 20\nshifting: 6\nshifting is 23% of the work\nkeep the sorted list\n```",
+        "starter": "def lower_bound(items, target):\n    # The index of the first item that is not below target, and the looks it took.\n    low, high, looks = 0, len(items), 0\n    while low < high:\n        mid = (low + high) // 2\n        looks += 1\n        if items[mid] < target:\n            low = mid + 1\n        else:\n            high = mid\n    return low, looks\n\n\nitems = sorted([int(x) for x in input().split()])\nsearching = 0\nshifting = 0\nfor op in input().split():\n    x = int(op[1:])\n    # TODO: search for x and count the looks. Answer a \"?\", and for a \"+\"\n    # count the shifts and insert x.\n\nprint(\"searching:\", searching)\nprint(\"shifting:\", shifting)\nshare = shifting * 100 // max(1, searching + shifting)\nprint(f\"shifting is {share}% of the work\")\nif shifting <= searching:\n    print(\"keep the sorted list\")\nelse:\n    print(\"the inserts cost too much\")\n",
+        "solution": "def lower_bound(items, target):\n    # The index of the first item that is not below target, and the looks it took.\n    low, high, looks = 0, len(items), 0\n    while low < high:\n        mid = (low + high) // 2\n        looks += 1\n        if items[mid] < target:\n            low = mid + 1\n        else:\n            high = mid\n    return low, looks\n\n\nitems = sorted([int(x) for x in input().split()])\nsearching = 0\nshifting = 0\nfor op in input().split():\n    x = int(op[1:])\n    index, looks = lower_bound(items, x)\n    searching += looks\n    if op[0] == \"?\":\n        print(f\"below {x}: {index}\")\n    else:\n        shifting += len(items) - index\n        items.insert(index, x)\n\nprint(\"searching:\", searching)\nprint(\"shifting:\", shifting)\nshare = shifting * 100 // max(1, searching + shifting)\nprint(f\"shifting is {share}% of the work\")\nif shifting <= searching:\n    print(\"keep the sorted list\")\nelse:\n    print(\"the inserts cost too much\")\n",
+        "tests": [
+          {
+            "stdin": "50 10 40 20 30 60 70 80\n?45 +25 ?45 ?5 ?100 ?30\n",
+            "output": "below 45: 4\nbelow 45: 5\nbelow 5: 0\nbelow 100: 9\nbelow 30: 3\nsearching: 20\nshifting: 6\nshifting is 23% of the work\nkeep the sorted list"
+          },
+          {
+            "stdin": "50 10 40 20 30 60 70 80\n+5 +4 +3 ?45 +2 +1\n",
+            "output": "below 45: 7\nsearching: 24\nshifting: 50\nshifting is 67% of the work\nthe inserts cost too much"
+          },
+          {
+            "stdin": "7\n?7 ?8 +7 ?8\n",
+            "output": "below 7: 0\nbelow 8: 1\nbelow 8: 2\nsearching: 4\nshifting: 1\nshifting is 20% of the work\nkeep the sorted list"
+          }
+        ],
+        "hints": [
+          "Start the loop body with `index, looks = lower_bound(items, x)` and `searching += looks`. Both kinds of operation need the search.",
+          "`op[0]` is the `?` or the `+`. For a `?`, print `f\"below {x}: {index}\"`.",
+          "For a `+`, count before you insert: `shifting += len(items) - index`, then `items.insert(index, x)`."
+        ]
+      }
+    }
+  ],
+  "recap": "- Write down the operations the program runs and a rough count of each. The biggest count names the operation to make cheap.\n- Write down the order the items must come back in. A hash table has no order by key, a heap knows only its smallest item, and a sorted array or a search tree keeps everything in order.\n- Check the candidate's slow operation against the counts. A slow operation that runs a few times is fine, and one that runs for every item is not.\n- The same structure can win one workload and lose another. The counts decide, so they come first."
+}

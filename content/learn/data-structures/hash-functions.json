@@ -1,0 +1,117 @@
+{
+  "id": "hash-functions",
+  "title": "Hash Functions",
+  "section": "Hash Tables",
+  "summary": "Turn a key into a number and the number into a bucket index, compare a good hash function with a bad one, and see why collisions can't be avoided.",
+  "intro": "Counting Steps opened with a dict that found a username in one step, where a list scanned 10,000. This section takes that machine apart. It rests on one idea: work out where a key belongs from the key itself, so that nothing has to be searched. This lesson is about the function that does the working out.",
+  "steps": [
+    {
+      "title": "From a key to a slot",
+      "body": "An array finds slot `i` in one step. A dict has to find `\"ana\"`, and a name is not a slot number. A **hash table** closes that gap with arithmetic. It keeps an ordinary array, whose slots are called **buckets**, and a **hash function**, which turns a key into a number. That number modulo the count of buckets is the key's bucket index.\n\n```diagram hash-to-bucket\nThe key becomes a number, and the number becomes one of eight bucket indexes.\n```\n\nStoring a pair computes the index and writes there. Looking the key up computes the index again and reads there. Nothing is searched. That only works if the function is **deterministic**: the same key gives the same number every time.\n\nPython's built-in `hash` does this job for dicts and sets. A small int hashes to itself:\n\n```python\nprint(hash(42), hash(42) % 8)  # 42 2\n```\n\nFor a string, `hash` gives a different number each time Python starts, on purpose, so this section writes its own string hash. Hashing a string costs one step per character. That depends on the length of the key, not on how many keys the table holds.",
+      "example": {
+        "title": "Filing by name",
+        "prompt": "Write hash_of, a hash function for strings, and use it to store three scores in a table of eight buckets and read two of them back without a search.",
+        "code": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\nCAPACITY = 8\nbuckets = [None] * CAPACITY\n\nfor name, score in [(\"ana\", 91), (\"ben\", 84), (\"flo\", 77)]:\n    index = hash_of(name) % CAPACITY\n    buckets[index] = (name, score)\n    print(f\"{name}: hash {hash_of(name):,}, bucket {index}\")\n\nprint(buckets)\nfor name in [\"flo\", \"ana\"]:\n    index = hash_of(name) % CAPACITY\n    print(f\"look up {name}: bucket {index} holds {buckets[index]}\")\n",
+        "output": "ana: hash 96,724, bucket 4\nben: hash 97,419, bucket 3\nflo: hash 101,481, bucket 1\n[None, ('flo', 77), None, ('ben', 84), ('ana', 91), None, None, None]\nlook up flo: bucket 1 holds ('flo', 77)\nlook up ana: bucket 4 holds ('ana', 91)",
+        "explanation": "`hash_of` starts a total at 0. For each character it multiplies the total by 31 and adds the character's code from `ord`. For `ana` that is (97 × 31 + 110) × 31 + 97, which is 96,724.\n\n`% CAPACITY` turns the hash into an index from 0 to 7. 96,724 leaves a remainder of 4 when divided by 8, so `ana` is stored in bucket 4. `ben` goes to bucket 3 and `flo` to bucket 1.\n\nThe lookups run the same arithmetic and land on the same buckets. Finding `flo` took one hash and one read. It would take the same work in a table of eight million buckets."
+      },
+      "practice": {
+        "title": "Locker numbers",
+        "prompt": "A gym gives each member a locker from the member's name. Write the hash function and print each member's hash and locker.\n\nThe first input line is the number of lockers. The second holds the names.\n\n1. In `hash_of`, start `total` at 0. For each character of the key, multiply `total` by 31 and add `ord(ch)`. Return the total.\n2. For each name, print a line like `kim: hash 106,191, locker 1`. The locker is the hash modulo the number of lockers, and `:,` adds the commas.\n\nThe starter reads the input.\n\nInput:\n\n```text\n10\nkim lee max\n```\n\nExpected output:\n\n```text\nkim: hash 106,191, locker 1\nlee: hash 107,020, locker 0\nmax: hash 107,876, locker 6\n```",
+        "starter": "def hash_of(key):\n    # TODO: fold every character into a running total\n    return 0\n\n\nlockers = int(input())\nnames = input().split()\n# TODO: print each name with its hash and its locker\n",
+        "solution": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\nlockers = int(input())\nnames = input().split()\nfor name in names:\n    print(f\"{name}: hash {hash_of(name):,}, locker {hash_of(name) % lockers}\")\n",
+        "tests": [
+          {
+            "stdin": "10\nkim lee max\n",
+            "output": "kim: hash 106,191, locker 1\nlee: hash 107,020, locker 0\nmax: hash 107,876, locker 6"
+          },
+          {
+            "stdin": "100\nalexandra bo\n",
+            "output": "alexandra: hash 85,794,959,283,944, locker 44\nbo: hash 3,149, locker 49"
+          },
+          {
+            "stdin": "7\na b ab ba\n",
+            "output": "a: hash 97, locker 6\nb: hash 98, locker 0\nab: hash 3,105, locker 4\nba: hash 3,135, locker 6"
+          }
+        ],
+        "hints": [
+          "The loop body is one line: `total = total * 31 + ord(ch)`.",
+          "The f-string is `f\"{name}: hash {hash_of(name):,}, locker {hash_of(name) % lockers}\"`."
+        ]
+      }
+    },
+    {
+      "title": "Order has to count",
+      "body": "Any deterministic recipe is a hash function. Some are much better than others. A good one spreads the keys evenly over the buckets, so that few keys share one.\n\nAdding up the character codes is deterministic, and it is a poor hash. `listen` and `silent` have the same letters, so they get the same sum, and so does every other rearrangement. The sums of short keys also fall in a narrow range of numbers, so most buckets of a large table are never used.\n\n`hash_of` multiplies its running total by 31 before it adds each character. That makes the position of a character count:\n\n```python\nprint(97 * 31 + 98, 98 * 31 + 97)  # 3105 3135\n```\n\nThose are the hashes of `ab` and `ba`. A plain sum gives 195 for both.\n\nThe measure of a hash function is the table it fills. Count the keys in the fullest bucket, and count the buckets left empty. A lookup has to deal with every key that shares its bucket, so the fullest bucket is the slowest lookup.",
+      "example": {
+        "title": "Two hashes, one theater",
+        "prompt": "File the 1,040 seat codes of a theater, A1 to Z40, into 1,024 buckets, with a hash that adds the character codes and with hash_of, and measure the spread of each.",
+        "code": "def sum_hash(key):\n    total = 0\n    for ch in key:\n        total += ord(ch)\n    return total\n\n\ndef hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef spread(keys, capacity, hash_fn):\n    counts = [0] * capacity\n    for key in keys:\n        counts[hash_fn(key) % capacity] += 1\n    return max(counts), counts.count(0)\n\n\nprint(\"sum_hash:\", sum_hash(\"listen\"), sum_hash(\"silent\"))\nprint(\"hash_of:\", hash_of(\"listen\"), hash_of(\"silent\"))\n\nseats = [f\"{row}{number}\" for row in \"ABCDEFGHIJKLMNOPQRSTUVWXYZ\" for number in range(1, 41)]\nfor name, hash_fn in [(\"sum_hash\", sum_hash), (\"hash_of\", hash_of)]:\n    fullest, empty = spread(seats, 1024, hash_fn)\n    print(f\"{name}: {len(seats):,} seats, fullest bucket {fullest}, empty buckets {empty}\")\n",
+        "output": "sum_hash: 655 655\nhash_of: 3192458695 3392640085\nsum_hash: 1,040 seats, fullest bucket 31, empty buckets 953\nhash_of: 1,040 seats, fullest bucket 3, empty buckets 343",
+        "explanation": "`sum_hash` gives `listen` and `silent` the same number, 655. `hash_of` gives them different numbers, because each letter is multiplied by a different power of 31 depending on where it stands.\n\n`spread` counts how many keys land in each bucket, then returns the largest count and the number of buckets with a count of 0.\n\nA seat code is a letter and one or two digits, so its sum is always between 114 and 198. The 1,040 seats pile into 71 buckets, with 31 seats in the fullest and 953 buckets never used. `hash_of` puts at most 3 seats in any bucket. Both functions cost about the same to run. The tables they fill are not close."
+      },
+      "practice": {
+        "title": "Measure a hash function",
+        "prompt": "Write `spread`, which measures how well a hash function fills a table, and compare a hash that looks only at the first letter with `hash_of`.\n\nThe first input line is the number of buckets. The second holds the keys.\n\n1. Make a list of `capacity` zeros. For each key, add 1 to the count at index `hash_fn(key) % capacity`.\n2. Return the largest count and the number of counts that are 0.\n\nThe starter has both hash functions and prints one line for each.\n\nInput:\n\n```text\n8\nsam sue sid stu seb sal sky\n```\n\nExpected output:\n\n```text\nfirst letter: fullest bucket 7, empty buckets 7\nhash_of: fullest bucket 2, empty buckets 2\n```",
+        "starter": "def first_letter_hash(key):\n    return ord(key[0])\n\n\ndef hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef spread(keys, capacity, hash_fn):\n    # TODO: count the keys per bucket, then return the fullest count and the number of empty buckets\n    return 0, 0\n\n\ncapacity = int(input())\nkeys = input().split()\nfor name, hash_fn in [(\"first letter\", first_letter_hash), (\"hash_of\", hash_of)]:\n    fullest, empty = spread(keys, capacity, hash_fn)\n    print(f\"{name}: fullest bucket {fullest}, empty buckets {empty}\")\n",
+        "solution": "def first_letter_hash(key):\n    return ord(key[0])\n\n\ndef hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef spread(keys, capacity, hash_fn):\n    counts = [0] * capacity\n    for key in keys:\n        counts[hash_fn(key) % capacity] += 1\n    return max(counts), counts.count(0)\n\n\ncapacity = int(input())\nkeys = input().split()\nfor name, hash_fn in [(\"first letter\", first_letter_hash), (\"hash_of\", hash_of)]:\n    fullest, empty = spread(keys, capacity, hash_fn)\n    print(f\"{name}: fullest bucket {fullest}, empty buckets {empty}\")\n",
+        "tests": [
+          {
+            "stdin": "8\nsam sue sid stu seb sal sky\n",
+            "output": "first letter: fullest bucket 7, empty buckets 7\nhash_of: fullest bucket 2, empty buckets 2"
+          },
+          {
+            "stdin": "16\napple avocado apricot banana blueberry cherry cranberry coconut date fig grape guava\n",
+            "output": "first letter: fullest bucket 3, empty buckets 10\nhash_of: fullest bucket 2, empty buckets 7"
+          },
+          {
+            "stdin": "4\nx\n",
+            "output": "first letter: fullest bucket 1, empty buckets 3\nhash_of: fullest bucket 1, empty buckets 3"
+          }
+        ],
+        "hints": [
+          "`hash_fn` is a function passed in as a value. Call it like any other: `hash_fn(key)`.",
+          "`counts = [0] * capacity` makes the counters, and `counts[hash_fn(key) % capacity] += 1` files one key.",
+          "`max(counts)` is the fullest bucket and `counts.count(0)` is the number of empty ones."
+        ]
+      }
+    },
+    {
+      "title": "Collisions are certain",
+      "body": "Two keys that land in the same bucket are a **collision**. No hash function avoids them. There are more possible keys than buckets, so some keys have to share. Put 9 keys in 8 buckets and at least one bucket holds two, whatever the function does.\n\nCollisions also arrive long before a table is full. It is the birthday effect. With 365 possible birthdays, a room of only 23 people is more likely than not to hold a shared one:\n\n```python\np = 1.0\nfor k in range(23):\n    p *= (365 - k) / 365  # the chance that person k misses every earlier birthday\nprint(round(1 - p, 3))    # 0.507\n```\n\nThe bucket index is `hash % capacity`, so it depends on the capacity as much as on the key. The same keys collide in different ways in a table of a different size. When the capacity changes, the index of every key changes with it, which matters later in this section, when a table grows.\n\nSo a hash table can't be built to avoid collisions. It has to store keys that collide, and the next lesson shows the usual way.",
+      "example": {
+        "title": "The first collision",
+        "prompt": "File ticket numbers into tables of three sizes and count how many go in before two share a bucket. Then compare where six names land in 8 buckets and in 11.",
+        "code": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef first_collision(keys, capacity):\n    used = [False] * capacity\n    for count, key in enumerate(keys):\n        index = hash_of(key) % capacity\n        if used[index]:\n            return count\n        used[index] = True\n    return None\n\n\ntickets = [str(n * n * 7919 % 100003) for n in range(1, 2000)]\nprint(\"tickets:\", tickets[:5])\nfor capacity in [16, 365, 10_000]:\n    count = first_collision(tickets, capacity)\n    print(f\"{capacity:,} buckets: {count} tickets went in before the first collision\")\n\nnames = [\"ana\", \"ben\", \"cai\", \"dee\", \"eve\", \"flo\"]\nfor capacity in [8, 11]:\n    print(capacity, \"buckets:\", [hash_of(name) % capacity for name in names])\n",
+        "output": "tickets: ['7919', '31676', '71271', '26701', '97972']\n16 buckets: 5 tickets went in before the first collision\n365 buckets: 11 tickets went in before the first collision\n10,000 buckets: 180 tickets went in before the first collision\n8 buckets: [4, 3, 3, 4, 4, 1]\n11 buckets: [1, 3, 10, 2, 5, 6]",
+        "explanation": "The tickets are 1,999 scattered numbers, hashed as strings. `first_collision` marks each bucket as it is used and stops at the first ticket that lands on a marked one.\n\nWith 16 buckets the sixth ticket collides, after 5 went in. With 365 buckets it takes 11, and with 10,000 buckets it takes 180. In each case the table was nearly empty: 180 keys fill under 2% of 10,000 buckets.\n\nThe last two lines hash the same six names twice. In 8 buckets `ana`, `dee`, and `eve` all land in bucket 4, and `ben` and `cai` in bucket 3. In 11 buckets every name gets its own. Nothing about the keys or the function changed, only the capacity."
+      },
+      "practice": {
+        "title": "Who shares a bucket",
+        "prompt": "Find the keys that collide in a table of a given size.\n\nThe first input line is the number of buckets. The second holds the keys.\n\n1. In `shared`, build a dict from each bucket index to the list of keys that land there.\n2. Return a dict with only the buckets that hold two or more keys.\n3. Print one line per shared bucket, in order of bucket index, like `bucket 3: ben cai`. If no bucket is shared, print `no collisions`.\n\nThe starter has `hash_of` and reads the input.\n\nInput:\n\n```text\n8\nana ben cai dee eve flo\n```\n\nExpected output:\n\n```text\nbucket 3: ben cai\nbucket 4: ana dee eve\n```",
+        "starter": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef shared(keys, capacity):\n    # TODO: group the keys by bucket, and keep the buckets with two or more keys\n    return {}\n\n\ncapacity = int(input())\nkeys = input().split()\ngroups = shared(keys, capacity)\n# TODO: print each shared bucket in order, or \"no collisions\"\n",
+        "solution": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef shared(keys, capacity):\n    landed = {}\n    for key in keys:\n        index = hash_of(key) % capacity\n        if index not in landed:\n            landed[index] = []\n        landed[index].append(key)\n    return {index: group for index, group in landed.items() if len(group) > 1}\n\n\ncapacity = int(input())\nkeys = input().split()\ngroups = shared(keys, capacity)\nfor index in sorted(groups):\n    print(f\"bucket {index}: {' '.join(groups[index])}\")\nif not groups:\n    print(\"no collisions\")\n",
+        "tests": [
+          {
+            "stdin": "8\nana ben cai dee eve flo\n",
+            "output": "bucket 3: ben cai\nbucket 4: ana dee eve"
+          },
+          {
+            "stdin": "11\nana ben cai dee eve flo\n",
+            "output": "no collisions"
+          },
+          {
+            "stdin": "4\nana ben cai dee eli fay gus\n",
+            "output": "bucket 0: ana dee\nbucket 2: eli fay\nbucket 3: ben cai"
+          }
+        ],
+        "hints": [
+          "Grouping is the dict of lists from Learn Python: create the list the first time an index appears, then append.",
+          "A dict comprehension with a condition keeps the groups you want: `{index: group for index, group in landed.items() if len(group) > 1}`.",
+          "`sorted(groups)` gives the bucket indexes in order."
+        ]
+      }
+    }
+  ],
+  "recap": "- A hash table is an array of buckets plus a hash function. The bucket of a key is `hash % capacity`, computed the same way to store and to look up.\n- A hash function must be deterministic. Hashing a string costs its length, not the size of the table.\n- A good hash spreads keys evenly. Adding character codes is a bad one, and multiplying the running total as you go makes order count.\n- Collisions can't be avoided: there are more keys than buckets, and the first collision comes long before the table is full.\n- The index depends on the capacity, so changing the capacity moves every key."
+}

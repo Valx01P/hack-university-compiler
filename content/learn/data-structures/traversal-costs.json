@@ -1,0 +1,130 @@
+{
+  "id": "traversal-costs",
+  "title": "What a Traversal Costs",
+  "section": "Trees and Binary Search Trees",
+  "summary": "Visit every node in O(n) time, pick the order a job needs, and measure the memory: a call stack holds one path, and a level-order queue holds one level.",
+  "intro": "Learn Python taught four ways to visit every node of a tree: preorder, in-order, postorder, and level order. This lesson does not teach them again. It asks what they cost. The time turns out to be the same for all four. The memory is not, and it depends on the shape of the tree in two opposite ways.",
+  "steps": [
+    {
+      "title": "Every node once, in the order the job needs",
+      "body": "A traversal visits each node once and does a fixed amount of work there. So it takes O(n) time on a tree of any shape.\n\nThe count can be made exact. A recursive traversal makes one call for every node and one for every empty child. A tree of n nodes has 2n child links, and n - 1 of them point at a node, one for every node except the root. That leaves n + 1 empty, so there are 2n + 1 calls in all.\n\nThe three depth-first orders differ in one thing: when a node's own work happens.\n\n| Order | The node's work happens | Use it when |\n| --- | --- | --- |\n| preorder | before its subtrees | a parent has to come before its children, as in an outline or a copy |\n| in-order | between them | the values should come out from left to right |\n| postorder | after both | a node's answer needs its children's answers |\n\nAn outline has to print a heading before the lines under it, so it is preorder. A folder's total needs the totals of the folders inside it first, so it is postorder. `size` and `height` from the last lesson are postorder too: they ask both children, then combine.\n\nIn-order has one main use, and the next lesson is about it.",
+      "example": {
+        "title": "Counting the calls",
+        "prompt": "Count the calls a recursive traversal makes on trees of several sizes and shapes, then print a small tree as an indented outline.",
+        "code": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_balanced(lo, hi):\n    # A tree of the values lo to hi with the middle value on top.\n    if lo > hi:\n        return None\n    mid = (lo + hi) // 2\n    return TreeNode(mid, build_balanced(lo, mid - 1), build_balanced(mid + 1, hi))\n\n\ndef build_chain(lo, hi):\n    # The same values, each one the right child of the one before it.\n    root = TreeNode(lo)\n    node = root\n    for val in range(lo + 1, hi + 1):\n        node.right = TreeNode(val)\n        node = node.right\n    return root\n\n\ndef count_calls(node):\n    # One call for this node or empty spot, plus the calls made below it.\n    if node is None:\n        return 1\n    return 1 + count_calls(node.left) + count_calls(node.right)\n\n\ndef outline(node, depth):\n    if node is None:\n        return\n    print(\"  \" * depth + str(node.val))\n    outline(node.left, depth + 1)\n    outline(node.right, depth + 1)\n\n\nfor n in [7, 100, 1000]:\n    print(f\"balanced, {n} nodes: {count_calls(build_balanced(1, n))} calls\")\nprint(f\"chain, 100 nodes: {count_calls(build_chain(1, 100))} calls\")\noutline(build_balanced(1, 7), 0)\n",
+        "output": "balanced, 7 nodes: 15 calls\nbalanced, 100 nodes: 201 calls\nbalanced, 1000 nodes: 2001 calls\nchain, 100 nodes: 201 calls\n4\n  2\n    1\n    3\n  6\n    5\n    7",
+        "explanation": "`count_calls` returns 1 for an empty spot and 1 plus both subtrees for a node, so it counts every call a traversal would make.\n\nSeven nodes take 15 calls, 100 take 201, and 1,000 take 2,001. Each is 2n + 1. The chain of 100 nodes also takes 201, because the count depends on the size and not on the shape. Twice the nodes means twice the calls, which is what O(n) says.\n\n`outline` prints a node before it visits the children, so it is a preorder walk. The root, 4, comes out first with no indent. Its left subtree, 2 with 1 and 3 under it, is printed in full before 6 appears. Printing after the two calls would put every heading below its own contents."
+      },
+      "practice": {
+        "title": "Subtree sizes, children first",
+        "prompt": "Print the size of the subtree under every node. A node's size needs the sizes of its children, so this is a postorder job.\n\nThe input is one tree in level order, with `null` for a missing child.\n\nWrite `report(node)`:\n\n1. An empty subtree has size 0.\n2. Get the size of the left subtree, then the right subtree, by calling `report` on each.\n3. The size here is 1 plus those two. Print the node's value, a colon, and the size.\n4. Return the size.\n\nThe starter builds the tree, calls `report` on the root, and prints the total.\n\nInput:\n\n```text\n50 30 70 20 40 null 80\n```\n\nExpected output:\n\n```text\n20: 1\n40: 1\n30: 3\n80: 1\n70: 2\n50: 6\nnodes: 6\n```",
+        "starter": "from collections import deque\n\n\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_tree(tokens):\n    # Build a tree from level-order tokens, where \"null\" marks a missing child.\n    if not tokens or tokens[0] == \"null\":\n        return None\n    root = TreeNode(int(tokens[0]))\n    queue = deque([root])\n    i = 1\n    while queue and i < len(tokens):\n        node = queue.popleft()\n        if tokens[i] != \"null\":\n            node.left = TreeNode(int(tokens[i]))\n            queue.append(node.left)\n        i += 1\n        if i < len(tokens) and tokens[i] != \"null\":\n            node.right = TreeNode(int(tokens[i]))\n            queue.append(node.right)\n        i += 1\n    return root\n\n\ndef report(node):\n    # TODO: get both subtree sizes, print this node's size, and return it\n    return 0\n\n\ntotal = report(build_tree(input().split()))\nprint(\"nodes:\", total)\n",
+        "solution": "from collections import deque\n\n\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_tree(tokens):\n    # Build a tree from level-order tokens, where \"null\" marks a missing child.\n    if not tokens or tokens[0] == \"null\":\n        return None\n    root = TreeNode(int(tokens[0]))\n    queue = deque([root])\n    i = 1\n    while queue and i < len(tokens):\n        node = queue.popleft()\n        if tokens[i] != \"null\":\n            node.left = TreeNode(int(tokens[i]))\n            queue.append(node.left)\n        i += 1\n        if i < len(tokens) and tokens[i] != \"null\":\n            node.right = TreeNode(int(tokens[i]))\n            queue.append(node.right)\n        i += 1\n    return root\n\n\ndef report(node):\n    if node is None:\n        return 0\n    left = report(node.left)\n    right = report(node.right)\n    total = 1 + left + right\n    print(f\"{node.val}: {total}\")\n    return total\n\n\ntotal = report(build_tree(input().split()))\nprint(\"nodes:\", total)\n",
+        "tests": [
+          {
+            "stdin": "50 30 70 20 40 null 80\n",
+            "output": "20: 1\n40: 1\n30: 3\n80: 1\n70: 2\n50: 6\nnodes: 6"
+          },
+          {
+            "stdin": "7\n",
+            "output": "7: 1\nnodes: 1"
+          },
+          {
+            "stdin": "1 null 2 null 3\n",
+            "output": "3: 1\n2: 2\n1: 3\nnodes: 3"
+          },
+          {
+            "stdin": "8 3 10 1 6 null 14 null null 4 7 13\n",
+            "output": "1: 1\n4: 1\n7: 1\n6: 3\n3: 5\n13: 1\n14: 2\n10: 3\n8: 9\nnodes: 9"
+          }
+        ],
+        "hints": [
+          "The `print` goes after both recursive calls. That is what makes the walk postorder.",
+          "Keep the two results in variables: `left = report(node.left)` and `right = report(node.right)`.",
+          "The leaves print first, each with size 1, and the root prints last with the size of the whole tree."
+        ]
+      }
+    },
+    {
+      "title": "The call stack is as deep as the tree",
+      "body": "Time is O(n) whatever the shape. Memory is where the shape shows.\n\nA traversal has to remember its way back up, because a node holds no link to its parent. Recursion remembers on the call stack. While a node's subtree is being visited, the call for that node is still open. So the open calls are the nodes on the path from the root to the current node, and there are never more of them than the height.\n\nOn a balanced tree that is O(log n) memory: about 20 open calls for a million nodes. On a chain it is O(n), and Python gives up long before the memory runs out. The Stacks lesson showed the default limit of about 1,000 open calls stopping a walk through deeply nested folders. A chain-shaped tree runs into the same limit.\n\nThe way around it is the same as it was there. Keep the waiting nodes in a list of your own: pop a node, do its work, push its children. A list has no depth limit. It also holds less, since it keeps only the nodes still waiting for a visit, at most one sibling for each level of the current path.\n\nRecursion is still the clearest way to write a tree function. Keep it for trees you know are shallow.",
+      "example": {
+        "title": "Where recursion stops",
+        "prompt": "Walk a balanced tree and two chains, once by recursion and once with a stack kept in a list, and record how much each walk holds at once.",
+        "code": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_balanced(lo, hi):\n    # A tree of the values lo to hi with the middle value on top.\n    if lo > hi:\n        return None\n    mid = (lo + hi) // 2\n    return TreeNode(mid, build_balanced(lo, mid - 1), build_balanced(mid + 1, hi))\n\n\ndef build_chain(lo, hi):\n    # The same values, each one the right child of the one before it.\n    root = TreeNode(lo)\n    node = root\n    for val in range(lo + 1, hi + 1):\n        node.right = TreeNode(val)\n        node = node.right\n    return root\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\ndef count_with_stack(root):\n    count = 0\n    peak = 0\n    stack = [root]\n    while stack:\n        peak = max(peak, len(stack))\n        node = stack.pop()\n        count += 1\n        if node.right:\n            stack.append(node.right)\n        if node.left:\n            stack.append(node.left)\n    return count, peak\n\n\ntrees = [(\"balanced, 511 nodes\", build_balanced(1, 511)), (\"chain, 511 nodes\", build_chain(1, 511))]\nfor name, root in trees:\n    count, peak = count_with_stack(root)\n    print(f\"{name}: recursion goes {height(root)} calls deep, the list never passes {peak}\")\ndeep = build_chain(1, 5000)\ntry:\n    print(\"chain, 5,000 nodes, recursion: height\", height(deep))\nexcept RecursionError:\n    print(\"chain, 5,000 nodes, recursion: stopped with RecursionError\")\ncount, peak = count_with_stack(deep)\nprint(f\"chain, 5,000 nodes, a list: counted {count}, the list never passes {peak}\")\n",
+        "output": "balanced, 511 nodes: recursion goes 9 calls deep, the list never passes 9\nchain, 511 nodes: recursion goes 511 calls deep, the list never passes 1\nchain, 5,000 nodes, recursion: stopped with RecursionError\nchain, 5,000 nodes, a list: counted 5000, the list never passes 1",
+        "explanation": "The first two trees have 511 nodes each. `height` is a recursive walk with one open call for each level of the path it is on, so it goes 9 calls deep on the balanced tree and 511 on the chain.\n\n`count_with_stack` visits the same nodes with a list. It pops a node, counts it, and pushes the children, the right one first so that the left one is popped first. `peak` records the longest the list ever gets. On the balanced tree that is 9, one waiting node for each level. On the chain it is 1, because no node there has a sibling waiting.\n\nThe chain of 5,000 nodes is too deep for recursion. `height` needs 5,000 open calls, Python stops it near 1,000, and the `except` line prints instead. The loop counts all 5,000 nodes with a list that never holds more than one."
+      },
+      "practice": {
+        "title": "The deepest node, without recursion",
+        "prompt": "Find the deepest node of a tree that is too deep for recursion.\n\nThe input is one number, n. The starter builds a tree with 2n nodes: a spine of n nodes going down to the left, each with one leaf on its right. One node is deeper than all the others.\n\nWrite `deepest(root)` with a stack of `(node, depth)` pairs:\n\n1. Start the stack with `(root, 0)`. Keep a count of nodes visited, and the value and depth of the deepest node so far.\n2. While the stack is not empty, pop a pair and add 1 to the count.\n3. If its depth is greater than the best so far, remember its value and depth.\n4. Push each child that exists, paired with `depth + 1`.\n5. Return the count, the value, and the depth.\n\nThe starter prints the three results.\n\nInput:\n\n```text\n5000\n```\n\nExpected output:\n\n```text\nnodes visited: 10000\ndeepest node: -5000 at depth 5000\n```",
+        "starter": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_comb(n):\n    # A spine of n nodes going down to the left. Each one has a leaf on its right.\n    root = TreeNode(1, None, TreeNode(-1))\n    node = root\n    for val in range(2, n + 1):\n        node.left = TreeNode(val, None, TreeNode(-val))\n        node = node.left\n    return root\n\n\ndef deepest(root):\n    # TODO: visit every node with a stack of (node, depth) pairs, no recursion\n    return 0, None, 0\n\n\nvisited, val, depth = deepest(build_comb(int(input())))\nprint(\"nodes visited:\", visited)\nprint(f\"deepest node: {val} at depth {depth}\")\n",
+        "solution": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_comb(n):\n    # A spine of n nodes going down to the left. Each one has a leaf on its right.\n    root = TreeNode(1, None, TreeNode(-1))\n    node = root\n    for val in range(2, n + 1):\n        node.left = TreeNode(val, None, TreeNode(-val))\n        node = node.left\n    return root\n\n\ndef deepest(root):\n    count = 0\n    best_val = root.val\n    best_depth = 0\n    stack = [(root, 0)]\n    while stack:\n        node, depth = stack.pop()\n        count += 1\n        if depth > best_depth:\n            best_val = node.val\n            best_depth = depth\n        if node.left:\n            stack.append((node.left, depth + 1))\n        if node.right:\n            stack.append((node.right, depth + 1))\n    return count, best_val, best_depth\n\n\nvisited, val, depth = deepest(build_comb(int(input())))\nprint(\"nodes visited:\", visited)\nprint(f\"deepest node: {val} at depth {depth}\")\n",
+        "tests": [
+          {
+            "stdin": "5000\n",
+            "output": "nodes visited: 10000\ndeepest node: -5000 at depth 5000"
+          },
+          {
+            "stdin": "3\n",
+            "output": "nodes visited: 6\ndeepest node: -3 at depth 3"
+          },
+          {
+            "stdin": "1\n",
+            "output": "nodes visited: 2\ndeepest node: -1 at depth 1"
+          },
+          {
+            "stdin": "20000\n",
+            "output": "nodes visited: 40000\ndeepest node: -20000 at depth 20000"
+          }
+        ],
+        "hints": [
+          "A recursive function gets its depth as an argument. A stack has to store it, so each entry is a pair: `stack.append((node.left, depth + 1))`.",
+          "Unpack a popped pair in one line: `node, depth = stack.pop()`.",
+          "Start the best depth at 0 and the best value at `root.val`, so a tree of one node still has an answer."
+        ]
+      }
+    },
+    {
+      "title": "Level order holds a whole level",
+      "body": "Level order visits the root, then every node at depth 1, then depth 2, and so on. Learn Python wrote it with a queue: take a node from the front, and add its children at the back.\n\nIts memory is that queue, and the queue holds something different from a call stack. A depth-first walk holds one path, from the top of the tree to the bottom. Level order holds one level, from side to side. The most it ever holds is the widest level of the tree.\n\nThat makes the two kinds of walk opposites.\n\n| Tree shape | Depth-first holds | Level order holds |\n| --- | --- | --- |\n| balanced | O(log n), one path | O(n), since the bottom level is half the tree |\n| chain | O(n), the whole chain | O(1), one node |\n\nBoth take O(n) time, so choose by the job first. Level order reaches the nodes nearest the root before any deeper one, so it answers a question about nearness, such as the shallowest leaf, without visiting the whole tree. If any order would do, depth-first is the usual choice, because a tree that is anywhere near balanced is far wider than it is tall.\n\nThe Graphs section uses the same two walks, under the names depth-first search and breadth-first search.",
+      "example": {
+        "title": "One path against one level",
+        "prompt": "Measure the longest the queue gets in a level-order walk, and compare it with the height, on a balanced tree and on a chain.",
+        "code": "from collections import deque\n\n\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_balanced(lo, hi):\n    # A tree of the values lo to hi with the middle value on top.\n    if lo > hi:\n        return None\n    mid = (lo + hi) // 2\n    return TreeNode(mid, build_balanced(lo, mid - 1), build_balanced(mid + 1, hi))\n\n\ndef build_chain(lo, hi):\n    # The same values, each one the right child of the one before it.\n    root = TreeNode(lo)\n    node = root\n    for val in range(lo + 1, hi + 1):\n        node.right = TreeNode(val)\n        node = node.right\n    return root\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\ndef queue_peak(root):\n    queue = deque([root])\n    peak = 0\n    while queue:\n        peak = max(peak, len(queue))\n        node = queue.popleft()\n        if node.left:\n            queue.append(node.left)\n        if node.right:\n            queue.append(node.right)\n    return peak\n\n\ntrees = [(\"balanced, 1,023 nodes\", build_balanced(1, 1023)), (\"chain, 500 nodes\", build_chain(1, 500))]\nfor name, root in trees:\n    print(f\"{name}: longest path {height(root)}, longest queue {queue_peak(root)}\")\n",
+        "output": "balanced, 1,023 nodes: longest path 10, longest queue 512\nchain, 500 nodes: longest path 500, longest queue 1",
+        "explanation": "`queue_peak` is a level-order walk that records the longest the queue ever gets.\n\nThe balanced tree has 1,023 nodes in 10 full levels. Its longest path is 10 nodes, so a depth-first walk holds 10 calls at most. The queue reaches 512, which is the whole bottom level, waiting at once. Double the tree and the path grows by one while the bottom level doubles.\n\nOn the chain the numbers swap. Each level has one node, so the queue never holds more than 1, and a depth-first walk holds 500 calls.\n\nNeither walk is cheaper in general. The shape of the tree decides, and for a tree that is anywhere near balanced, depth-first holds far less."
+      },
+      "practice": {
+        "title": "The widest level",
+        "prompt": "Find the widest level of a tree, which is also the most a level-order queue has to hold between levels.\n\nThe input is one tree in level order, with `null` for a missing child. It has at least one node.\n\nWrite `widest(root)` with the level-by-level loop from Learn Python:\n\n1. Start a `deque` holding the root, with the depth at 0.\n2. At the top of each pass, `len(queue)` is the number of nodes on the current level. If it beats the best so far, remember the depth and the count. On a tie, keep the earlier level.\n3. Take exactly that many nodes from the front, adding each one's children at the back.\n4. Add 1 to the depth and repeat while the queue is not empty.\n5. Return the number of levels, then the depth and the count of the widest level.\n\nThe starter prints the results.\n\nInput:\n\n```text\n8 3 10 1 6 null 14 null null 4 7 13\n```\n\nExpected output:\n\n```text\nlevels: 4\nwidest level: depth 2, nodes 3\n```",
+        "starter": "from collections import deque\n\n\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_tree(tokens):\n    # Build a tree from level-order tokens, where \"null\" marks a missing child.\n    if not tokens or tokens[0] == \"null\":\n        return None\n    root = TreeNode(int(tokens[0]))\n    queue = deque([root])\n    i = 1\n    while queue and i < len(tokens):\n        node = queue.popleft()\n        if tokens[i] != \"null\":\n            node.left = TreeNode(int(tokens[i]))\n            queue.append(node.left)\n        i += 1\n        if i < len(tokens) and tokens[i] != \"null\":\n            node.right = TreeNode(int(tokens[i]))\n            queue.append(node.right)\n        i += 1\n    return root\n\n\ndef widest(root):\n    # TODO: walk level by level and remember the level with the most nodes\n    return 0, 0, 0\n\n\nlevels, depth, count = widest(build_tree(input().split()))\nprint(\"levels:\", levels)\nprint(f\"widest level: depth {depth}, nodes {count}\")\n",
+        "solution": "from collections import deque\n\n\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_tree(tokens):\n    # Build a tree from level-order tokens, where \"null\" marks a missing child.\n    if not tokens or tokens[0] == \"null\":\n        return None\n    root = TreeNode(int(tokens[0]))\n    queue = deque([root])\n    i = 1\n    while queue and i < len(tokens):\n        node = queue.popleft()\n        if tokens[i] != \"null\":\n            node.left = TreeNode(int(tokens[i]))\n            queue.append(node.left)\n        i += 1\n        if i < len(tokens) and tokens[i] != \"null\":\n            node.right = TreeNode(int(tokens[i]))\n            queue.append(node.right)\n        i += 1\n    return root\n\n\ndef widest(root):\n    queue = deque([root])\n    depth = 0\n    best_depth = 0\n    best_count = 0\n    while queue:\n        if len(queue) > best_count:\n            best_depth = depth\n            best_count = len(queue)\n        for _ in range(len(queue)):\n            node = queue.popleft()\n            if node.left:\n                queue.append(node.left)\n            if node.right:\n                queue.append(node.right)\n        depth += 1\n    return depth, best_depth, best_count\n\n\nlevels, depth, count = widest(build_tree(input().split()))\nprint(\"levels:\", levels)\nprint(f\"widest level: depth {depth}, nodes {count}\")\n",
+        "tests": [
+          {
+            "stdin": "8 3 10 1 6 null 14 null null 4 7 13\n",
+            "output": "levels: 4\nwidest level: depth 2, nodes 3"
+          },
+          {
+            "stdin": "1 null 2 null 3 null 4\n",
+            "output": "levels: 4\nwidest level: depth 0, nodes 1"
+          },
+          {
+            "stdin": "4 2 6 1 3 5 7\n",
+            "output": "levels: 3\nwidest level: depth 2, nodes 4"
+          },
+          {
+            "stdin": "1 2 3 4 null null 5 6 null null 7\n",
+            "output": "levels: 4\nwidest level: depth 1, nodes 2"
+          }
+        ],
+        "hints": [
+          "`for _ in range(len(queue)):` reads the length once, before the loop adds any children. That is what keeps one pass to one level.",
+          "Compare with `>` and not `>=`, so that a later level of the same width does not replace the earlier one.",
+          "When the loop ends, `depth` has been increased once for each level, so it is the number of levels."
+        ]
+      }
+    }
+  ],
+  "recap": "- Every traversal visits each node once: O(n) time on any shape, and 2n + 1 calls when written with recursion.\n- Preorder does a node's work before its subtrees, postorder after them, and in-order between them. Pick the one that has the facts the work needs.\n- A depth-first walk holds one path, so its memory is O(height): O(log n) on a balanced tree, O(n) on a chain.\n- Python stops recursion near 1,000 open calls. On a tree that may be deep, walk with a loop and a list used as a stack.\n- A level-order walk holds one level, so its memory is O(width): O(n) on a balanced tree, O(1) on a chain."
+}

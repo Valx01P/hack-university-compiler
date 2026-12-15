@@ -1,0 +1,151 @@
+{
+  "id": "open-addressing",
+  "title": "Open Addressing",
+  "section": "Hash Tables",
+  "summary": "Keep colliding keys in the array itself with linear probing, delete with tombstones, watch clusters form as the table fills, and see how Python's dict is built.",
+  "intro": "Chaining is one way to live with collisions. The other keeps every pair in the array itself and has no lists at all. It is called **open addressing**, and it is how Python's own dict works.",
+  "steps": [
+    {
+      "title": "Probing for a free slot",
+      "body": "In open addressing a slot holds one pair or nothing. A key's hash gives its **home slot**. If the home slot is taken by another key, `put` tries the next slot, then the one after, until it finds a free one. At the end of the array it wraps around to slot 0. Each slot it looks at is a **probe**, and stepping by one is **linear probing**.\n\n```diagram linear-probing\nSlots 4 and 5 are taken, so dee is stored in slot 6, on the third probe.\n```\n\nA lookup walks the same path. It starts at the home slot and steps forward, comparing keys. It stops when it finds the key, or when it reaches an empty slot. An empty slot proves the key is not in the table, because `put` would have used that slot.\n\nTwo things follow. A key can end up far from its home slot, pushed along by keys that are not even in its bucket. And the table must always keep at least one empty slot, or a lookup for a missing key would circle for ever. The load factor has to stay below 1.",
+      "example": {
+        "title": "Four names, one array",
+        "prompt": "Write put and get for a table that uses linear probing. Store four scores in eight slots, counting the probes of each put, then look up three names.",
+        "code": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef put(slots, key, value):\n    i = hash_of(key) % len(slots)\n    probes = 1\n    while slots[i] is not None and slots[i][0] != key:\n        i = (i + 1) % len(slots)\n        probes += 1\n    slots[i] = (key, value)\n    return probes\n\n\ndef get(slots, key):\n    i = hash_of(key) % len(slots)\n    probes = 1\n    while slots[i] is not None:\n        if slots[i][0] == key:\n            return slots[i][1], probes\n        i = (i + 1) % len(slots)\n        probes += 1\n    return None, probes\n\n\nslots = [None] * 8\nfor name, score in [(\"ben\", 84), (\"ana\", 91), (\"cai\", 70), (\"dee\", 78)]:\n    home = hash_of(name) % 8\n    print(f\"put {name}: home {home}, probes {put(slots, name, score)}\")\nprint(slots)\n\nfor name in [\"dee\", \"eve\", \"flo\"]:\n    print(f\"get {name}: home {hash_of(name) % 8}, result {get(slots, name)}\")\n",
+        "output": "put ben: home 3, probes 1\nput ana: home 4, probes 1\nput cai: home 3, probes 3\nput dee: home 4, probes 3\n[None, None, None, ('ben', 84), ('ana', 91), ('cai', 70), ('dee', 78), None]\nget dee: home 4, result (78, 3)\nget eve: home 4, result (None, 4)\nget flo: home 1, result (None, 1)",
+        "explanation": "`put` starts at the home slot and steps while the slot holds some other key. `(i + 1) % len(slots)` moves one slot on and wraps from 7 back to 0. It stops at a free slot, or at the key itself, and writes the pair there.\n\n`ben` and `ana` get their home slots, 3 and 4, on the first probe. `cai` is at home in 3, finds `ben` there and `ana` in 4, and lands in 5. `dee` is at home in 4, passes `ana` and `cai`, and lands in 6. That is the diagram.\n\n`get` returns the value and the probes. `dee` takes 3. `eve` was never stored, and its home is 4, so the lookup walks slots 4, 5, and 6 and stops at the empty slot 7: 4 probes for a miss. `flo` hashes to slot 1, which is empty, so its miss costs 1."
+      },
+      "practice": {
+        "title": "Coat check",
+        "prompt": "A coat check hangs each coat on the hook its owner's name hashes to, or on the next free hook after it.\n\nThe first input line is the number of hooks. The second holds names. A name can appear twice, and the second time it goes to the hook it already has.\n\n1. In `place`, start at `hash_of(key) % len(slots)`. Step forward one slot at a time, wrapping at the end, while the slot holds a different name.\n2. Store the name in the slot where you stop and return that slot's index.\n\nThe starter prints each name with its home and its hook, then the row of hooks.\n\nInput:\n\n```text\n8\nhal ivy lee max kim gus\n```\n\nExpected output:\n\n```text\nhal: home 3, hook 3\nivy: home 4, hook 4\nlee: home 4, hook 5\nmax: home 4, hook 6\nkim: home 7, hook 7\ngus: home 5, hook 0\ngus . . hal ivy lee max kim\n```",
+        "starter": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef place(slots, key):\n    # TODO: probe from the home slot to a free slot or to the key itself\n    return 0\n\n\nslots = [None] * int(input())\nfor name in input().split():\n    home = hash_of(name) % len(slots)\n    print(f\"{name}: home {home}, hook {place(slots, name)}\")\nprint(\" \".join(slot or \".\" for slot in slots))\n",
+        "solution": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef place(slots, key):\n    i = hash_of(key) % len(slots)\n    while slots[i] is not None and slots[i] != key:\n        i = (i + 1) % len(slots)\n    slots[i] = key\n    return i\n\n\nslots = [None] * int(input())\nfor name in input().split():\n    home = hash_of(name) % len(slots)\n    print(f\"{name}: home {home}, hook {place(slots, name)}\")\nprint(\" \".join(slot or \".\" for slot in slots))\n",
+        "tests": [
+          {
+            "stdin": "8\nhal ivy lee max kim gus\n",
+            "output": "hal: home 3, hook 3\nivy: home 4, hook 4\nlee: home 4, hook 5\nmax: home 4, hook 6\nkim: home 7, hook 7\ngus: home 5, hook 0\ngus . . hal ivy lee max kim"
+          },
+          {
+            "stdin": "7\nana ben ana kim hal ben\n",
+            "output": "ana: home 5, hook 5\nben: home 0, hook 0\nana: home 5, hook 5\nkim: home 1, hook 1\nhal: home 5, hook 6\nben: home 0, hook 0\nben kim . . . ana hal"
+          },
+          {
+            "stdin": "16\nhal ivy lee max kim gus\n",
+            "output": "hal: home 3, hook 3\nivy: home 12, hook 12\nlee: home 12, hook 13\nmax: home 4, hook 4\nkim: home 15, hook 15\ngus: home 5, hook 5\n. . . hal max gus . . . . . . ivy lee . kim"
+          }
+        ],
+        "hints": [
+          "The loop condition has two parts: `slots[i] is not None and slots[i] != key`.",
+          "`i = (i + 1) % len(slots)` steps forward and wraps from the last slot to slot 0.",
+          "After the loop, `slots[i] = key` is right in both cases: a free slot gets the name, and a slot that already holds the name is unchanged."
+        ]
+      }
+    },
+    {
+      "title": "Deleting leaves a tombstone",
+      "body": "Removing a key from a chain was easy. In open addressing it is a trap. Suppose `remove` finds the key and sets its slot back to empty.\n\nOther keys may have been pushed past that slot on their way in. Their lookups walk the same path, and a lookup stops at the first empty slot. The new hole cuts the path, and every key stored beyond it is lost, though it is still in the array.\n\nThe fix is a third state for a slot. A removed key leaves a marker called a **tombstone**. It means: nothing is stored here, but something was, so keep going. A lookup steps over tombstones and stops only at a slot that was never used.\n\n`put` can reuse a tombstone. It still has to probe to the end of the path first, to be sure the key is not stored further along. So it remembers the first tombstone it passes and writes there if the key turns out to be new.\n\nTombstones lengthen every path through them, like full slots. A rehash clears them out, since it files only the live pairs.",
+      "example": {
+        "title": "A hole in the path",
+        "prompt": "Remove ana from the table two ways: by emptying its slot, and with a tombstone. Check that dee and cai can still be found, then put a new key and see it reuse the tombstone.",
+        "code": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\nGONE = \"gone\"\n\n\ndef put(slots, key, value):\n    i = hash_of(key) % len(slots)\n    free = -1\n    while slots[i] is not None:\n        if slots[i] == GONE:\n            if free < 0:\n                free = i\n        elif slots[i][0] == key:\n            slots[i] = (key, value)\n            return\n        i = (i + 1) % len(slots)\n    slots[free if free >= 0 else i] = (key, value)\n\n\ndef find(slots, key):\n    i = hash_of(key) % len(slots)\n    while slots[i] is not None:\n        if slots[i] != GONE and slots[i][0] == key:\n            return i\n        i = (i + 1) % len(slots)\n    return -1\n\n\nslots = [None] * 8\nfor name, score in [(\"ben\", 84), (\"ana\", 91), (\"cai\", 70), (\"dee\", 78)]:\n    put(slots, name, score)\n\nbroken = list(slots)\nbroken[find(broken, \"ana\")] = None\nprint(\"ana emptied: cai at\", find(broken, \"cai\"), \"dee at\", find(broken, \"dee\"))\n\nslots[find(slots, \"ana\")] = GONE\nprint(\"ana tombstoned: cai at\", find(slots, \"cai\"), \"dee at\", find(slots, \"dee\"))\nprint(\"ana at\", find(slots, \"ana\"))\n\nput(slots, \"eve\", 80)\nprint(slots)\n",
+        "output": "ana emptied: cai at -1 dee at -1\nana tombstoned: cai at 5 dee at 6\nana at -1\n[None, None, None, ('ben', 84), ('eve', 80), ('cai', 70), ('dee', 78), None]",
+        "explanation": "A slot is now `None`, a pair, or the marker `GONE`. `find` returns the slot of a key or -1. It skips a `GONE` slot and stops only at `None`.\n\n`broken` is a copy of the table where the slot of `ana`, slot 4, is set to `None`. `cai` lives in slot 5 and `dee` in slot 6, and both were pushed there past slot 4. Their lookups now stop at the hole and report -1. The pairs are in the array and can't be reached.\n\nWith a tombstone in slot 4, the same lookups step over it and find `cai` at 5 and `dee` at 6. `ana` is reported as -1.\n\n`put` for `eve` starts at slot 4. It notes the tombstone, checks slots 5 and 6 for `eve`, reaches the empty slot 7, and so knows the key is new. It writes `eve` into slot 4, the tombstone it remembered."
+      },
+      "practice": {
+        "title": "Returned library books",
+        "prompt": "A library tracks the books on loan in one array with linear probing. When a book comes back, its entry is removed. Write `remove` with a tombstone.\n\nThe first input line is the number of slots. The second holds loans as `book=member` tokens. The third holds the books returned. The fourth holds books to look up afterwards.\n\n1. Call `find` for the slot of the key. If it is -1, return `False`.\n2. Otherwise put `GONE` in that slot and return `True`.\n\nThe starter has `put` and `find`, and prints each return, the slots, and each lookup.\n\nInput:\n\n```text\n8\nemma=kim dune=lee ulysses=max hamlet=ivy\ndune walden\nulysses hamlet dune emma\n```\n\nExpected output:\n\n```text\nreturn dune: True\nreturn walden: False\n['gone', ('ulysses', 'max'), None, None, ('emma', 'kim'), None, None, ('hamlet', 'ivy')]\nulysses: max\nhamlet: ivy\ndune: not on loan\nemma: kim\n```",
+        "starter": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\nGONE = \"gone\"\n\n\ndef put(slots, key, value):\n    i = hash_of(key) % len(slots)\n    free = -1\n    while slots[i] is not None:\n        if slots[i] == GONE:\n            if free < 0:\n                free = i\n        elif slots[i][0] == key:\n            slots[i] = (key, value)\n            return\n        i = (i + 1) % len(slots)\n    slots[free if free >= 0 else i] = (key, value)\n\n\ndef find(slots, key):\n    i = hash_of(key) % len(slots)\n    while slots[i] is not None:\n        if slots[i] != GONE and slots[i][0] == key:\n            return i\n        i = (i + 1) % len(slots)\n    return -1\n\n\ndef remove(slots, key):\n    # TODO: leave a tombstone where the key was\n    return False\n\n\nslots = [None] * int(input())\nfor token in input().split():\n    book, member = token.split(\"=\")\n    put(slots, book, member)\n\nfor book in input().split():\n    print(f\"return {book}: {remove(slots, book)}\")\nprint(slots)\nfor book in input().split():\n    slot = find(slots, book)\n    print(f\"{book}: {'not on loan' if slot < 0 else slots[slot][1]}\")\n",
+        "solution": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\nGONE = \"gone\"\n\n\ndef put(slots, key, value):\n    i = hash_of(key) % len(slots)\n    free = -1\n    while slots[i] is not None:\n        if slots[i] == GONE:\n            if free < 0:\n                free = i\n        elif slots[i][0] == key:\n            slots[i] = (key, value)\n            return\n        i = (i + 1) % len(slots)\n    slots[free if free >= 0 else i] = (key, value)\n\n\ndef find(slots, key):\n    i = hash_of(key) % len(slots)\n    while slots[i] is not None:\n        if slots[i] != GONE and slots[i][0] == key:\n            return i\n        i = (i + 1) % len(slots)\n    return -1\n\n\ndef remove(slots, key):\n    i = find(slots, key)\n    if i < 0:\n        return False\n    slots[i] = GONE\n    return True\n\n\nslots = [None] * int(input())\nfor token in input().split():\n    book, member = token.split(\"=\")\n    put(slots, book, member)\n\nfor book in input().split():\n    print(f\"return {book}: {remove(slots, book)}\")\nprint(slots)\nfor book in input().split():\n    slot = find(slots, book)\n    print(f\"{book}: {'not on loan' if slot < 0 else slots[slot][1]}\")\n",
+        "tests": [
+          {
+            "stdin": "8\nemma=kim dune=lee ulysses=max hamlet=ivy\ndune walden\nulysses hamlet dune emma\n",
+            "output": "return dune: True\nreturn walden: False\n['gone', ('ulysses', 'max'), None, None, ('emma', 'kim'), None, None, ('hamlet', 'ivy')]\nulysses: max\nhamlet: ivy\ndune: not on loan\nemma: kim"
+          },
+          {
+            "stdin": "4\nemma=kim dune=lee hamlet=ivy\nemma emma dune\nhamlet emma\n",
+            "output": "return emma: True\nreturn emma: False\nreturn dune: True\n['gone', 'gone', None, ('hamlet', 'ivy')]\nhamlet: ivy\nemma: not on loan"
+          },
+          {
+            "stdin": "8\ndune=lee ulysses=max utopia=kim hamlet=ivy beloved=gus\nulysses hamlet\nutopia beloved dune ulysses\n",
+            "output": "return ulysses: True\nreturn hamlet: True\n[('dune', 'lee'), 'gone', ('utopia', 'kim'), ('beloved', 'gus'), None, None, None, 'gone']\nutopia: kim\nbeloved: gus\ndune: lee\nulysses: not on loan"
+          }
+        ],
+        "hints": [
+          "`find(slots, key)` already steps over tombstones, so use it to locate the key.",
+          "Write `GONE` into the slot. Writing `None` is the bug this part is about."
+        ]
+      }
+    },
+    {
+      "title": "Clusters and the load factor",
+      "body": "Linear probing has a weakness that chaining does not. Full slots that sit side by side form a run, called a **cluster**. A new key whose home is anywhere in a cluster walks to the end of it and is stored there, which makes the cluster one slot longer. A long cluster is a wide target, so long clusters grow fastest, and two that meet become one.\n\nSo the cost of probing climbs steeply with the load factor. A half-full table has short clusters and most keys sit at home or one step away. A nearly full table is a few very long clusters, and a miss has to walk a whole one to reach an empty slot.\n\nA chained table still works at a load factor of 2. An open-addressing table can't reach 1, and it is already slow well before that. These tables are kept emptier than chained ones and resized earlier. The resize is the rehash from the last lesson: a bigger array, and every live pair put again.",
+      "example": {
+        "title": "Probes as the table fills",
+        "prompt": "Fill a table of 1,000 slots in stages, up to 99% full. At each stage print the average probes of a lookup that hits and of one that misses.",
+        "code": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef probe(slots, key):\n    i = hash_of(key) % len(slots)\n    probes = 1\n    while slots[i] is not None and slots[i] != key:\n        i = (i + 1) % len(slots)\n        probes += 1\n    return i, probes\n\n\ntickets = [str(n * n * 7919 % 100003) for n in range(1, 3001)]\nabsent = tickets[2000:]\nslots = [None] * 1000\nsize = 0\nfor percent in [25, 50, 75, 90, 99]:\n    while size < percent * 10:\n        i, probes = probe(slots, tickets[size])\n        slots[i] = tickets[size]\n        size += 1\n    hits = sum(probe(slots, key)[1] for key in tickets[:size]) / size\n    misses = sum(probe(slots, key)[1] for key in absent) / len(absent)\n    print(f\"{percent}% full: hit {hits:.1f} probes, miss {misses:.1f} probes\")\n",
+        "output": "25% full: hit 1.2 probes, miss 1.4 probes\n50% full: hit 1.5 probes, miss 2.3 probes\n75% full: hit 2.3 probes, miss 8.6 probes\n90% full: hit 4.1 probes, miss 27.2 probes\n99% full: hit 13.7 probes, miss 371.3 probes",
+        "explanation": "This table stores bare keys. `probe` walks from the home slot until it reaches the key or an empty slot, and returns that slot and the number of probes. The same walk serves a put, a hit, and a miss.\n\nAt each stage the loop fills the table to the next level, then looks up every stored key and 1,000 keys that were never stored.\n\nAt 25% and 50% full, a lookup takes one or two probes. At 75% a miss takes about 9. At 90% it takes about 27, and at 99% it takes 371, more than a third of the table. Between 50% and 99% the table did not even double its keys, and a miss got about 160 times slower.\n\nThat is why these tables resize early. The price is memory: a good part of the array is always empty."
+      },
+      "practice": {
+        "title": "The longest cluster",
+        "prompt": "Measure the longest cluster in a table filled by linear probing.\n\nThe first input line is the number of slots. The second holds the keys.\n\n1. In `longest_cluster`, walk the slots from index 0 to the end, keeping the length of the current run of full slots. An empty slot sets the run back to 0.\n2. Return the longest run seen. Do not join a run at the end of the array to one at the start.\n\nThe starter fills the table and prints the row of slots, the load factor, and your result.\n\nInput:\n\n```text\n8\nhal ivy lee max kim gus\n```\n\nExpected output:\n\n```text\ngus . . hal ivy lee max kim\nload factor: 0.75\nlongest cluster: 5\n```",
+        "starter": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef probe(slots, key):\n    i = hash_of(key) % len(slots)\n    probes = 1\n    while slots[i] is not None and slots[i] != key:\n        i = (i + 1) % len(slots)\n        probes += 1\n    return i, probes\n\n\ndef longest_cluster(slots):\n    # TODO: find the longest run of slots that are not None\n    return 0\n\n\nslots = [None] * int(input())\nkeys = input().split()\nfor key in keys:\n    i, probes = probe(slots, key)\n    slots[i] = key\n\nprint(\" \".join(slot or \".\" for slot in slots))\nprint(\"load factor:\", round(len(keys) / len(slots), 2))\nprint(\"longest cluster:\", longest_cluster(slots))\n",
+        "solution": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef probe(slots, key):\n    i = hash_of(key) % len(slots)\n    probes = 1\n    while slots[i] is not None and slots[i] != key:\n        i = (i + 1) % len(slots)\n        probes += 1\n    return i, probes\n\n\ndef longest_cluster(slots):\n    longest = 0\n    run = 0\n    for slot in slots:\n        if slot is None:\n            run = 0\n        else:\n            run += 1\n            longest = max(longest, run)\n    return longest\n\n\nslots = [None] * int(input())\nkeys = input().split()\nfor key in keys:\n    i, probes = probe(slots, key)\n    slots[i] = key\n\nprint(\" \".join(slot or \".\" for slot in slots))\nprint(\"load factor:\", round(len(keys) / len(slots), 2))\nprint(\"longest cluster:\", longest_cluster(slots))\n",
+        "tests": [
+          {
+            "stdin": "8\nhal ivy lee max kim gus\n",
+            "output": "gus . . hal ivy lee max kim\nload factor: 0.75\nlongest cluster: 5"
+          },
+          {
+            "stdin": "16\nhal ivy lee max kim gus\n",
+            "output": ". . . hal max gus . . . . . . ivy lee . kim\nload factor: 0.38\nlongest cluster: 3"
+          },
+          {
+            "stdin": "12\nana ben cai dee eli fay gus hal ivy\n",
+            "output": ". . eli ben ana fay gus cai dee hal ivy .\nload factor: 0.75\nlongest cluster: 9"
+          }
+        ],
+        "hints": [
+          "Keep two numbers: `run`, the length of the run you are in, and `longest`, the best so far.",
+          "For a full slot, add 1 to `run` and then update `longest` with `max(longest, run)`."
+        ]
+      }
+    },
+    {
+      "title": "How Python's dict is built",
+      "body": "Python's dict is an open-addressing table with one twist. The slots do not hold the pairs. Every pair goes on the end of a separate list of **entries**, and a slot holds only the position of its entry in that list.\n\n```diagram dict-layout\nThe slots are the hash table. The entries hold the keys and values, in the order they were added.\n```\n\nThe entries are never reordered, which is why a dict remembers insertion order:\n\n```python\nd = {\"flo\": 77, \"ben\": 84, \"ana\": 91}\ndel d[\"ben\"]\nd[\"ben\"] = 84\nd[\"flo\"] = 70\nprint(list(d))  # ['flo', 'ana', 'ben']\n```\n\nThe hash of each key is kept too, in its entry or, for a string, inside the string itself. A resize never hashes a key twice. A dict starts with 8 slots and grows when it is two-thirds full. `sys.getsizeof` gives the bytes an object takes, and it jumps when a dict grows:\n\n```python\nimport sys\n\nd = {}\nsize = sys.getsizeof(d)\ngrew_at = []\nfor n in range(1, 100):\n    d[n] = True\n    if sys.getsizeof(d) != size:\n        size = sys.getsizeof(d)\n        grew_at.append(n)\nprint(grew_at)  # [1, 6, 11, 22, 43, 86]\n```\n\nThe first key makes the table of 8, which takes 5 keys. The 6th key grows it to 16, the 11th to 32. A deleted key leaves a tombstone in its slot. The probing is not linear: each step mixes in more bits of the hash, which breaks up clusters.",
+      "example": {
+        "title": "A small dict of your own",
+        "prompt": "Build a map with the dict's layout: a table of slots that hold positions, and a list of entries. Store four scores, change one, and print both parts.",
+        "code": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\nclass CompactMap:\n    def __init__(self):\n        self.indices = [None] * 8\n        self.entries = []\n\n    def _slot(self, key):\n        i = hash_of(key) % 8\n        while self.indices[i] is not None and self.entries[self.indices[i]][1] != key:\n            i = (i + 1) % 8\n        return i\n\n    def put(self, key, value):\n        i = self._slot(key)\n        if self.indices[i] is None:\n            self.indices[i] = len(self.entries)\n            self.entries.append((hash_of(key), key, value))\n        else:\n            self.entries[self.indices[i]] = (hash_of(key), key, value)\n\n    def get(self, key):\n        position = self.indices[self._slot(key)]\n        return None if position is None else self.entries[position][2]\n\n\nscores = CompactMap()\nfor name, score in [(\"flo\", 77), (\"ben\", 84), (\"ana\", 91)]:\n    scores.put(name, score)\nprint(scores.indices)\n\nscores.put(\"cai\", 70)\nscores.put(\"flo\", 70)\nprint(scores.indices)\nfor entry in scores.entries:\n    print(entry)\nprint(scores.get(\"cai\"), scores.get(\"zed\"))\n",
+        "output": "[None, 0, None, 1, 2, None, None, None]\n[None, 0, None, 1, 2, 3, None, None]\n(101481, 'flo', 70)\n(97419, 'ben', 84)\n(96724, 'ana', 91)\n(98251, 'cai', 70)\n70 None",
+        "explanation": "`indices` is the hash table: 8 slots that hold `None` or a position. `entries` is a plain list of `(hash, key, value)` tuples.\n\n`_slot` probes linearly from the home slot. To compare keys it follows the position in a slot to its entry and reads the key at index 1. It returns the slot that holds the key, or the empty slot where the key belongs.\n\n`put` appends a new entry and writes its position into the slot. After three puts the slots read as in the diagram: `flo` in slot 1 is entry 0, `ben` in slot 3 is entry 1, `ana` in slot 4 is entry 2.\n\n`cai` is at home in slot 3, probes past 4, and takes slot 5 with position 3. The second put for `flo` finds slot 1 taken by `flo` and replaces entry 0 where it is. The entries are still in insertion order, and reading them from first to last is all it takes to loop over the map."
+      },
+      "practice": {
+        "title": "Fill the compact table",
+        "prompt": "Write `put` for a map with the dict's layout. The table has 8 slots and the tests store at most five different keys.\n\nThe input is one line of `key=value` tokens.\n\n1. Call `self._slot(key)` for the slot. If `self.indices` is `None` there, write the length of `self.entries` into the slot and append the tuple `(hash_of(key), key, value)` to the entries.\n2. Otherwise the key is already stored. Replace its entry, at position `self.indices[i]`, with a new tuple.\n\nThe starter has the rest of the class, and prints the slots and then the keys and values in order.\n\nInput:\n\n```text\nkim=blue hal=red ivy=green kim=black\n```\n\nExpected output:\n\n```text\n[None, None, None, 1, 2, None, None, 0]\nkim=black hal=red ivy=green\n```",
+        "starter": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\nclass CompactMap:\n    def __init__(self):\n        self.indices = [None] * 8\n        self.entries = []\n\n    def _slot(self, key):\n        i = hash_of(key) % 8\n        while self.indices[i] is not None and self.entries[self.indices[i]][1] != key:\n            i = (i + 1) % 8\n        return i\n\n    def put(self, key, value):\n        # TODO: append a new entry and record its position, or replace an old entry\n        pass\n\n\ntable = CompactMap()\nfor token in input().split():\n    key, value = token.split(\"=\")\n    table.put(key, value)\n\nprint(table.indices)\nprint(\" \".join(f\"{key}={value}\" for key_hash, key, value in table.entries))\n",
+        "solution": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\nclass CompactMap:\n    def __init__(self):\n        self.indices = [None] * 8\n        self.entries = []\n\n    def _slot(self, key):\n        i = hash_of(key) % 8\n        while self.indices[i] is not None and self.entries[self.indices[i]][1] != key:\n            i = (i + 1) % 8\n        return i\n\n    def put(self, key, value):\n        i = self._slot(key)\n        if self.indices[i] is None:\n            self.indices[i] = len(self.entries)\n            self.entries.append((hash_of(key), key, value))\n        else:\n            self.entries[self.indices[i]] = (hash_of(key), key, value)\n\n\ntable = CompactMap()\nfor token in input().split():\n    key, value = token.split(\"=\")\n    table.put(key, value)\n\nprint(table.indices)\nprint(\" \".join(f\"{key}={value}\" for key_hash, key, value in table.entries))\n",
+        "tests": [
+          {
+            "stdin": "kim=blue hal=red ivy=green kim=black\n",
+            "output": "[None, None, None, 1, 2, None, None, 0]\nkim=black hal=red ivy=green"
+          },
+          {
+            "stdin": "max=1 lee=2 ivy=3 ana=4 max=5 ana=6\n",
+            "output": "[None, None, None, None, 0, 1, 2, 3]\nmax=5 lee=2 ivy=3 ana=6"
+          },
+          {
+            "stdin": "gus=tea\n",
+            "output": "[None, None, None, None, None, 0, None, None]\ngus=tea"
+          }
+        ],
+        "hints": [
+          "Write the position before you append: `self.indices[i] = len(self.entries)` is the index the new entry is about to get.",
+          "For a key that is already stored, the slot stays as it is. Only the entry changes: `self.entries[self.indices[i]] = (hash_of(key), key, value)`."
+        ]
+      }
+    }
+  ],
+  "recap": "- Open addressing keeps every pair in the array. A key that finds its home slot taken probes forward to the next free slot, and lookups walk the same path.\n- A lookup stops at an empty slot, so the table must never be full, and a removed key must leave a tombstone and not a hole.\n- Linear probing builds clusters. Probes climb steeply as the load factor nears 1, so these tables resize early.\n- Python's dict uses open addressing: a table of slots that point into a list of entries. The entries keep insertion order.\n- A dict starts with 8 slots and grows when two-thirds full. Its lookups are O(1) on average for the same reason yours are."
+}

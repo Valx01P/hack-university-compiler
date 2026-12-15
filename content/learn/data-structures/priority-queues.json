@@ -1,0 +1,126 @@
+{
+  "id": "priority-queues",
+  "title": "Priority Queues",
+  "section": "Heaps and Priority Queues",
+  "summary": "Compare three ways to build a priority queue, break ties with a counter, flip it to highest first, and change priorities with lazy deletion.",
+  "intro": "A queue serves whoever came first. A priority queue serves whoever matters most: every item goes in with a priority, and the item with the smallest one comes out next. Learn Python built one from `heapq` and tuples. This lesson shows why the heap is the right structure under it, and then handles the three things real ones need: ties, highest first, and a priority that changes.",
+  "steps": [
+    {
+      "title": "Three ways to build one",
+      "body": "A priority queue is a promise about behaviour, the way a stack and a queue are. It has two operations: add an item, and take out the smallest. What stores the items is a separate choice, and there are three obvious ones.\n\n- **An unsorted list.** Adding is `append`, O(1). Taking the smallest means looking at every item to find it, O(n).\n- **A sorted list.** Keep the items in descending order so the smallest is at the end, and taking it is `pop()`, O(1). Adding has to find the right place and shift everything after it, O(n).\n- **A heap.** Both are O(log n).\n\n| Structure | Add | Take the smallest |\n| --- | --- | --- |\n| unsorted list | O(1) | O(n) |\n| sorted list | O(n) | O(1) |\n| heap | O(log n) | O(log n) |\n\nEach list is unbeatable at one operation and slow at the other. A priority queue does both, about equally often, so the slow one sets the bill: n adds and n takes cost O(n²) with either list, and O(n log n) with a heap.\n\nThe heap wins by doing less. It keeps only as much order as the next answer needs.",
+      "example": {
+        "title": "The three, counted",
+        "prompt": "Write add and pop for each of the three structures so that each returns the number of items it looked at or moved, then run 2,000 adds and 2,000 pops through each.",
+        "code": "def add_unsorted(items, v):\n    items.append(v)\n    return 1\n\n\ndef pop_unsorted(items):\n    best = items.index(min(items))\n    items[best] = items[-1]\n    items.pop()\n    return len(items) + 1\n\n\ndef add_sorted(items, v):\n    i = len(items)\n    while i > 0 and items[i - 1] < v:\n        i -= 1\n    items.insert(i, v)\n    return len(items) - i\n\n\ndef pop_sorted(items):\n    items.pop()\n    return 1\n\n\ndef add_heap(items, v):\n    items.append(v)\n    i, steps = len(items) - 1, 1\n    while i > 0 and items[(i - 1) // 2] > items[i]:\n        items[(i - 1) // 2], items[i] = items[i], items[(i - 1) // 2]\n        i = (i - 1) // 2\n        steps += 1\n    return steps\n\n\ndef pop_heap(items):\n    items[0] = items[-1]\n    items.pop()\n    i, steps = 0, 1\n    while True:\n        small = i\n        for c in [2 * i + 1, 2 * i + 2]:\n            if c < len(items) and items[c] < items[small]:\n                small = c\n        if small == i:\n            return steps\n        items[i], items[small] = items[small], items[i]\n        i = small\n        steps += 1\n\n\nvalues = [(k * 7919) % 10007 for k in range(2000)]\nways = [(\"unsorted list\", add_unsorted, pop_unsorted), (\"sorted list\", add_sorted, pop_sorted), (\"heap\", add_heap, pop_heap)]\nfor name, add, pop in ways:\n    items = []\n    adds = sum(add(items, v) for v in values)\n    pops = sum(pop(items) for _ in values)\n    print(f\"{name}: add steps {adds:,}, pop steps {pops:,}, total {adds + pops:,}\")\n",
+        "output": "unsorted list: add steps 2,000, pop steps 2,001,000, total 2,003,000\nsorted list: add steps 1,000,188, pop steps 2,000, total 1,002,188\nheap: add steps 4,902, pop steps 18,735, total 23,637",
+        "explanation": "Each function does its job and returns a step count. To keep the program short, the pops here throw the smallest item away and report only what removing it cost.\n\n`pop_unsorted` has to find the smallest first, and `min` reads the whole list. Then it moves the last item into the gap, the O(1) removal from Inserting and Deleting in an Array. `add_sorted` walks back from the end to find the place, and `insert` shifts the same number of items.\n\nThe totals are the table in numbers. The unsorted list pays 2,000 steps to add and about two million to pop. The sorted list pays about a million to add and 2,000 to pop. The heap pays a few thousand for the adds and under twenty thousand for the pops. Its total is about 40 times smaller than the sorted list's and about 85 times smaller than the unsorted list's."
+      },
+      "practice": {
+        "title": "The unsorted version",
+        "prompt": "Build the simplest priority queue, an unsorted list, and count what its pops cost.\n\nThe first input line is the number of commands. `add <priority> <name>` appends the tuple `(priority, name)`. `next` takes out the entry with the smallest priority. No two entries share a priority.\n\nIn `pop_min(items)`:\n\n1. Find the index of the smallest tuple by looking at every index.\n2. Save that tuple. Copy the last item into its place, then remove the last item with `pop()`.\n3. Return the saved tuple and the number of items the list held before the removal, which is what the search looked at.\n\nThe starter prints each name served and the total number of items looked at.\n\nInput:\n\n```text\n7\nadd 3 email\nadd 1 outage\nadd 2 backup\nnext\nadd 0 fire\nnext\nnext\n```\n\nExpected output:\n\n```text\nnext: outage (priority 1)\nnext: fire (priority 0)\nnext: backup (priority 2)\nstill waiting: 1\nitems looked at: 8\n```",
+        "starter": "def pop_min(items):\n    # TODO: find the smallest tuple, remove it in O(1), and return it\n    return (0, \"nobody\"), 0\n\n\nitems = []\nlooked = 0\nfor _ in range(int(input())):\n    parts = input().split()\n    if parts[0] == \"add\":\n        items.append((int(parts[1]), parts[2]))\n    else:\n        entry, steps = pop_min(items)\n        looked += steps\n        print(f\"next: {entry[1]} (priority {entry[0]})\")\nprint(\"still waiting:\", len(items))\nprint(\"items looked at:\", looked)\n",
+        "solution": "def pop_min(items):\n    best = 0\n    for i in range(1, len(items)):\n        if items[i] < items[best]:\n            best = i\n    entry = items[best]\n    size = len(items)\n    items[best] = items[-1]\n    items.pop()\n    return entry, size\n\n\nitems = []\nlooked = 0\nfor _ in range(int(input())):\n    parts = input().split()\n    if parts[0] == \"add\":\n        items.append((int(parts[1]), parts[2]))\n    else:\n        entry, steps = pop_min(items)\n        looked += steps\n        print(f\"next: {entry[1]} (priority {entry[0]})\")\nprint(\"still waiting:\", len(items))\nprint(\"items looked at:\", looked)\n",
+        "tests": [
+          {
+            "stdin": "7\nadd 3 email\nadd 1 outage\nadd 2 backup\nnext\nadd 0 fire\nnext\nnext\n",
+            "output": "next: outage (priority 1)\nnext: fire (priority 0)\nnext: backup (priority 2)\nstill waiting: 1\nitems looked at: 8"
+          },
+          {
+            "stdin": "5\nadd 5 e\nadd 4 d\nadd 3 c\nnext\nnext\n",
+            "output": "next: c (priority 3)\nnext: d (priority 4)\nstill waiting: 1\nitems looked at: 5"
+          },
+          {
+            "stdin": "2\nadd 9 solo\nnext\n",
+            "output": "next: solo (priority 9)\nstill waiting: 0\nitems looked at: 1"
+          },
+          {
+            "stdin": "8\nadd 2 b\nadd 7 g\nadd 1 a\nadd 5 e\nnext\nnext\nnext\nnext\n",
+            "output": "next: a (priority 1)\nnext: b (priority 2)\nnext: e (priority 5)\nnext: g (priority 7)\nstill waiting: 0\nitems looked at: 10"
+          }
+        ],
+        "hints": [
+          "Start with `best = 0` and loop `i` from 1. Tuples compare by their first item, so `items[i] < items[best]` compares the priorities.",
+          "Save `items[best]` and `len(items)` before you change the list.",
+          "`items[best] = items[-1]` followed by `items.pop()` removes the entry without shifting anything."
+        ]
+      }
+    },
+    {
+      "title": "Ties, and a counter to break them",
+      "body": "Learn Python stored entries as `(priority, item)` tuples and warned about ties. Here is the reason, now that you know how a heap works.\n\nA heap compares entries all the time, in every sift. Tuples compare item by item, so when two priorities are equal the comparison moves on to the items themselves. Two things can go wrong.\n\n- The tie is settled by the items, not by who came first. Two jobs with the same priority come out in alphabetical order.\n- If the items cannot be compared, such as two dicts, the comparison raises a `TypeError`.\n\nThe cure is a third field in the middle: `(priority, count, item)`, where `count` goes up by one with every push. No two entries share a count, so a comparison is always settled before it reaches the item. Among equal priorities the smaller count wins, which means first come, first served.\n\nThe counter costs nothing in big-O terms. Each entry is a little larger, and push and pop are still O(log n).\n\nFor highest first, store the priority negated. Negate only the priority, and leave the counter alone, or ties will be served last come first.",
+      "example": {
+        "title": "Equal priorities",
+        "prompt": "Push four jobs with two equal priorities as plain tuples, then push dicts and watch the tie fail, then wrap the heap in a PriorityQueue class that adds a counter.",
+        "code": "import heapq\n\n\nclass PriorityQueue:\n    def __init__(self):\n        self.heap = []\n        self.count = 0\n\n    def __len__(self):\n        return len(self.heap)\n\n    def push(self, item, priority):\n        heapq.heappush(self.heap, (priority, self.count, item))\n        self.count += 1\n\n    def pop(self):\n        priority, count, item = heapq.heappop(self.heap)\n        return item\n\n\njobs = [(2, \"write report\"), (1, \"restart server\"), (2, \"call bank\"), (1, \"fix login\")]\n\nplain = []\nfor priority, job in jobs:\n    heapq.heappush(plain, (priority, job))\nprint(\"plain tuples:\", [heapq.heappop(plain)[1] for _ in jobs])\n\ntry:\n    heapq.heappush(plain, (1, {\"id\": 7}))\n    heapq.heappush(plain, (1, {\"id\": 8}))\nexcept TypeError as error:\n    print(\"TypeError:\", error)\n\nqueue = PriorityQueue()\nfor priority, job in jobs:\n    queue.push(job, priority)\nprint(\"with a counter:\", [queue.pop() for _ in jobs])\n\nqueue.push({\"id\": 7}, 1)\nqueue.push({\"id\": 8}, 1)\nprint(\"dicts:\", queue.pop(), queue.pop(), \"| left:\", len(queue))\n",
+        "output": "plain tuples: ['fix login', 'restart server', 'call bank', 'write report']\nTypeError: '<' not supported between instances of 'dict' and 'dict'\nwith a counter: ['restart server', 'fix login', 'write report', 'call bank']\ndicts: {'id': 7} {'id': 8} | left: 0",
+        "explanation": "With plain tuples, the two priority 1 jobs come out as \"fix login\" and then \"restart server\". That is alphabetical order. \"restart server\" arrived first and was served second.\n\nThe two dicts have the same priority, so the second push has to compare the dicts to place the new entry, and Python has no `<` for dicts. The push raises a `TypeError`.\n\n`PriorityQueue` hides the fix. `push` builds the three-part entry and moves the counter on. `pop` unpacks the entry and hands back only the item, so the caller never sees the counter.\n\nWith the counter, the jobs come out by priority and then by arrival: \"restart server\" before \"fix login\", and \"write report\" before \"call bank\". The dicts work too, because no comparison ever gets as far as the item."
+      },
+      "practice": {
+        "title": "Highest first, ties in order",
+        "prompt": "Build a queue that serves the highest priority first, and serves equal priorities in the order they arrived.\n\nThe first input line is the number of commands. `add <priority> <name>` adds a ticket, and `next` serves one.\n\n1. In `push`, push the entry `(-priority, self.count, name)` onto `self.heap` with `heapq.heappush`, then add 1 to `self.count`.\n2. In `pop`, pop the smallest entry with `heapq.heappop` and return the name and the priority, with the priority turned back to positive.\n\nThe starter prints each ticket served, and how many are left at the end.\n\nInput:\n\n```text\n8\nadd 2 zoe\nadd 5 max\nadd 2 amy\nadd 5 bo\nnext\nnext\nnext\nnext\n```\n\nExpected output:\n\n```text\nnext: max (priority 5)\nnext: bo (priority 5)\nnext: zoe (priority 2)\nnext: amy (priority 2)\nleft: 0\n```",
+        "starter": "import heapq\n\n\nclass MaxQueue:\n    def __init__(self):\n        self.heap = []\n        self.count = 0\n\n    def push(self, name, priority):\n        # TODO: push (-priority, count, name) and move the counter on\n        pass\n\n    def pop(self):\n        # TODO: pop an entry, return the name and the positive priority\n        return \"nobody\", 0\n\n\nqueue = MaxQueue()\nfor _ in range(int(input())):\n    parts = input().split()\n    if parts[0] == \"add\":\n        queue.push(parts[2], int(parts[1]))\n    else:\n        name, priority = queue.pop()\n        print(f\"next: {name} (priority {priority})\")\nprint(\"left:\", len(queue.heap))\n",
+        "solution": "import heapq\n\n\nclass MaxQueue:\n    def __init__(self):\n        self.heap = []\n        self.count = 0\n\n    def push(self, name, priority):\n        heapq.heappush(self.heap, (-priority, self.count, name))\n        self.count += 1\n\n    def pop(self):\n        negated, count, name = heapq.heappop(self.heap)\n        return name, -negated\n\n\nqueue = MaxQueue()\nfor _ in range(int(input())):\n    parts = input().split()\n    if parts[0] == \"add\":\n        queue.push(parts[2], int(parts[1]))\n    else:\n        name, priority = queue.pop()\n        print(f\"next: {name} (priority {priority})\")\nprint(\"left:\", len(queue.heap))\n",
+        "tests": [
+          {
+            "stdin": "8\nadd 2 zoe\nadd 5 max\nadd 2 amy\nadd 5 bo\nnext\nnext\nnext\nnext\n",
+            "output": "next: max (priority 5)\nnext: bo (priority 5)\nnext: zoe (priority 2)\nnext: amy (priority 2)\nleft: 0"
+          },
+          {
+            "stdin": "5\nadd 1 walk\nadd 9 fire\nnext\nadd 4 mail\nnext\n",
+            "output": "next: fire (priority 9)\nnext: mail (priority 4)\nleft: 1"
+          },
+          {
+            "stdin": "6\nadd 3 c\nadd 3 b\nadd 3 a\nnext\nnext\nadd 7 top\n",
+            "output": "next: c (priority 3)\nnext: b (priority 3)\nleft: 2"
+          }
+        ],
+        "hints": [
+          "The smallest negated priority is the largest real one, so a min-heap of `-priority` serves the highest first.",
+          "Do not negate the counter. Among equal priorities the smaller count must still win.",
+          "Unpack with `negated, count, name = heapq.heappop(self.heap)` and return `name, -negated`."
+        ]
+      }
+    },
+    {
+      "title": "Changing a priority: lazy deletion",
+      "body": "A task is waiting in the queue and its priority changes, or it is cancelled. The heap is bad at both. Finding the task's entry is an O(n) search, because the heap rule says nothing about where a value sits. And `heapq` has no function that changes or removes an entry in the middle.\n\nThe standard answer is **lazy deletion**. Leave the old entry where it is, and deal with it when it reaches the root.\n\n- Keep a dict beside the heap. It maps each waiting task to the count of its current entry.\n- To change a priority, push a new entry and point the dict at it. The old entry is now **stale**.\n- To cancel, delete the task from the dict. Its entry stays in the heap.\n- On pop, check the popped entry against the dict. If its count is not the task's current one, it is stale. Throw it away and pop again.\n\nA change costs one push, O(log n), and a cancel costs O(1). Each stale entry is thrown away by one extra pop later, so a pop is O(log n) amortized, the word for a cost averaged over a run of operations. The price is space. The heap can hold more entries than there are tasks.\n\nThis is the dict and the heap covering for each other: the dict finds, the heap orders.",
+      "example": {
+        "title": "A queue that can change its mind",
+        "prompt": "Build TaskQueue with add, cancel, and a pop that skips stale entries, then change one priority, cancel one task, and pop everything.",
+        "code": "import heapq\n\n\nclass TaskQueue:\n    def __init__(self):\n        self.heap = []\n        self.current = {}\n        self.count = 0\n\n    def __len__(self):\n        return len(self.current)\n\n    def add(self, task, priority):\n        entry = (priority, self.count, task)\n        self.current[task] = self.count\n        self.count += 1\n        heapq.heappush(self.heap, entry)\n\n    def cancel(self, task):\n        del self.current[task]\n\n    def pop(self):\n        while self.heap:\n            priority, count, task = heapq.heappop(self.heap)\n            if self.current.get(task) == count:\n                del self.current[task]\n                return task, priority\n        return None\n\n\nqueue = TaskQueue()\nfor task, priority in [(\"backup\", 5), (\"email\", 3), (\"deploy\", 4), (\"report\", 2)]:\n    queue.add(task, priority)\n\nqueue.add(\"backup\", 1)\nqueue.cancel(\"report\")\nprint(\"tasks waiting:\", len(queue), \"| entries in the heap:\", len(queue.heap))\n\nwhile len(queue) > 0:\n    print(\"next:\", queue.pop())\nprint(\"entries left in the heap:\", len(queue.heap))\nprint(\"pop on an empty queue:\", queue.pop())\n",
+        "output": "tasks waiting: 3 | entries in the heap: 5\nnext: ('backup', 1)\nnext: ('email', 3)\nnext: ('deploy', 4)\nentries left in the heap: 1\npop on an empty queue: None",
+        "explanation": "`add` does two jobs. For a new task it is a plain push. For a task that is already waiting it is a change of priority: the dict is pointed at the new entry, and the old one stays behind in the heap.\n\nAfter the change and the cancel, three tasks are waiting and the heap holds five entries. Two of them are stale: the old \"backup\" entry with priority 5, and the entry of \"report\".\n\n`pop` sorts it out. \"backup\" comes first with its new priority, 1. The next entry popped belongs to \"report\", which is not in the dict any more, so the loop drops it and pops again to reach \"email\". After \"deploy\" is served the dict is empty, and the loop stops.\n\nOne stale entry, the old \"backup\", is still in the heap. The last `pop` throws it away, finds nothing else, and returns `None`."
+      },
+      "practice": {
+        "title": "Skip the stale entries",
+        "prompt": "Write the `pop` of a queue whose priorities can change.\n\n`TaskQueue` is given with `add` and `cancel`. `self.heap` holds entries `(priority, count, task)`, and `self.current` maps each waiting task to the count of its current entry. The first input line is the number of commands: `add <task> <priority>`, which also changes the priority of a waiting task, `cancel <task>`, which always names a waiting task, and `next`.\n\nIn `pop`:\n\n1. While the heap has entries, pop the smallest with `heapq.heappop`.\n2. If `self.current.get(task)` equals the entry's count, the entry is current. Delete the task from `self.current` and return the task and its priority.\n3. Otherwise the entry is stale. Go around again.\n4. Return `None` when the heap runs out.\n\nInput:\n\n```text\n8\nadd backup 5\nadd email 3\nadd deploy 4\nadd backup 1\nnext\ncancel email\nnext\nnext\n```\n\nExpected output:\n\n```text\nnext: backup (priority 1)\nnext: deploy (priority 4)\nnext: nothing\ntasks waiting: 0 | entries in the heap: 0\n```",
+        "starter": "import heapq\n\n\nclass TaskQueue:\n    def __init__(self):\n        self.heap = []\n        self.current = {}\n        self.count = 0\n\n    def __len__(self):\n        return len(self.current)\n\n    def add(self, task, priority):\n        entry = (priority, self.count, task)\n        self.current[task] = self.count\n        self.count += 1\n        heapq.heappush(self.heap, entry)\n\n    def cancel(self, task):\n        del self.current[task]\n\n    def pop(self):\n        # TODO: pop entries until one is current, and return (task, priority)\n        return None\n\n\nqueue = TaskQueue()\nfor _ in range(int(input())):\n    parts = input().split()\n    if parts[0] == \"add\":\n        queue.add(parts[1], int(parts[2]))\n    elif parts[0] == \"cancel\":\n        queue.cancel(parts[1])\n    else:\n        result = queue.pop()\n        if result is None:\n            print(\"next: nothing\")\n        else:\n            print(f\"next: {result[0]} (priority {result[1]})\")\nprint(\"tasks waiting:\", len(queue), \"| entries in the heap:\", len(queue.heap))\n",
+        "solution": "import heapq\n\n\nclass TaskQueue:\n    def __init__(self):\n        self.heap = []\n        self.current = {}\n        self.count = 0\n\n    def __len__(self):\n        return len(self.current)\n\n    def add(self, task, priority):\n        entry = (priority, self.count, task)\n        self.current[task] = self.count\n        self.count += 1\n        heapq.heappush(self.heap, entry)\n\n    def cancel(self, task):\n        del self.current[task]\n\n    def pop(self):\n        while self.heap:\n            priority, count, task = heapq.heappop(self.heap)\n            if self.current.get(task) == count:\n                del self.current[task]\n                return task, priority\n        return None\n\n\nqueue = TaskQueue()\nfor _ in range(int(input())):\n    parts = input().split()\n    if parts[0] == \"add\":\n        queue.add(parts[1], int(parts[2]))\n    elif parts[0] == \"cancel\":\n        queue.cancel(parts[1])\n    else:\n        result = queue.pop()\n        if result is None:\n            print(\"next: nothing\")\n        else:\n            print(f\"next: {result[0]} (priority {result[1]})\")\nprint(\"tasks waiting:\", len(queue), \"| entries in the heap:\", len(queue.heap))\n",
+        "tests": [
+          {
+            "stdin": "8\nadd backup 5\nadd email 3\nadd deploy 4\nadd backup 1\nnext\ncancel email\nnext\nnext\n",
+            "output": "next: backup (priority 1)\nnext: deploy (priority 4)\nnext: nothing\ntasks waiting: 0 | entries in the heap: 0"
+          },
+          {
+            "stdin": "6\nadd a 2\nadd b 1\nadd a 0\nnext\nnext\nnext\n",
+            "output": "next: a (priority 0)\nnext: b (priority 1)\nnext: nothing\ntasks waiting: 0 | entries in the heap: 0"
+          },
+          {
+            "stdin": "7\nadd x 1\nadd x 2\nadd x 3\nadd y 2\nnext\nnext\nadd z 9\n",
+            "output": "next: y (priority 2)\nnext: x (priority 3)\ntasks waiting: 1 | entries in the heap: 1"
+          },
+          {
+            "stdin": "5\nadd p 4\nadd q 4\ncancel p\nnext\nnext\n",
+            "output": "next: q (priority 4)\nnext: nothing\ntasks waiting: 0 | entries in the heap: 0"
+          }
+        ],
+        "hints": [
+          "The loop is `while self.heap:` with `priority, count, task = heapq.heappop(self.heap)` inside.",
+          "`self.current.get(task)` is `None` for a cancelled task, which never equals a count, so its entry is skipped.",
+          "Delete the task from `self.current` before you return it. It is no longer waiting."
+        ]
+      }
+    }
+  ],
+  "recap": "- A priority queue adds items and takes out the smallest. A list makes one of the two O(n), and a heap makes both O(log n).\n- Entries are `(priority, count, item)`. The counter breaks ties in arrival order and keeps the items from ever being compared.\n- For highest first, negate the priority and leave the counter alone.\n- A heap cannot find or remove an entry in the middle. Lazy deletion pushes a new entry, tracks the current one in a dict, and skips stale entries on pop.\n- Lazy deletion trades space for time: the heap can hold more entries than there are items waiting."
+}

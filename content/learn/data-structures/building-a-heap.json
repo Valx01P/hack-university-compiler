@@ -1,0 +1,167 @@
+{
+  "id": "building-a-heap",
+  "title": "Building a Heap",
+  "section": "Heaps and Priority Queues",
+  "summary": "Turn a whole list into a heap in O(n) from the bottom up, count why that beats n pushes, and price the k best and sorting by popping.",
+  "intro": "Often the values are all there before the first pop. Pushing them one at a time works, and it is not the cheapest way. This lesson builds a heap from a whole list in O(n), shows by counting why that is possible, and then prices two things built on top of it: keeping the k best items, and getting everything out in order.",
+  "steps": [
+    {
+      "title": "Heapify from the bottom up",
+      "body": "Any list is already a complete tree, because the shape comes from the indexes alone. Only the heap rule is missing. So a heap can be built in place, with no second list.\n\nThe bottom-up build uses sift down and nothing else:\n\n1. The leaves need no work. A single item with no children cannot break the rule.\n2. The last item that has a child is at index `n // 2 - 1`. Start there and walk back to index 0.\n3. Sift down each index on the way.\n\nThe order is what makes it work. A sift down at index `i` repairs the tree below `i` only when both subtrees under it are already heaps. Going backward, every index after `i` has been handled before `i` is, and the children of `i` come after it.\n\nThis is what `heapq.heapify` does. Learn Python gave its cost as O(n). The other way to build a heap, n pushes, can cost O(n log n). The example counts both on the worst input for each, a list in descending order.",
+      "example": {
+        "title": "Bottom-up against n pushes",
+        "prompt": "Write heapify(a) with sift_down, run it on a small list, then count its swaps against n pushes on descending lists of three sizes.",
+        "code": "def sift_down(heap, i):\n    swaps = 0\n    while True:\n        small = i\n        for child in [2 * i + 1, 2 * i + 2]:\n            if child < len(heap) and heap[child] < heap[small]:\n                small = child\n        if small == i:\n            return swaps\n        heap[i], heap[small] = heap[small], heap[i]\n        i = small\n        swaps += 1\n\n\ndef heapify(a):\n    swaps = 0\n    for i in range(len(a) // 2 - 1, -1, -1):\n        swaps += sift_down(a, i)\n    return swaps\n\n\ndef push_all(values):\n    heap = []\n    swaps = 0\n    for v in values:\n        heap.append(v)\n        i = len(heap) - 1\n        while i > 0 and heap[(i - 1) // 2] > heap[i]:\n            heap[(i - 1) // 2], heap[i] = heap[i], heap[(i - 1) // 2]\n            i = (i - 1) // 2\n            swaps += 1\n    return swaps\n\n\nsmall = [9, 5, 8, 4, 12, 10, 1]\nprint(\"before:\", small)\nprint(\"swaps:\", heapify(small), \"| after:\", small)\n\nwrong = [5, 4, 3, 2, 1]\nfor i in range(len(wrong) // 2):\n    sift_down(wrong, i)\nprint(\"top-down order on [5, 4, 3, 2, 1] gives\", wrong)\n\nfor n in [15, 1023, 65535]:\n    values = list(range(n, 0, -1))\n    pushes = push_all(values)\n    print(f\"n={n:,}: swaps with n pushes {pushes:,}, swaps bottom-up {heapify(values):,}\")\n",
+        "output": "before: [9, 5, 8, 4, 12, 10, 1]\nswaps: 4 | after: [1, 4, 8, 5, 12, 10, 9]\ntop-down order on [5, 4, 3, 2, 1] gives [3, 1, 5, 2, 4]\nn=15: swaps with n pushes 34, swaps bottom-up 11\nn=1,023: swaps with n pushes 8,194, swaps bottom-up 1,013\nn=65,535: swaps with n pushes 917,506, swaps bottom-up 65,519",
+        "explanation": "On the small list the loop visits indexes 2, 1, and 0. At index 2, 8 swaps with 1. At index 1, 5 swaps with 4. At index 0, 9 swaps with 1 and then with 8. Four swaps, and the list is a heap with 1 at the root.\n\nThe next lines run the same sift downs in the wrong order, from index 0 forward. The result has 3 above 1, so it is not a heap. Index 0 was handled before the tree under it was ready.\n\nThe last three lines are the cost. With 65,535 items in descending order, every push climbs all the way to the root, for 917,506 swaps in total. The bottom-up build makes 65,519, fewer than one swap per item. The gap grows with the number of levels: it is about 3 times at 15 items, 8 times at 1,023, and 14 times at 65,535."
+      },
+      "practice": {
+        "title": "Write heapify",
+        "prompt": "Build a heap in place from a list in any order.\n\nThe input is one line of numbers. `sift_down(heap, i)` is given and returns its number of swaps.\n\n1. In `heapify`, loop `i` from `len(a) // 2 - 1` down to 0.\n2. Sift down each index, and add its swaps to the total.\n3. Return the total.\n\nThe starter prints the swaps, the heap, and the smallest value.\n\nInput:\n\n```text\n9 5 8 4 12 10 1\n```\n\nExpected output:\n\n```text\nswaps: 4\nheap: [1, 4, 8, 5, 12, 10, 9]\nsmallest: 1\n```",
+        "starter": "def sift_down(heap, i):\n    swaps = 0\n    while True:\n        small = i\n        for child in [2 * i + 1, 2 * i + 2]:\n            if child < len(heap) and heap[child] < heap[small]:\n                small = child\n        if small == i:\n            return swaps\n        heap[i], heap[small] = heap[small], heap[i]\n        i = small\n        swaps += 1\n\n\ndef heapify(a):\n    swaps = 0\n    # TODO: sift down every index that has a child, last one first\n    return swaps\n\n\na = [int(x) for x in input().split()]\nswaps = heapify(a)\nprint(\"swaps:\", swaps)\nprint(\"heap:\", a)\nprint(\"smallest:\", a[0])\n",
+        "solution": "def sift_down(heap, i):\n    swaps = 0\n    while True:\n        small = i\n        for child in [2 * i + 1, 2 * i + 2]:\n            if child < len(heap) and heap[child] < heap[small]:\n                small = child\n        if small == i:\n            return swaps\n        heap[i], heap[small] = heap[small], heap[i]\n        i = small\n        swaps += 1\n\n\ndef heapify(a):\n    swaps = 0\n    for i in range(len(a) // 2 - 1, -1, -1):\n        swaps += sift_down(a, i)\n    return swaps\n\n\na = [int(x) for x in input().split()]\nswaps = heapify(a)\nprint(\"swaps:\", swaps)\nprint(\"heap:\", a)\nprint(\"smallest:\", a[0])\n",
+        "tests": [
+          {
+            "stdin": "9 5 8 4 12 10 1\n",
+            "output": "swaps: 4\nheap: [1, 4, 8, 5, 12, 10, 9]\nsmallest: 1"
+          },
+          {
+            "stdin": "7 6 5 4 3 2 1\n",
+            "output": "swaps: 4\nheap: [1, 3, 2, 4, 6, 7, 5]\nsmallest: 1"
+          },
+          {
+            "stdin": "3 1\n",
+            "output": "swaps: 1\nheap: [1, 3]\nsmallest: 1"
+          },
+          {
+            "stdin": "8 3 9 1 7 2 6 4 5 0\n",
+            "output": "swaps: 6\nheap: [0, 1, 2, 4, 3, 9, 6, 8, 5, 7]\nsmallest: 0"
+          }
+        ],
+        "hints": [
+          "A range that counts down needs three arguments: `range(len(a) // 2 - 1, -1, -1)`.",
+          "Each step of the loop is `swaps += sift_down(a, i)`."
+        ]
+      }
+    },
+    {
+      "title": "Why the bottom-up build is O(n)",
+      "body": "The loop runs n / 2 sift downs, and one sift down can cost log n. That suggests O(n log n). The real total is smaller, because very few sift downs can cost that much.\n\nA value can sink only as far as the bottom of the tree. So the most a sift down can cost is the number of levels below its node.\n\nIn a complete tree, most nodes are near the bottom:\n\n- Half of the nodes are leaves. They are skipped.\n- A quarter sit one level above the leaves, and sink at most 1.\n- An eighth sit two levels up, and sink at most 2.\n- Only the root can sink from the top level to the bottom one.\n\nThe node counts halve while the costs grow by 1, and that sum stays below n. The build is O(n).\n\nPushes get the opposite deal. A push starts at the bottom and can climb as far as its **depth**, the number of hops up to the root. The crowded bottom level is the one with the longest climb. That is the whole difference between the two builds.",
+      "example": {
+        "title": "Adding up the levels",
+        "prompt": "For full trees of four sizes, add up the most each level can cost in a bottom-up build and in a build by pushes.",
+        "code": "def worst_cases(levels, show):\n    sink_total = 0\n    climb_total = 0\n    for depth in range(levels):\n        nodes = 2 ** depth\n        below = levels - 1 - depth\n        sink_total += nodes * below\n        climb_total += nodes * depth\n        if show:\n            print(f\"depth {depth}: nodes {nodes}, sink at most {below} each, climb at most {depth} each\")\n    return sink_total, climb_total\n\n\nfor levels in [5, 10, 16, 20]:\n    n = 2 ** levels - 1\n    sink, climb = worst_cases(levels, levels == 5)\n    print(f\"n={n:,}: bottom-up at most {sink:,} ({sink / n:.3f} per item), pushes at most {climb:,} ({climb / n:.3f} per item)\")\n",
+        "output": "depth 0: nodes 1, sink at most 4 each, climb at most 0 each\ndepth 1: nodes 2, sink at most 3 each, climb at most 1 each\ndepth 2: nodes 4, sink at most 2 each, climb at most 2 each\ndepth 3: nodes 8, sink at most 1 each, climb at most 3 each\ndepth 4: nodes 16, sink at most 0 each, climb at most 4 each\nn=31: bottom-up at most 26 (0.839 per item), pushes at most 98 (3.161 per item)\nn=1,023: bottom-up at most 1,013 (0.990 per item), pushes at most 8,194 (8.010 per item)\nn=65,535: bottom-up at most 65,519 (1.000 per item), pushes at most 917,506 (14.000 per item)\nn=1,048,575: bottom-up at most 1,048,555 (1.000 per item), pushes at most 18,874,370 (18.000 per item)",
+        "explanation": "The function walks the levels of a full tree. Level `depth` holds 2 to the power `depth` nodes. Each has `below` levels under it, so it can sink at most that far in a bottom-up build, and can climb at most `depth` levels when it is pushed.\n\nThe five lines for the 31-item tree show the two patterns. The bottom level has 16 nodes, more than all the others together. Bottom-up, those 16 cost nothing. With pushes, they cost the most, 4 each.\n\nThe totals follow. Bottom-up stays under 1 swap per item at every size: 26 for 31 items, and 1,048,555 for 1,048,575. Pushes cost 18 swaps per item in the worst case at the largest size, in a tree of 20 levels.\n\nThe numbers for 1,023 and 65,535 items are the ones the last part measured by running the code: 1,013 and 65,519 swaps bottom-up, 8,194 and 917,506 with pushes."
+      },
+      "practice": {
+        "title": "Levels below, levels above",
+        "prompt": "Measure both worst cases on a heap of any size, full or not, by walking the indexes.\n\nThe input is one number, `n`, the number of items.\n\n1. In `levels_below(i, n)`, count the hops from index `i` down to the bottom. Keep moving to the left child, `2 * i + 1`, while that index is less than `n`. The left path is always the longest in a complete tree.\n2. In `depth_of(i)`, count the hops from index `i` up to the root with `(i - 1) // 2`, while `i` is above 0.\n\nThe starter adds both up over every index and prints the totals.\n\nInput:\n\n```text\n15\n```\n\nExpected output:\n\n```text\nlevels below the root: 3\nsum of levels below: 11\nsum of depths: 34\nbottom-up stays under n: True\n```",
+        "starter": "def levels_below(i, n):\n    hops = 0\n    # TODO: count the hops down the left side to the bottom\n    return hops\n\n\ndef depth_of(i):\n    hops = 0\n    # TODO: count the hops up to the root\n    return hops\n\n\nn = int(input())\nbelow = sum(levels_below(i, n) for i in range(n))\ndepths = sum(depth_of(i) for i in range(n))\nprint(\"levels below the root:\", levels_below(0, n))\nprint(\"sum of levels below:\", below)\nprint(\"sum of depths:\", depths)\nprint(\"bottom-up stays under n:\", below < n)\n",
+        "solution": "def levels_below(i, n):\n    hops = 0\n    while 2 * i + 1 < n:\n        i = 2 * i + 1\n        hops += 1\n    return hops\n\n\ndef depth_of(i):\n    hops = 0\n    while i > 0:\n        i = (i - 1) // 2\n        hops += 1\n    return hops\n\n\nn = int(input())\nbelow = sum(levels_below(i, n) for i in range(n))\ndepths = sum(depth_of(i) for i in range(n))\nprint(\"levels below the root:\", levels_below(0, n))\nprint(\"sum of levels below:\", below)\nprint(\"sum of depths:\", depths)\nprint(\"bottom-up stays under n:\", below < n)\n",
+        "tests": [
+          {
+            "stdin": "15\n",
+            "output": "levels below the root: 3\nsum of levels below: 11\nsum of depths: 34\nbottom-up stays under n: True"
+          },
+          {
+            "stdin": "10\n",
+            "output": "levels below the root: 3\nsum of levels below: 8\nsum of depths: 19\nbottom-up stays under n: True"
+          },
+          {
+            "stdin": "1000\n",
+            "output": "levels below the root: 9\nsum of levels below: 994\nsum of depths: 7987\nbottom-up stays under n: True"
+          },
+          {
+            "stdin": "2\n",
+            "output": "levels below the root: 1\nsum of levels below: 1\nsum of depths: 1\nbottom-up stays under n: True"
+          }
+        ],
+        "hints": [
+          "`levels_below` is `while 2 * i + 1 < n:` with `i = 2 * i + 1` and `hops += 1` inside.",
+          "`depth_of` is the climb from A Heap in an Array: `while i > 0:` with `i = (i - 1) // 2`."
+        ]
+      }
+    },
+    {
+      "title": "The k best in a heap of size k",
+      "body": "Learn Python showed the pattern for the k largest items: keep a min-heap of at most k items, and let its root be the weakest item kept. This part prices it.\n\nEach new item is compared with `heap[0]`, which is O(1).\n\n- If it is not larger, it cannot be one of the k best. Skip it. No heap work at all.\n- If it is larger, it replaces the root and sinks, which is O(log k). The heap has k items, so the number of levels comes from k, not from n.\n\nThat gives at most n log k steps, and O(k) space. The space is the real prize. The items can come from a stream that is too long to store, and the heap never holds more than k of them.\n\nWhen the items arrive in no special order, the cost is far below n log k. As the heap fills with large values, the root rises and most new items fail the first test.\n\nThere are other ways when the items fit in memory.\n\n| Way | Time | Items held in memory |\n| --- | --- | --- |\n| sort everything, take k | O(n log n) | all n |\n| heapify everything, pop k times | O(n + k log n) | all n |\n| heap of size k | O(n log k) | k |",
+      "example": {
+        "title": "How many items reach the heap",
+        "prompt": "Find the 10 largest of 100,000 values with a heap of size 10, and count how many items ever enter the heap, on scrambled and on rising input.",
+        "code": "import heapq\n\n\ndef k_largest(values, k):\n    heap = []\n    entered = 0\n    for v in values:\n        if len(heap) < k:\n            heapq.heappush(heap, v)\n            entered += 1\n        elif v > heap[0]:\n            heapq.heapreplace(heap, v)\n            entered += 1\n    return sorted(heap, reverse=True), entered\n\n\nn = 100_000\nscrambled = [(k * 48271) % 1_000_003 for k in range(n)]\nbest, entered = k_largest(scrambled, 10)\nprint(\"top 3:\", best[:3])\nprint(\"same as sorting:\", best == sorted(scrambled, reverse=True)[:10])\nprint(f\"scrambled: {entered:,} of {n:,} items entered the heap\")\n\nbest, entered = k_largest(sorted(scrambled), 10)\nprint(f\"rising: {entered:,} of {n:,} items entered the heap\")\n",
+        "output": "top 3: [999992, 999987, 999976]\nsame as sorting: True\nscrambled: 95 of 100,000 items entered the heap\nrising: 100,000 of 100,000 items entered the heap",
+        "explanation": "`k_largest` counts an item as entered when it is pushed while the heap is filling, or when it beats the root and replaces it with `heapreplace`. Every other item costs one comparison and is gone.\n\nOn the scrambled values, 95 of the 100,000 items entered. The first 10 always do. After that an item has to beat the weakest of the 10 best so far, and that bar keeps rising. The answer matches sorting the whole list and taking the first 10.\n\nThe rising input is the worst case. Every item is larger than everything before it, so every item enters and the root is replaced each time. That is the full n log k. Even then the heap holds 10 items, and a replace sinks at most 3 levels."
+      },
+      "practice": {
+        "title": "Watch the cutoff rise",
+        "prompt": "Run the size-k heap over a stream of scores and report what happens to each one.\n\nThe first input line is `k`. The second holds the scores in the order they arrive.\n\nFor each score:\n\n1. If the heap holds fewer than `k` items, push the score and print `<score>: enters`.\n2. Otherwise, if the score is greater than `heap[0]`, replace the root with `heapq.heapreplace` and print `<score>: enters, <old> leaves`, where `<old>` is the value `heapreplace` returns.\n3. Otherwise print `<score>: skipped, cutoff is <root>`.\n\nCount the scores that entered. The starter prints that count, the number skipped, and the best scores from high to low.\n\nInput:\n\n```text\n3\n50 20 70 10 60 65 30 90\n```\n\nExpected output:\n\n```text\n50: enters\n20: enters\n70: enters\n10: skipped, cutoff is 20\n60: enters, 20 leaves\n65: enters, 50 leaves\n30: skipped, cutoff is 60\n90: enters, 60 leaves\nentered: 6 | skipped: 2\nbest: [90, 70, 65]\n```",
+        "starter": "import heapq\n\nk = int(input())\nscores = [int(x) for x in input().split()]\nheap = []\nentered = 0\nfor score in scores:\n    # TODO: push, replace the root, or skip, and print what happened\n    pass\nprint(\"entered:\", entered, \"| skipped:\", len(scores) - entered)\nprint(\"best:\", sorted(heap, reverse=True))\n",
+        "solution": "import heapq\n\nk = int(input())\nscores = [int(x) for x in input().split()]\nheap = []\nentered = 0\nfor score in scores:\n    if len(heap) < k:\n        heapq.heappush(heap, score)\n        entered += 1\n        print(f\"{score}: enters\")\n    elif score > heap[0]:\n        old = heapq.heapreplace(heap, score)\n        entered += 1\n        print(f\"{score}: enters, {old} leaves\")\n    else:\n        print(f\"{score}: skipped, cutoff is {heap[0]}\")\nprint(\"entered:\", entered, \"| skipped:\", len(scores) - entered)\nprint(\"best:\", sorted(heap, reverse=True))\n",
+        "tests": [
+          {
+            "stdin": "3\n50 20 70 10 60 65 30 90\n",
+            "output": "50: enters\n20: enters\n70: enters\n10: skipped, cutoff is 20\n60: enters, 20 leaves\n65: enters, 50 leaves\n30: skipped, cutoff is 60\n90: enters, 60 leaves\nentered: 6 | skipped: 2\nbest: [90, 70, 65]"
+          },
+          {
+            "stdin": "2\n5 4 3 2 1\n",
+            "output": "5: enters\n4: enters\n3: skipped, cutoff is 4\n2: skipped, cutoff is 4\n1: skipped, cutoff is 4\nentered: 2 | skipped: 3\nbest: [5, 4]"
+          },
+          {
+            "stdin": "1\n1 2 3 3\n",
+            "output": "1: enters\n2: enters, 1 leaves\n3: enters, 2 leaves\n3: skipped, cutoff is 3\nentered: 3 | skipped: 1\nbest: [3]"
+          },
+          {
+            "stdin": "4\n8 6\n",
+            "output": "8: enters\n6: enters\nentered: 2 | skipped: 0\nbest: [8, 6]"
+          }
+        ],
+        "hints": [
+          "`heapq.heapreplace(heap, score)` pops the smallest item, pushes `score`, and returns the item it popped.",
+          "A score equal to the root is skipped. Only a score greater than `heap[0]` gets in."
+        ]
+      }
+    },
+    {
+      "title": "Sorting by popping",
+      "body": "Pop a heap until it is empty and the values come out in ascending order. That is a sort, and its cost follows from what you already have:\n\n- Building the heap from all n values is O(n).\n- Each of the n pops is O(log n).\n\nTogether that is O(n log n), the same class as `sorted()`. The method is called **heapsort**, and the usual version works inside one list with no second one. Sorting methods belong to the Algorithms course. To sort in Python, call `sorted()`.\n\nThe split into two costs is the useful part here. If only the first m values are needed in order, stop after m pops. The price is O(n + m log n), which is close to O(n) when m is small. A full sort does all the work even when you read only the first few results.\n\nSo the heap fits a job where the values are wanted one at a time, smallest first, and nobody knows in advance how many will be asked for.",
+      "example": {
+        "title": "The two costs of a heap sort",
+        "prompt": "Sort by building a heap and popping it empty, and count the swaps of the build and of the pops at two sizes.",
+        "code": "def sift_down(heap, i):\n    swaps = 0\n    while True:\n        small = i\n        for child in [2 * i + 1, 2 * i + 2]:\n            if child < len(heap) and heap[child] < heap[small]:\n                small = child\n        if small == i:\n            return swaps\n        heap[i], heap[small] = heap[small], heap[i]\n        i = small\n        swaps += 1\n\n\ndef heapify(a):\n    swaps = 0\n    for i in range(len(a) // 2 - 1, -1, -1):\n        swaps += sift_down(a, i)\n    return swaps\n\n\ndef pop(heap):\n    top = heap[0]\n    last = heap.pop()\n    swaps = 0\n    if heap:\n        heap[0] = last\n        swaps = sift_down(heap, 0)\n    return top, swaps\n\n\ndef heap_sort(values):\n    heap = list(values)\n    build = heapify(heap)\n    out = []\n    pops = 0\n    while heap:\n        top, swaps = pop(heap)\n        out.append(top)\n        pops += swaps\n    return out, build, pops\n\n\nfor n in [1000, 20000]:\n    values = [(k * 7919) % 100_003 for k in range(n)]\n    out, build, pops = heap_sort(values)\n    print(f\"n={n:,}: sorted {out == sorted(values)}, build swaps {build:,}, pop swaps {pops:,}, {pops / n:.1f} per pop\")\n",
+        "output": "n=1,000: sorted True, build swaps 701, pop swaps 7,355, 7.4 per pop\nn=20,000: sorted True, build swaps 14,221, pop swaps 233,660, 11.7 per pop",
+        "explanation": "`heap_sort` copies the values, builds a heap from the bottom up, and pops until nothing is left. It counts the swaps of the two stages apart.\n\nBoth runs produce the same list as `sorted()`.\n\nThe build is the cheap stage, under one swap per item at both sizes. The pops are where the n log n is. With 1,000 items a pop averages about 7 swaps, and with 20,000 it averages about 12. Twenty times more items did not make a pop twice as expensive, because the heap grew only from 10 levels to 15.\n\nNearly all of the work is in the pops. That is why stopping early saves so much, as the practice shows."
+      },
+      "practice": {
+        "title": "The first m in order",
+        "prompt": "Get the `m` smallest values in ascending order without sorting the rest.\n\nThe first input line holds the values. The second holds `m`, which is never more than the number of values. `sift_down` and `heapify` are given, and both return their swaps.\n\n1. In `first_m`, build the heap with `heapify` and keep its swap count.\n2. Pop `m` times. For each pop, save the root, remove the last item with `heap.pop()`, and if the heap is not empty, put that item at index 0 and sift it down. Add up the swaps of the pops.\n3. Return the list of popped values, the build swaps, and the pop swaps.\n\nInput:\n\n```text\n9 5 8 4 12 10 1 7 3 11\n3\n```\n\nExpected output:\n\n```text\nfirst: [1, 3, 4]\nbuild swaps: 7\npop swaps: 8\n```",
+        "starter": "def sift_down(heap, i):\n    swaps = 0\n    while True:\n        small = i\n        for child in [2 * i + 1, 2 * i + 2]:\n            if child < len(heap) and heap[child] < heap[small]:\n                small = child\n        if small == i:\n            return swaps\n        heap[i], heap[small] = heap[small], heap[i]\n        i = small\n        swaps += 1\n\n\ndef heapify(a):\n    swaps = 0\n    for i in range(len(a) // 2 - 1, -1, -1):\n        swaps += sift_down(a, i)\n    return swaps\n\n\ndef first_m(values, m):\n    heap = list(values)\n    # TODO: heapify, then pop m times, counting the swaps of each stage\n    return [], 0, 0\n\n\nvalues = [int(x) for x in input().split()]\nm = int(input())\nout, build, pops = first_m(values, m)\nprint(\"first:\", out)\nprint(\"build swaps:\", build)\nprint(\"pop swaps:\", pops)\n",
+        "solution": "def sift_down(heap, i):\n    swaps = 0\n    while True:\n        small = i\n        for child in [2 * i + 1, 2 * i + 2]:\n            if child < len(heap) and heap[child] < heap[small]:\n                small = child\n        if small == i:\n            return swaps\n        heap[i], heap[small] = heap[small], heap[i]\n        i = small\n        swaps += 1\n\n\ndef heapify(a):\n    swaps = 0\n    for i in range(len(a) // 2 - 1, -1, -1):\n        swaps += sift_down(a, i)\n    return swaps\n\n\ndef first_m(values, m):\n    heap = list(values)\n    build = heapify(heap)\n    out = []\n    pops = 0\n    for _ in range(m):\n        out.append(heap[0])\n        last = heap.pop()\n        if heap:\n            heap[0] = last\n            pops += sift_down(heap, 0)\n    return out, build, pops\n\n\nvalues = [int(x) for x in input().split()]\nm = int(input())\nout, build, pops = first_m(values, m)\nprint(\"first:\", out)\nprint(\"build swaps:\", build)\nprint(\"pop swaps:\", pops)\n",
+        "tests": [
+          {
+            "stdin": "9 5 8 4 12 10 1 7 3 11\n3\n",
+            "output": "first: [1, 3, 4]\nbuild swaps: 7\npop swaps: 8"
+          },
+          {
+            "stdin": "9 5 8 4 12 10 1 7 3 11\n10\n",
+            "output": "first: [1, 3, 4, 5, 7, 8, 9, 10, 11, 12]\nbuild swaps: 7\npop swaps: 13"
+          },
+          {
+            "stdin": "6 2\n1\n",
+            "output": "first: [2]\nbuild swaps: 1\npop swaps: 0"
+          },
+          {
+            "stdin": "15 14 13 12 11 10 9 8 7 6 5 4 3 2 1\n4\n",
+            "output": "first: [1, 2, 3, 4]\nbuild swaps: 11\npop swaps: 11"
+          }
+        ],
+        "hints": [
+          "Start with `build = heapify(heap)`. The heap is now ready and `heap[0]` is the smallest value.",
+          "Read `heap[0]` before you call `heap.pop()`. When the heap had one item, `heap.pop()` removes the root itself.",
+          "After `heap[0] = last`, add `sift_down(heap, 0)` to the pop swaps."
+        ]
+      }
+    }
+  ],
+  "recap": "- Bottom-up heapify sifts down every index from `n // 2 - 1` back to 0, in place. It is what `heapq.heapify` does.\n- It is O(n) because a sift down costs at most the number of levels below its node, and most nodes are at or near the bottom.\n- Building by n pushes can cost O(n log n), because the crowded bottom level has the longest climb.\n- A heap of size k finds the k largest of n items in at most n log k steps and O(k) space, and most items never enter it.\n- Heapify and n pops sort in O(n log n). Stopping after m pops costs O(n + m log n)."
+}

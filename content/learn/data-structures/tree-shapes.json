@@ -1,0 +1,130 @@
+{
+  "id": "tree-shapes",
+  "title": "Tree Shapes and Height",
+  "section": "Trees and Binary Search Trees",
+  "summary": "Name the parts of a binary tree, measure its size and height, and see how the same nodes can stand about log₂ n levels tall or n levels tall.",
+  "intro": "Every structure so far has been a line: an array, a chain of nodes, a stack, a queue. A tree branches. Learn Python built binary trees and walked them. This section asks what they cost, and nearly every cost in it turns out to be the same number, the height of the tree. So this first lesson is about shape: what a tree's parts are called, how to measure it, and how short or tall a tree of n nodes can be.",
+  "steps": [
+    {
+      "title": "Nodes with two links",
+      "body": "A linked list node holds a value and one reference, `next`. A **binary tree** node holds a value and two: `left` and `right`. Either can be `None`.\n\n```python\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nroot = TreeNode(\"F\", TreeNode(\"B\"), TreeNode(\"G\"))\nprint(root.val, root.left.val, root.right.val)  # F B G\n```\n\n```diagram tree-vocabulary\nA tree of six nodes. Depth counts hops down from the root, and the height counts levels.\n```\n\nThe node on top is the **root**. The nodes a node links to are its **children**, and it is their **parent**. A node with no children is a **leaf**. Any node together with everything below it is a **subtree**, which is a tree in its own right. That is why recursion fits trees so well.\n\nThe **depth** of a node is the number of hops from the root down to it, so the root has depth 0. The **height** of a tree is its number of levels, which is the largest depth plus 1. Learn Python counted height this way too. Some books count hops, which gives one less.\n\nThe root is the only way in, as the head is for a chain. So reaching a node costs its depth in hops. A chain is a tree in which every node has one child, and there the depth of the last node is n - 1.",
+      "example": {
+        "title": "Every node and its depth",
+        "prompt": "Build the six-node tree from the picture by hand, print each node with its depth and whether it is a leaf, and reach one node by following links from the root.",
+        "code": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\nroot = TreeNode(\n    \"F\",\n    TreeNode(\"B\", TreeNode(\"A\"), TreeNode(\"D\")),\n    TreeNode(\"G\", None, TreeNode(\"I\")),\n)\n\n\ndef show(node, depth):\n    if node is None:\n        return\n    kind = \"leaf\" if node.left is None and node.right is None else \"parent\"\n    print(f\"{node.val}: depth {depth}, {kind}\")\n    show(node.left, depth + 1)\n    show(node.right, depth + 1)\n\n\nshow(root, 0)\nnode = root.left.right\nprint(\"root.left.right is\", node.val)\n",
+        "output": "F: depth 0, parent\nB: depth 1, parent\nA: depth 2, leaf\nD: depth 2, leaf\nG: depth 1, parent\nI: depth 2, leaf\nroot.left.right is D",
+        "explanation": "The tree is built from the bottom up: each `TreeNode(...)` call takes the subtrees that hang under it. `G` has no left child, so `None` goes in that place.\n\n`show` carries the depth down with it. The root is called with 0, and each child is called with one more than its parent. A function has no other way to know how deep it is, because a node holds no link back up.\n\n`F` is the root, at depth 0. `A`, `D`, and `I` are leaves at depth 2. The largest depth is 2, so the tree has three levels and its height is 3.\n\nThe last lines reach `D` the only way a program can: start at the root, go left, then right. That is two hops, which is the depth of `D`."
+      },
+      "practice": {
+        "title": "Follow the directions",
+        "prompt": "Write `follow(root, path)`, which walks down a tree along a string of directions and reports where it ends.\n\nThe first input line is a tree in level order, with `null` for a missing child, as in Learn Python. The second line holds paths. Each path is a string of `L` (go left) and `R` (go right), read from the root.\n\n1. Start at the root with a hop count of 0.\n2. For each letter, look at the left or right child. If it is `None`, stop and return `None` and the hops made so far.\n3. Otherwise move to the child and add 1 to the hops.\n4. After the last letter, return the node and the hops.\n\nThe starter builds the tree and prints one line for each path.\n\nInput:\n\n```text\nF B G A D null I\nL LR RR LLL RL\n```\n\nExpected output:\n\n```text\nL: B at depth 1\nLR: D at depth 2\nRR: I at depth 2\nLLL: no node there, the walk stopped at depth 2\nRL: no node there, the walk stopped at depth 1\n```",
+        "starter": "from collections import deque\n\n\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_tree(tokens):\n    # Build a tree from level-order tokens, where \"null\" marks a missing child.\n    if not tokens or tokens[0] == \"null\":\n        return None\n    root = TreeNode(tokens[0])\n    queue = deque([root])\n    i = 1\n    while queue and i < len(tokens):\n        node = queue.popleft()\n        if tokens[i] != \"null\":\n            node.left = TreeNode(tokens[i])\n            queue.append(node.left)\n        i += 1\n        if i < len(tokens) and tokens[i] != \"null\":\n            node.right = TreeNode(tokens[i])\n            queue.append(node.right)\n        i += 1\n    return root\n\n\ndef follow(root, path):\n    # TODO: walk down from the root, one letter at a time, and count the hops\n    return root, 0\n\n\nroot = build_tree(input().split())\nfor path in input().split():\n    node, hops = follow(root, path)\n    if node is None:\n        print(f\"{path}: no node there, the walk stopped at depth {hops}\")\n    else:\n        print(f\"{path}: {node.val} at depth {hops}\")\n",
+        "solution": "from collections import deque\n\n\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_tree(tokens):\n    # Build a tree from level-order tokens, where \"null\" marks a missing child.\n    if not tokens or tokens[0] == \"null\":\n        return None\n    root = TreeNode(tokens[0])\n    queue = deque([root])\n    i = 1\n    while queue and i < len(tokens):\n        node = queue.popleft()\n        if tokens[i] != \"null\":\n            node.left = TreeNode(tokens[i])\n            queue.append(node.left)\n        i += 1\n        if i < len(tokens) and tokens[i] != \"null\":\n            node.right = TreeNode(tokens[i])\n            queue.append(node.right)\n        i += 1\n    return root\n\n\ndef follow(root, path):\n    node = root\n    hops = 0\n    for letter in path:\n        child = node.left if letter == \"L\" else node.right\n        if child is None:\n            return None, hops\n        node = child\n        hops += 1\n    return node, hops\n\n\nroot = build_tree(input().split())\nfor path in input().split():\n    node, hops = follow(root, path)\n    if node is None:\n        print(f\"{path}: no node there, the walk stopped at depth {hops}\")\n    else:\n        print(f\"{path}: {node.val} at depth {hops}\")\n",
+        "tests": [
+          {
+            "stdin": "F B G A D null I\nL LR RR LLL RL\n",
+            "output": "L: B at depth 1\nLR: D at depth 2\nRR: I at depth 2\nLLL: no node there, the walk stopped at depth 2\nRL: no node there, the walk stopped at depth 1"
+          },
+          {
+            "stdin": "X\nL R\n",
+            "output": "L: no node there, the walk stopped at depth 0\nR: no node there, the walk stopped at depth 0"
+          },
+          {
+            "stdin": "1 2 null 3 null 4\nLLL LLLL LR L\n",
+            "output": "LLL: 4 at depth 3\nLLLL: no node there, the walk stopped at depth 3\nLR: no node there, the walk stopped at depth 1\nL: 2 at depth 1"
+          },
+          {
+            "stdin": "8 4 12 2 6 10 14 1 3 5 7 9 11 13 15\nRRR LRL RLRL LLLR\n",
+            "output": "RRR: 15 at depth 3\nLRL: 5 at depth 3\nRLRL: no node there, the walk stopped at depth 3\nLLLR: no node there, the walk stopped at depth 3"
+          }
+        ],
+        "hints": [
+          "Keep two variables, `node` and `hops`, and loop over the letters of `path`.",
+          "Pick the child first: `child = node.left if letter == \"L\" else node.right`. Check it for `None` before you move.",
+          "When the child is `None`, return `None, hops` right away. The hops are the ones already made, so do not add 1 for the failed step."
+        ]
+      }
+    },
+    {
+      "title": "Size, height, and room on each level",
+      "body": "Two measurements describe a tree. Its **size** is the number of nodes, n. Its height is the number of levels. Both come from the same recursion: ask each subtree, then combine the answers.\n\n```python\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef size(node):\n    if node is None:\n        return 0\n    return 1 + size(node.left) + size(node.right)\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\nroot = TreeNode(\"F\", TreeNode(\"B\", TreeNode(\"A\")), TreeNode(\"G\"))\nprint(size(root), height(root))  # 4 3\n```\n\nHow are the two related? Every node has at most two children, so each level has room for twice as many nodes as the level above: 1 at depth 0, then 2, 4, 8, and `2 ** d` at depth d. A tree with h levels therefore holds at most 1 + 2 + 4 + ..., which comes to `2 ** h - 1` nodes.\n\nTurn that around. To hold n nodes, a tree needs enough levels that `2 ** h - 1` reaches n. That is about log₂ n levels, the count of doublings from the Logarithms lesson. Nothing forces a tree to fill its levels, though. In the worst case every node has one child and the height is n.\n\nSo the height of a binary tree with n nodes lies somewhere from about log₂ n up to n.",
+      "example": {
+        "title": "How short and how tall",
+        "prompt": "Print the room on each of the first five levels, then the smallest and largest possible height for trees of several sizes.",
+        "code": "def shortest(n):\n    # The fewest levels that have room for n nodes.\n    levels = 0\n    room = 0\n    while room < n:\n        room += 2 ** levels\n        levels += 1\n    return levels\n\n\nroom = 0\nfor depth in range(5):\n    room += 2 ** depth\n    print(f\"depth {depth}: room for {2 ** depth:>2}, which makes {room:>2} in the tree so far\")\nprint()\nfor n in [7, 8, 1000, 1_000_000]:\n    print(f\"{n:>9,} nodes: at least {shortest(n):>2} levels, at most {n:,}\")\n",
+        "output": "depth 0: room for  1, which makes  1 in the tree so far\ndepth 1: room for  2, which makes  3 in the tree so far\ndepth 2: room for  4, which makes  7 in the tree so far\ndepth 3: room for  8, which makes 15 in the tree so far\ndepth 4: room for 16, which makes 31 in the tree so far\n\n        7 nodes: at least  3 levels, at most 7\n        8 nodes: at least  4 levels, at most 8\n    1,000 nodes: at least 10 levels, at most 1,000\n1,000,000 nodes: at least 20 levels, at most 1,000,000",
+        "explanation": "The first loop adds one level at a time. Each level has room for twice as many nodes as the one before, and the running total is always one less than the next power of 2: 1, 3, 7, 15, 31.\n\n`shortest(n)` adds levels until the room reaches n. Seven nodes fit in 3 levels, since 1 + 2 + 4 is 7. An eighth node needs a fourth level.\n\nThe last rows show the gap this section is about. A thousand nodes can stand in 10 levels or in 1,000. A million can stand in 20 levels or in a million. In a 20-level tree, any node is at most 19 hops from the root. In the tallest tree, the last node is 999,999 hops away.\n\nWhich of the two a program gets depends on how the tree was built. The last lesson of this section is about that."
+      },
+      "practice": {
+        "title": "How full is each level?",
+        "prompt": "Count the nodes on each level of a tree and compare each count with the room that level has.\n\nThe input is one tree in level order, with `null` for a missing child.\n\nWrite `count_levels(node, depth, counts)`. `counts` is a list in which `counts[d]` is the number of nodes at depth `d`.\n\n1. If `node` is `None`, return.\n2. If `depth` equals `len(counts)`, this is the first node seen at that depth, so append a 0.\n3. Add 1 to `counts[depth]`.\n4. Call the function on both children with `depth + 1`.\n\nThe starter builds the tree and prints each level's count next to its room, then the size, the height, and the shortest height that many nodes could have.\n\nInput:\n\n```text\n8 3 10 1 6 null 14 null null 4 7 13\n```\n\nExpected output:\n\n```text\ndepth 0: 1 of 1\ndepth 1: 2 of 2\ndepth 2: 3 of 4\ndepth 3: 3 of 8\nnodes: 9\nheight: 4\nshortest possible: 4\n```",
+        "starter": "from collections import deque\n\n\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_tree(tokens):\n    # Build a tree from level-order tokens, where \"null\" marks a missing child.\n    if not tokens or tokens[0] == \"null\":\n        return None\n    root = TreeNode(int(tokens[0]))\n    queue = deque([root])\n    i = 1\n    while queue and i < len(tokens):\n        node = queue.popleft()\n        if tokens[i] != \"null\":\n            node.left = TreeNode(int(tokens[i]))\n            queue.append(node.left)\n        i += 1\n        if i < len(tokens) and tokens[i] != \"null\":\n            node.right = TreeNode(int(tokens[i]))\n            queue.append(node.right)\n        i += 1\n    return root\n\n\ndef shortest(n):\n    # The fewest levels that have room for n nodes.\n    levels = 0\n    room = 0\n    while room < n:\n        room += 2 ** levels\n        levels += 1\n    return levels\n\n\ndef count_levels(node, depth, counts):\n    # TODO: add this node to counts[depth], then go on to its children\n    pass\n\n\ncounts = []\ncount_levels(build_tree(input().split()), 0, counts)\nfor depth in range(len(counts)):\n    print(f\"depth {depth}: {counts[depth]} of {2 ** depth}\")\nn = sum(counts)\nprint(\"nodes:\", n)\nprint(\"height:\", len(counts))\nprint(\"shortest possible:\", shortest(n))\n",
+        "solution": "from collections import deque\n\n\nclass TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_tree(tokens):\n    # Build a tree from level-order tokens, where \"null\" marks a missing child.\n    if not tokens or tokens[0] == \"null\":\n        return None\n    root = TreeNode(int(tokens[0]))\n    queue = deque([root])\n    i = 1\n    while queue and i < len(tokens):\n        node = queue.popleft()\n        if tokens[i] != \"null\":\n            node.left = TreeNode(int(tokens[i]))\n            queue.append(node.left)\n        i += 1\n        if i < len(tokens) and tokens[i] != \"null\":\n            node.right = TreeNode(int(tokens[i]))\n            queue.append(node.right)\n        i += 1\n    return root\n\n\ndef shortest(n):\n    # The fewest levels that have room for n nodes.\n    levels = 0\n    room = 0\n    while room < n:\n        room += 2 ** levels\n        levels += 1\n    return levels\n\n\ndef count_levels(node, depth, counts):\n    if node is None:\n        return\n    if depth == len(counts):\n        counts.append(0)\n    counts[depth] += 1\n    count_levels(node.left, depth + 1, counts)\n    count_levels(node.right, depth + 1, counts)\n\n\ncounts = []\ncount_levels(build_tree(input().split()), 0, counts)\nfor depth in range(len(counts)):\n    print(f\"depth {depth}: {counts[depth]} of {2 ** depth}\")\nn = sum(counts)\nprint(\"nodes:\", n)\nprint(\"height:\", len(counts))\nprint(\"shortest possible:\", shortest(n))\n",
+        "tests": [
+          {
+            "stdin": "8 3 10 1 6 null 14 null null 4 7 13\n",
+            "output": "depth 0: 1 of 1\ndepth 1: 2 of 2\ndepth 2: 3 of 4\ndepth 3: 3 of 8\nnodes: 9\nheight: 4\nshortest possible: 4"
+          },
+          {
+            "stdin": "1 null 2 null 3 null 4\n",
+            "output": "depth 0: 1 of 1\ndepth 1: 1 of 2\ndepth 2: 1 of 4\ndepth 3: 1 of 8\nnodes: 4\nheight: 4\nshortest possible: 3"
+          },
+          {
+            "stdin": "4 2 6 1 3 5 7\n",
+            "output": "depth 0: 1 of 1\ndepth 1: 2 of 2\ndepth 2: 4 of 4\nnodes: 7\nheight: 3\nshortest possible: 3"
+          },
+          {
+            "stdin": "5\n",
+            "output": "depth 0: 1 of 1\nnodes: 1\nheight: 1\nshortest possible: 1"
+          }
+        ],
+        "hints": [
+          "The function returns nothing. It only changes the `counts` list, which every call shares.",
+          "The left child is visited before anything else at its depth, so `depth` can only ever be equal to `len(counts)` or less than it.",
+          "The height printed is `len(counts)`. If it is 0, the function is not appending."
+        ]
+      }
+    },
+    {
+      "title": "Two extreme shapes",
+      "body": "The same values can be linked into very different trees.\n\n```diagram tree-two-shapes\nSeven nodes as a full tree of 3 levels, and the same seven as a chain of 7 levels.\n```\n\nOn the left every level is full. A tree like this is called **balanced**: its height is close to the smallest possible, about log₂ n. On the right every node has one child. This tree is a linked list with an unused `left` in every node, and its height is n.\n\nTwo facts about the balanced shape are worth keeping. First, the bottom level of a full tree holds more than half the nodes: 4 of the 7 here, 512 of 1,023. So most nodes sit at the greatest depth, and the average node is nearly as far from the root as the deepest one. Second, that greatest depth is still small, because it grows by one each time the size doubles.\n\nIn a chain the depths are 0, 1, 2, up to n - 1, so the average node is about n / 2 hops down.\n\nEverything in the next three lessons costs a walk from the root down one path: O(height). On a balanced tree that is O(log n). On a chain it is O(n), no better than the linked list it has become.",
+      "example": {
+        "title": "The same values, two heights",
+        "prompt": "Build a balanced tree and a chain from the values 1 to n, and print both heights for three sizes.",
+        "code": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_balanced(lo, hi):\n    # A tree of the values lo to hi with the middle value on top.\n    if lo > hi:\n        return None\n    mid = (lo + hi) // 2\n    return TreeNode(mid, build_balanced(lo, mid - 1), build_balanced(mid + 1, hi))\n\n\ndef build_chain(lo, hi):\n    # The same values, each one the right child of the one before it.\n    root = TreeNode(lo)\n    node = root\n    for val in range(lo + 1, hi + 1):\n        node.right = TreeNode(val)\n        node = node.right\n    return root\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\nfor n in [7, 100, 500]:\n    balanced = build_balanced(1, n)\n    chain = build_chain(1, n)\n    print(f\"{n:>3} nodes: balanced height {height(balanced)}, chain height {height(chain)}\")\n",
+        "output": "  7 nodes: balanced height 3, chain height 7\n100 nodes: balanced height 7, chain height 100\n500 nodes: balanced height 9, chain height 500",
+        "explanation": "`build_balanced` puts the middle value on top and builds each half the same way. Each half has at most half the values, so the levels run out after about log₂ n steps.\n\n`build_chain` hangs each new node on the right of the last one. It uses a loop, as a linked list would.\n\nWith 7 nodes the heights are 3 and 7. With 500 they are 9 and 500. The balanced height went from 3 to 9 while the size grew about 70 times.\n\nThe sizes stop at 500 for a reason. `height` calls itself once for every level, and Python allows about 1,000 calls inside one another. A chain of 5,000 nodes would stop this program with a `RecursionError`. The next lesson measures that and works around it."
+      },
+      "practice": {
+        "title": "The average depth",
+        "prompt": "Measure how far the average node is from the root in a balanced tree and in a chain of the same size.\n\nThe input is one number, n. The starter builds both trees from the values 1 to n.\n\nWrite `total_depth(node, depth)`, which returns the sum of the depths of every node in the subtree, where `node` itself is at `depth`.\n\n1. An empty subtree adds 0.\n2. Otherwise the answer is `depth`, plus the total for the left child, plus the total for the right child. Both children are at `depth + 1`.\n\nThe starter prints each tree's height, its total depth, and the average, which is the total divided by n.\n\nInput:\n\n```text\n7\n```\n\nExpected output:\n\n```text\nbalanced: height 3, total depth 10, average 1.43\nchain: height 7, total depth 21, average 3.00\n```",
+        "starter": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_balanced(lo, hi):\n    # A tree of the values lo to hi with the middle value on top.\n    if lo > hi:\n        return None\n    mid = (lo + hi) // 2\n    return TreeNode(mid, build_balanced(lo, mid - 1), build_balanced(mid + 1, hi))\n\n\ndef build_chain(lo, hi):\n    # The same values, each one the right child of the one before it.\n    root = TreeNode(lo)\n    node = root\n    for val in range(lo + 1, hi + 1):\n        node.right = TreeNode(val)\n        node = node.right\n    return root\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\ndef total_depth(node, depth):\n    # TODO: return this node's depth plus the totals of both subtrees\n    return 0\n\n\nn = int(input())\nfor name, root in [(\"balanced\", build_balanced(1, n)), (\"chain\", build_chain(1, n))]:\n    total = total_depth(root, 0)\n    print(f\"{name}: height {height(root)}, total depth {total}, average {total / n:.2f}\")\n",
+        "solution": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef build_balanced(lo, hi):\n    # A tree of the values lo to hi with the middle value on top.\n    if lo > hi:\n        return None\n    mid = (lo + hi) // 2\n    return TreeNode(mid, build_balanced(lo, mid - 1), build_balanced(mid + 1, hi))\n\n\ndef build_chain(lo, hi):\n    # The same values, each one the right child of the one before it.\n    root = TreeNode(lo)\n    node = root\n    for val in range(lo + 1, hi + 1):\n        node.right = TreeNode(val)\n        node = node.right\n    return root\n\n\ndef height(node):\n    if node is None:\n        return 0\n    return 1 + max(height(node.left), height(node.right))\n\n\ndef total_depth(node, depth):\n    if node is None:\n        return 0\n    return depth + total_depth(node.left, depth + 1) + total_depth(node.right, depth + 1)\n\n\nn = int(input())\nfor name, root in [(\"balanced\", build_balanced(1, n)), (\"chain\", build_chain(1, n))]:\n    total = total_depth(root, 0)\n    print(f\"{name}: height {height(root)}, total depth {total}, average {total / n:.2f}\")\n",
+        "tests": [
+          {
+            "stdin": "7\n",
+            "output": "balanced: height 3, total depth 10, average 1.43\nchain: height 7, total depth 21, average 3.00"
+          },
+          {
+            "stdin": "2\n",
+            "output": "balanced: height 2, total depth 1, average 0.50\nchain: height 2, total depth 1, average 0.50"
+          },
+          {
+            "stdin": "100\n",
+            "output": "balanced: height 7, total depth 480, average 4.80\nchain: height 100, total depth 4950, average 49.50"
+          },
+          {
+            "stdin": "500\n",
+            "output": "balanced: height 9, total depth 3498, average 7.00\nchain: height 500, total depth 124750, average 249.50"
+          }
+        ],
+        "hints": [
+          "This is the shape of `size`, with `depth` in place of the 1.",
+          "The depth is passed down, as `show` did in the first example: the children get `depth + 1`.",
+          "For 7 nodes the balanced tree has depths 0, 1, 1, 2, 2, 2, 2, which add up to 10."
+        ]
+      }
+    }
+  ],
+  "recap": "- A binary tree node holds a value and two links, `left` and `right`. The root is the only way in, so reaching a node costs its depth in hops.\n- Depth counts hops from the root. Height counts levels, so it is the largest depth plus 1. Size is the number of nodes.\n- Level d has room for `2 ** d` nodes, and a tree of h levels holds at most `2 ** h - 1`.\n- A tree of n nodes is at least about log₂ n levels tall and at most n levels tall.\n- A balanced tree is near the short end. A chain is the tall end, and it behaves like a linked list."
+}

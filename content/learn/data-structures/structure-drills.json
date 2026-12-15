@@ -1,0 +1,158 @@
+{
+  "id": "structure-drills",
+  "title": "Structure Drills",
+  "section": "Choosing a Structure",
+  "summary": "Four problems that do not name their structure. Answer the three questions for each, then build it: a queue, a heap, a sorted list, and a stack.",
+  "intro": "Real problems do not arrive with a structure's name on them. They arrive as a story about jobs, rooms, shops, or folders, and finding the structure is the first half of the work. Each part of this lesson is one such story. The worked example answers the three questions and then writes the program. The practice gives you a new story to answer for yourself.",
+  "steps": [
+    {
+      "title": "Taking turns",
+      "body": "A processor shares its time among jobs. Each job needs some number of time units. The job at the front of the line runs for at most 3 units. A job that is done leaves, and a job that is not goes to the back of the line with what it still needs. The program reports when each job finishes.\n\nBefore any code, the three questions:\n\n| Question | Answer |\n| --- | --- |\n| Which operations run most? | take the job at the front, add a job at the back, once for every turn |\n| What order is needed? | arrival order, where a job that comes back counts as a new arrival |\n| How often does the slow operation run? | a queue is slow in the middle, and nothing here touches the middle |\n\nFront and back in O(1) and arrival order is a queue, so the program uses `collections.deque` with `popleft` and `append`. A plain list would give the right answers too, but `pop(0)` shifts every waiting job on every turn.",
+      "example": {
+        "title": "Three units each",
+        "prompt": "Run four jobs in turns of at most 3 time units, and print the time each one finishes.",
+        "code": "from collections import deque\n\nTURN = 3\njobs = deque([(\"report\", 7), (\"backup\", 2), (\"email\", 4), (\"scan\", 9)])\nclock = 0\nturns = 0\nwhile jobs:\n    name, needed = jobs.popleft()\n    run = min(TURN, needed)\n    clock += run\n    turns += 1\n    if needed > run:\n        jobs.append((name, needed - run))\n    else:\n        print(f\"{name} finished at {clock}\")\nprint(\"turns:\", turns)\n",
+        "output": "backup finished at 5\nemail finished at 15\nreport finished at 19\nscan finished at 22\nturns: 9",
+        "explanation": "Each pass of the loop is one turn: take the front job, run it for 3 units or for what it still needs, and either print its finish time or append it with the rest.\n\n`backup` needs only 2 units, so it finishes on its first turn, at time 5, ahead of `report`, which arrived first but needs three turns. A short job never waits behind a long one for more than one round. That is the point of taking turns.\n\nThe 22 units of work took 9 turns, and each turn cost one `popleft` and at most one `append`. The cost of the scheduling is O(1) per turn, however many jobs are waiting."
+      },
+      "practice": {
+        "title": "Undo with a limit",
+        "prompt": "An editor remembers the last few actions so they can be undone. It has a limit: when a new action arrives and the memory is full, the oldest action is forgotten to make room. Undo takes back the newest action that is still remembered.\n\nThe first input line is the limit, at least 1. The second is a row of tokens. A word is an action to remember, and `<` is an undo.\n\nAnswer the three questions first. Which ends of the memory does the program add to and remove from?\n\n1. For a word: when `remembered` already holds `limit` actions, remove the oldest. Then add the word as the newest.\n2. For `<`: when nothing is remembered, print `nothing to undo`. Otherwise remove the newest action and print `undo` and the action.\n\nThe starter makes `remembered` and prints what is left at the end, oldest first.\n\nInput:\n\n```text\n3\ncut paste bold italic < < type < < <\n```\n\nExpected output:\n\n```text\nundo italic\nundo bold\nundo type\nundo paste\nnothing to undo\nremembered: nothing\n```",
+        "starter": "from collections import deque\n\nlimit = int(input())\nremembered = deque()\nfor token in input().split():\n    # TODO: remember a word, forgetting the oldest when the memory is full.\n    # For \"<\", undo the newest action or say there is nothing to undo.\n    pass\n\nprint(\"remembered:\", \" \".join(remembered) or \"nothing\")\n",
+        "solution": "from collections import deque\n\nlimit = int(input())\nremembered = deque()\nfor token in input().split():\n    if token == \"<\":\n        if remembered:\n            print(\"undo\", remembered.pop())\n        else:\n            print(\"nothing to undo\")\n    else:\n        if len(remembered) == limit:\n            remembered.popleft()\n        remembered.append(token)\n\nprint(\"remembered:\", \" \".join(remembered) or \"nothing\")\n",
+        "tests": [
+          {
+            "stdin": "3\ncut paste bold italic < < type < < <\n",
+            "output": "undo italic\nundo bold\nundo type\nundo paste\nnothing to undo\nremembered: nothing"
+          },
+          {
+            "stdin": "1\na b < < c\n",
+            "output": "undo b\nnothing to undo\nremembered: c"
+          },
+          {
+            "stdin": "5\n< x y < z\n",
+            "output": "nothing to undo\nundo y\nremembered: x z"
+          }
+        ],
+        "hints": [
+          "New actions go on at one end, and undo takes from that same end. Forgetting the oldest takes from the other end. Work at both ends in O(1) is a deque.",
+          "For a word: `if len(remembered) == limit: remembered.popleft()`, then `remembered.append(token)`.",
+          "For `<`: when `remembered` is not empty, print `\"undo\", remembered.pop()`. Otherwise print `nothing to undo`."
+        ]
+      }
+    },
+    {
+      "title": "The lowest number that is free",
+      "body": "A hotel has rooms numbered from 1. Each arriving guest gets the free room with the lowest number. Guests check out in any order, and their rooms become free again.\n\n| Question | Answer |\n| --- | --- |\n| Which operations run most? | take the lowest free number, and put a number back |\n| What order is needed? | only the smallest, one at a time |\n| How often does the slow operation run? | a heap is slow at finding any other item, and the program never looks for one |\n\nTaking the smallest and adding, both in O(log n), with no need for the rest in order: a heap of the free room numbers.\n\nTwo other candidates fail on the third question. A sorted list gives the smallest at once, but a room that comes back has to be inserted in its place, which shifts. A set of free numbers adds and removes in O(1), but finding its smallest means looking at every number.\n\nThe program has a second need: at checkout it must know which room a guest holds. That is a lookup by name, so a dict stands beside the heap.",
+      "example": {
+        "title": "Rooms for guests",
+        "prompt": "Give each arriving guest the lowest free room of five, free the rooms of guests who leave, and turn guests away when the hotel is full.",
+        "code": "import heapq\n\nfree = [1, 2, 3, 4, 5]\nroom_of = {}\nevents = [\"in ana\", \"in ben\", \"in cy\", \"out ana\", \"in dee\", \"out ben\", \"out cy\",\n          \"in eli\", \"in fay\", \"in gus\", \"in hal\", \"in ivy\"]\nfor event in events:\n    kind, guest = event.split()\n    if kind == \"out\":\n        room = room_of.pop(guest)\n        heapq.heappush(free, room)\n        print(f\"{guest} leaves room {room}\")\n    elif free:\n        room_of[guest] = heapq.heappop(free)\n        print(f\"{guest} gets room {room_of[guest]}\")\n    else:\n        print(f\"no room for {guest}\")\nprint(\"free:\", sorted(free))\n",
+        "output": "ana gets room 1\nben gets room 2\ncy gets room 3\nana leaves room 1\ndee gets room 1\nben leaves room 2\ncy leaves room 3\neli gets room 2\nfay gets room 3\ngus gets room 4\nhal gets room 5\nno room for ivy\nfree: []",
+        "explanation": "`free` starts as a sorted list, and a sorted list already obeys the heap rule, so it needs no `heapify`.\n\nAfter ana leaves, room 1 is back in the heap, and dee gets it even though rooms 4 and 5 have never been used. Rooms 2 and 3 come back next, and eli and fay take them in number order. The heap does not care in which order rooms were pushed. It always hands back the lowest.\n\n`room_of.pop(guest)` reads the guest's room and removes the entry in one step. When ivy arrives, `free` is empty, which a plain truth test detects."
+      },
+      "practice": {
+        "title": "Checkout lanes",
+        "prompt": "A shop has several checkout lanes and one line of customers. Each customer needs some number of minutes at a lane. The customer at the head of the line goes to the lane that becomes free first. When two lanes become free at the same minute, the lane with the lower number wins. Every lane is free at minute 0.\n\nThe first input line is the number of lanes. The second is the minutes each customer needs, in line order.\n\nAnswer the three questions first. What does the program take, again and again, and what does it put back?\n\nFor each customer, print a line like `customer 1: lane 1, done at 5`. The starter makes `free_at`, a list with one `(minute, lane)` entry for each lane, and prints the minute the last lane is done.\n\nInput:\n\n```text\n2\n5 3 4 1 6\n```\n\nExpected output:\n\n```text\ncustomer 1: lane 1, done at 5\ncustomer 2: lane 2, done at 3\ncustomer 3: lane 2, done at 7\ncustomer 4: lane 1, done at 6\ncustomer 5: lane 1, done at 12\nall done at 12\n```",
+        "starter": "import heapq\n\nlanes = int(input())\ncustomers = [int(x) for x in input().split()]\nfree_at = [(0, lane) for lane in range(1, lanes + 1)]\n# TODO: send each customer to the lane that is free first, print the line,\n# and record when that lane is free again.\n\nprint(\"all done at\", max(free_at)[0])\n",
+        "solution": "import heapq\n\nlanes = int(input())\ncustomers = [int(x) for x in input().split()]\nfree_at = [(0, lane) for lane in range(1, lanes + 1)]\nfor i in range(len(customers)):\n    start, lane = heapq.heappop(free_at)\n    done = start + customers[i]\n    heapq.heappush(free_at, (done, lane))\n    print(f\"customer {i + 1}: lane {lane}, done at {done}\")\n\nprint(\"all done at\", max(free_at)[0])\n",
+        "tests": [
+          {
+            "stdin": "2\n5 3 4 1 6\n",
+            "output": "customer 1: lane 1, done at 5\ncustomer 2: lane 2, done at 3\ncustomer 3: lane 2, done at 7\ncustomer 4: lane 1, done at 6\ncustomer 5: lane 1, done at 12\nall done at 12"
+          },
+          {
+            "stdin": "3\n2 2 2 2 9 1 1\n",
+            "output": "customer 1: lane 1, done at 2\ncustomer 2: lane 2, done at 2\ncustomer 3: lane 3, done at 2\ncustomer 4: lane 1, done at 4\ncustomer 5: lane 2, done at 11\ncustomer 6: lane 3, done at 3\ncustomer 7: lane 3, done at 4\nall done at 11"
+          },
+          {
+            "stdin": "1\n4 4 3\n",
+            "output": "customer 1: lane 1, done at 4\ncustomer 2: lane 1, done at 8\ncustomer 3: lane 1, done at 11\nall done at 11"
+          }
+        ],
+        "hints": [
+          "\"The lane that becomes free first\" is the smallest minute, taken one at a time and put back changed. That is a heap of `(minute, lane)` entries. The starter's list is in sorted order, so it is a heap already.",
+          "For each customer: `start, lane = heapq.heappop(free_at)`. The customer is done at `start` plus the minutes they need.",
+          "Push `(done, lane)` back and print the line. Tuples compare by minute first and lane second, which is exactly the tie rule."
+        ]
+      }
+    },
+    {
+      "title": "The nearest one",
+      "body": "A chain has shops along one long road, each at some kilometer mark. For each customer, the program finds the shop nearest to their home. The shops are known in advance, and the customers keep coming.\n\n| Question | Answer |\n| --- | --- |\n| Which operations run most? | \"which shop is nearest to this mark?\", once for every customer |\n| What order is needed? | sorted by position: the nearest shop is a neighbor in that order |\n| How often does the slow operation run? | a sorted list is slow to insert into, and shops are loaded once |\n\n\"Nearest\" is a question about order, so a hash table cannot help: the customer's own mark is almost never a key. In a sorted list, the nearest shop is one of two: the first shop at or past the customer's mark, or the shop just before it. A binary search finds that spot in O(log n).\n\nThe data never changes, so the sorted list's slow insert never runs. Sort once, then use `bisect_left` for every customer. A search tree would also work, and would only be worth its extra code if shops opened and closed all the time.",
+      "example": {
+        "title": "The nearest shop",
+        "prompt": "Sort five shops by kilometer mark, then find the nearest shop for each of six customers.",
+        "code": "from bisect import bisect_left\n\n\ndef nearest(shops, home):\n    i = bisect_left(shops, home)\n    if i == 0:\n        return shops[0]\n    if i == len(shops):\n        return shops[-1]\n    before = shops[i - 1]\n    after = shops[i]\n    if home - before <= after - home:\n        return before\n    return after\n\n\nshops = sorted([42, 7, 88, 19, 63])\nprint(\"shops:\", shops)\nfor home in [5, 20, 30, 64, 95, 42]:\n    shop = nearest(shops, home)\n    print(f\"home at {home}: shop at {shop}, {abs(shop - home)} km away\")\n",
+        "output": "shops: [7, 19, 42, 63, 88]\nhome at 5: shop at 7, 2 km away\nhome at 20: shop at 19, 1 km away\nhome at 30: shop at 19, 11 km away\nhome at 64: shop at 63, 1 km away\nhome at 95: shop at 88, 7 km away\nhome at 42: shop at 42, 0 km away",
+        "explanation": "`bisect_left(shops, home)` is the index of the first shop at or past `home`. The shop at that index and the one before it are the only two that can be nearest, because every other shop is farther along on one side or the other.\n\nTwo ends need care. An index of 0 means every shop is at or past the customer, so the first shop wins. An index equal to the length means every shop is before the customer, so the last one wins. The home at 5 and the home at 95 show the two cases.\n\nThe home at 30 lies between 19 and 42. It is 11 from one and 12 from the other, so 19 wins. The home at 42 stands on a shop, and the distance is 0."
+      },
+      "practice": {
+        "title": "The next bus",
+        "prompt": "A bus stop has a timetable of departure times, in minutes after midnight. Riders arrive at the stop at different times. For each rider, find the first bus that leaves at or after their arrival, and how long they wait.\n\nThe first input line is the departure times, in no particular order. The second is the riders' arrival times. The starter reads both.\n\nAnswer the three questions first. The timetable is read once, and every rider asks the same kind of question about it.\n\nFor each rider, in the order given, print a line like `rider at 500: bus at 505, wait 5`. When no bus leaves at or after the rider's arrival, print `rider at 900: no more buses`.\n\nInput:\n\n```text\n540 505 480 620 510\n500 505 300 511 620 621\n```\n\nExpected output:\n\n```text\nrider at 500: bus at 505, wait 5\nrider at 505: bus at 505, wait 0\nrider at 300: bus at 480, wait 180\nrider at 511: bus at 540, wait 29\nrider at 620: bus at 620, wait 0\nrider at 621: no more buses\n```",
+        "starter": "from bisect import bisect_left\n\nbuses = [int(x) for x in input().split()]\nriders = [int(x) for x in input().split()]\n# TODO: put the timetable in an order that makes \"the first bus at or after t\"\n# cheap, then answer every rider.\n",
+        "solution": "from bisect import bisect_left\n\nbuses = [int(x) for x in input().split()]\nriders = [int(x) for x in input().split()]\nbuses.sort()\nfor rider in riders:\n    i = bisect_left(buses, rider)\n    if i == len(buses):\n        print(f\"rider at {rider}: no more buses\")\n    else:\n        print(f\"rider at {rider}: bus at {buses[i]}, wait {buses[i] - rider}\")\n",
+        "tests": [
+          {
+            "stdin": "540 505 480 620 510\n500 505 300 511 620 621\n",
+            "output": "rider at 500: bus at 505, wait 5\nrider at 505: bus at 505, wait 0\nrider at 300: bus at 480, wait 180\nrider at 511: bus at 540, wait 29\nrider at 620: bus at 620, wait 0\nrider at 621: no more buses"
+          },
+          {
+            "stdin": "60\n60 59 61\n",
+            "output": "rider at 60: bus at 60, wait 0\nrider at 59: bus at 60, wait 1\nrider at 61: no more buses"
+          },
+          {
+            "stdin": "30 10 20 10\n10 11 25 0\n",
+            "output": "rider at 10: bus at 10, wait 0\nrider at 11: bus at 20, wait 9\nrider at 25: bus at 30, wait 5\nrider at 0: bus at 10, wait 10"
+          }
+        ],
+        "hints": [
+          "\"The first one at or after\" is a question about sorted order. Sort the timetable once with `buses.sort()`, before the loop.",
+          "`bisect_left(buses, rider)` is the index of the first departure that is not before the rider's arrival.",
+          "When that index equals `len(buses)`, every bus has left. Otherwise the bus is `buses[i]` and the wait is `buses[i] - rider`."
+        ]
+      }
+    },
+    {
+      "title": "Backing out",
+      "body": "A path such as `photos/2024/../2025/./trips` names a folder by a list of moves. A name goes into that folder. Two dots go back up to the folder above. One dot stays where it is. The program turns such a path into the plain one that leads to the same place, here `/photos/2025/trips`.\n\n| Question | Answer |\n| --- | --- |\n| Which operations run most? | add a folder at the end of the route, and take the last one back off |\n| What order is needed? | going back removes the newest folder first |\n| How often does the slow operation run? | a stack is slow below the top, and the middle of the route is read only once, at the end |\n\nAdding and removing at one end, newest first, is a stack, and a Python list is one. Each part of the path is pushed or popped once, so the whole job is O(n) for a path of n parts.\n\nThe stack is not in the story. It appears once you see that \"go back up\" always undoes the most recent move that is still standing. Any problem with that shape is a stack problem, whatever it is about.",
+      "example": {
+        "title": "The plain path",
+        "prompt": "Simplify four paths. A double dot at the top has nowhere to go and is ignored, and so is an empty part between two slashes.",
+        "code": "def simplify(path):\n    route = []\n    for part in path.split(\"/\"):\n        if part == \"..\":\n            if route:\n                route.pop()\n        elif part != \".\" and part != \"\":\n            route.append(part)\n    return \"/\" + \"/\".join(route)\n\n\npaths = [\"photos/2024/../2025/./trips\", \"a/b/c/../../d\", \"../x//y/\", \"a/../..\"]\nfor path in paths:\n    print(f\"{path}  ->  {simplify(path)}\")\n",
+        "output": "photos/2024/../2025/./trips  ->  /photos/2025/trips\na/b/c/../../d  ->  /a/d\n../x//y/  ->  /x/y\na/../..  ->  /",
+        "explanation": "`route` is the stack. A folder name is pushed. A double dot pops, after checking that there is something to pop. A single dot and an empty part do nothing.\n\nIn the second path, `a`, `b`, and `c` are pushed, the two double dots pop `c` and then `b`, and `d` is pushed onto `a`. The third path starts by going up from the top, which is ignored, and its doubled and trailing slashes produce empty parts that are skipped. The last path backs out of everything and is left at the top, `/`.\n\nReading the answer is the only time the program looks below the top of the stack, and it does that once, with `join`."
+      },
+      "practice": {
+        "title": "Pairs that vanish",
+        "prompt": "A row of tiles is laid down one tile at a time, left to right. Whenever a new tile lands next to a tile with the same letter, both vanish. That can bring two more equal tiles together later: in `abba` the two b tiles vanish, and then the second a lands next to the first.\n\nThe input is one line of tiles. The starter reads it into `tiles`, a string, and gives you an empty list `left` and a counter `pairs`.\n\nAnswer the three questions first. Which tile can a new tile vanish with?\n\nGo through the tiles once. Print nothing in the loop. The starter prints the tiles that are left, in order, and the number of pairs that vanished.\n\nThe last test is a row of 400,008 tiles. Rebuilding the row after every pair will not finish in time.\n\nInput:\n\n```text\ncabbad\n```\n\nExpected output:\n\n```text\nleft: cd\npairs removed: 2\n```",
+        "starter": "def read_tiles():\n    # A line holds the tiles themselves, or \"make count\" for a long made-up row.\n    line = input().strip()\n    if line.startswith(\"make \"):\n        half = [chr(97 + (i * 7) % 26) for i in range(int(line.split()[1]))]\n        return \"start\" + \"\".join(half) + \"\".join(reversed(half)) + \"end\"\n    return line\n\n\ntiles = read_tiles()\nleft = []\npairs = 0\n# TODO: go through tiles once. A tile vanishes with the tile before it when\n# they match. Otherwise it stays, for now.\n\nprint(\"left:\", \"\".join(left) or \"nothing\")\nprint(\"pairs removed:\", pairs)\n",
+        "solution": "def read_tiles():\n    # A line holds the tiles themselves, or \"make count\" for a long made-up row.\n    line = input().strip()\n    if line.startswith(\"make \"):\n        half = [chr(97 + (i * 7) % 26) for i in range(int(line.split()[1]))]\n        return \"start\" + \"\".join(half) + \"\".join(reversed(half)) + \"end\"\n    return line\n\n\ntiles = read_tiles()\nleft = []\npairs = 0\nfor tile in tiles:\n    if left and left[-1] == tile:\n        left.pop()\n        pairs += 1\n    else:\n        left.append(tile)\n\nprint(\"left:\", \"\".join(left) or \"nothing\")\nprint(\"pairs removed:\", pairs)\n",
+        "tests": [
+          {
+            "stdin": "cabbad\n",
+            "output": "left: cd\npairs removed: 2"
+          },
+          {
+            "stdin": "aabbcc\n",
+            "output": "left: nothing\npairs removed: 3"
+          },
+          {
+            "stdin": "abcba\n",
+            "output": "left: abcba\npairs removed: 0"
+          },
+          {
+            "stdin": "make 200000\n",
+            "output": "left: startend\npairs removed: 200000"
+          }
+        ],
+        "hints": [
+          "A new tile can only vanish with the newest tile that is still standing. Newest first, at one end only, is a stack, and `left` is that stack.",
+          "For each tile: when `left` is not empty and `left[-1] == tile`, pop and add 1 to `pairs`.",
+          "Otherwise append the tile to `left`."
+        ]
+      }
+    }
+  ],
+  "recap": "- A problem names jobs, rooms, shops, or folders, never a structure. The three questions turn the story into operations, an order, and a slow side to stay off.\n- Work at the front and the back is a queue or a deque. Work at one end, newest first, is a stack.\n- \"The smallest, one at a time\" is a heap. \"The nearest\", \"the next\", and \"between\" are questions about sorted order.\n- A lookup by name is a dict, and it often stands beside the structure that keeps the order.\n\nThat is the end of the course. You can now say what a structure costs before you use it, and build it when the library does not have it. Learn Algorithms with Python takes it from here, with sorting, searching, recursion, and the algorithms that run on graphs."
+}

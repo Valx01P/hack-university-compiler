@@ -1,0 +1,170 @@
+{
+  "id": "graph-traversal-costs",
+  "title": "What a Traversal Costs",
+  "section": "Graphs",
+  "summary": "Count every step of the frontier loop to get O(V + E), then measure when to mark a vertex, how large the frontier grows, and what finding groups costs.",
+  "intro": "The Deques lesson ended with one loop that explores a graph: take a vertex from the frontier, look at its neighbors, and add the ones not seen before. It promised that this section would come back with the full costs. This lesson counts the loop's time, then the memory its frontier needs, and then what changes when the graph is in several pieces.",
+  "steps": [
+    {
+      "title": "Every vertex once, every edge twice",
+      "body": "A **traversal** is a run of that loop until the frontier is empty. Count how often each of its steps can happen on a graph stored as adjacency lists.\n\n| Step | How many times | Cost of one |\n|---|---|---|\n| Take a vertex from the frontier | once for each vertex reached, at most V | O(1) |\n| Look at one neighbor and test it against `seen` | once for each entry of the lists read, at most 2E | O(1) on average |\n| Add a new vertex to `seen` and to the frontier | at most V | O(1) |\n\nA vertex enters the frontier only if it is not in `seen`, and it is added to `seen` at that moment. So it enters once and is taken once. When it is taken, the loop reads its whole neighbor list, which is its degree. The degrees add up to 2E, so an undirected edge is looked at twice, once from each end. In a directed graph each edge is stored once and looked at once.\n\nThe total is V takes and 2E looks, which is **O(V + E)**. Both letters are needed. With every possible edge, E is about V² / 2, and the looks are nearly all of the work. With very few edges the graph falls into pieces, and the last part of this lesson shows that the V then counts on its own.\n\nThe count depends on the store. An adjacency matrix has no list to read, only a row of V cells to scan, so each take costs V looks and the traversal is O(V²) however few edges there are.",
+      "example": {
+        "title": "Takes and looks on four shapes",
+        "prompt": "Add two counters to the frontier loop, one for takes and one for looks. Run it on four graphs of 1,000 vertices with very different numbers of edges.",
+        "code": "from collections import deque\n\n\ndef make(n, edges):\n    adj = {}\n    for v in range(n):\n        adj[v] = []\n    for a, b in edges:\n        adj[a].append(b)\n        adj[b].append(a)\n    return adj\n\n\ndef traverse(adj, start):\n    frontier = deque([start])\n    seen = {start}\n    takes = 0\n    looks = 0\n    while frontier:\n        v = frontier.popleft()\n        takes += 1\n        for nxt in adj[v]:\n            looks += 1\n            if nxt not in seen:\n                seen.add(nxt)\n                frontier.append(nxt)\n    return takes, looks\n\n\nn = 1000\nshapes = {\n    \"chain\": [(v, v + 1) for v in range(n - 1)],\n    \"ring\": [(v, (v + 1) % n) for v in range(n)],\n    \"star\": [(0, v) for v in range(1, n)],\n    \"every pair\": [(a, b) for a in range(n) for b in range(a + 1, n)],\n}\nfor name in shapes:\n    edges = shapes[name]\n    takes, looks = traverse(make(n, edges), 0)\n    print(f\"{name}: V {n:,}, E {len(edges):,}, takes {takes:,}, looks {looks:,}\")\n",
+        "output": "chain: V 1,000, E 999, takes 1,000, looks 1,998\nring: V 1,000, E 1,000, takes 1,000, looks 2,000\nstar: V 1,000, E 999, takes 1,000, looks 1,998\nevery pair: V 1,000, E 499,500, takes 1,000, looks 999,000",
+        "explanation": "`make` builds adjacency lists for vertices numbered from 0, with each edge stored at both of its ends.\n\nEvery shape gives 1,000 takes, one for each vertex. The looks are exactly twice the edges each time: 1,998 for the chain, 2,000 for the ring, and 999,000 for the graph that joins every pair.\n\nThe first three graphs have about as many edges as vertices, and the traversal costs a few thousand steps. The last has the same 1,000 vertices and needs about 500 times as many steps, nearly all of them looks. That is the E in O(V + E)."
+      },
+      "practice": {
+        "title": "The same search on a matrix",
+        "prompt": "Write the traversal for a graph stored as an adjacency matrix, and count its work next to the list version.\n\nThe first input line is the number of vertices, numbered from 0. The second holds the edges, like `0-1`. The third is the start vertex.\n\n1. Finish `traverse_matrix(matrix, start)`. It is the same loop as `traverse`, with a deque as the frontier, taking the oldest first.\n2. A matrix has no neighbor list. For the vertex `v` you took, go through every `nxt` in `range(len(matrix))` and add 1 to `looks` for each. `nxt` is a neighbor when `matrix[v][nxt]` is 1.\n3. Return `takes` and `looks`.\n\nThe starter builds both stores, holds `traverse`, and prints both counts.\n\nInput:\n\n```text\n5\n0-1 0-2 1-2 2-3\n0\n```\n\nExpected output:\n\n```text\nlists:  takes 4, looks 8\nmatrix: takes 4, looks 20\n```",
+        "starter": "from collections import deque\n\nn = int(input())\nadj = {}\nfor v in range(n):\n    adj[v] = []\nmatrix = [[0] * n for row in range(n)]\nfor token in input().split():\n    a, b = [int(x) for x in token.split(\"-\")]\n    adj[a].append(b)\n    adj[b].append(a)\n    matrix[a][b] = 1\n    matrix[b][a] = 1\nstart = int(input())\n\n\ndef traverse(adj, start):\n    frontier = deque([start])\n    seen = {start}\n    takes = 0\n    looks = 0\n    while frontier:\n        v = frontier.popleft()\n        takes += 1\n        for nxt in adj[v]:\n            looks += 1\n            if nxt not in seen:\n                seen.add(nxt)\n                frontier.append(nxt)\n    return takes, looks\n\n\ndef traverse_matrix(matrix, start):\n    takes = 0\n    looks = 0\n    # TODO: run the frontier loop, scanning row v of the matrix for the neighbors of v\n    return takes, looks\n\n\ntakes, looks = traverse(adj, start)\nprint(f\"lists:  takes {takes}, looks {looks}\")\ntakes, looks = traverse_matrix(matrix, start)\nprint(f\"matrix: takes {takes}, looks {looks}\")\n",
+        "solution": "from collections import deque\n\nn = int(input())\nadj = {}\nfor v in range(n):\n    adj[v] = []\nmatrix = [[0] * n for row in range(n)]\nfor token in input().split():\n    a, b = [int(x) for x in token.split(\"-\")]\n    adj[a].append(b)\n    adj[b].append(a)\n    matrix[a][b] = 1\n    matrix[b][a] = 1\nstart = int(input())\n\n\ndef traverse(adj, start):\n    frontier = deque([start])\n    seen = {start}\n    takes = 0\n    looks = 0\n    while frontier:\n        v = frontier.popleft()\n        takes += 1\n        for nxt in adj[v]:\n            looks += 1\n            if nxt not in seen:\n                seen.add(nxt)\n                frontier.append(nxt)\n    return takes, looks\n\n\ndef traverse_matrix(matrix, start):\n    frontier = deque([start])\n    seen = {start}\n    takes = 0\n    looks = 0\n    while frontier:\n        v = frontier.popleft()\n        takes += 1\n        for nxt in range(len(matrix)):\n            looks += 1\n            if matrix[v][nxt] == 1 and nxt not in seen:\n                seen.add(nxt)\n                frontier.append(nxt)\n    return takes, looks\n\n\ntakes, looks = traverse(adj, start)\nprint(f\"lists:  takes {takes}, looks {looks}\")\ntakes, looks = traverse_matrix(matrix, start)\nprint(f\"matrix: takes {takes}, looks {looks}\")\n",
+        "tests": [
+          {
+            "stdin": "5\n0-1 0-2 1-2 2-3\n0\n",
+            "output": "lists:  takes 4, looks 8\nmatrix: takes 4, looks 20"
+          },
+          {
+            "stdin": "6\n0-1 2-3 3-4\n3\n",
+            "output": "lists:  takes 3, looks 4\nmatrix: takes 3, looks 18"
+          },
+          {
+            "stdin": "4\n\n2\n",
+            "output": "lists:  takes 1, looks 0\nmatrix: takes 1, looks 4"
+          },
+          {
+            "stdin": "8\n0-1 1-2 2-3 3-4 4-5 5-6 6-7 7-0\n5\n",
+            "output": "lists:  takes 8, looks 16\nmatrix: takes 8, looks 64"
+          }
+        ],
+        "hints": [
+          "Start as `traverse` does: `frontier = deque([start])` and `seen = {start}`.",
+          "The inner loop is `for nxt in range(len(matrix)):`, and it counts a look for every cell, whether it holds 0 or 1.",
+          "Add `nxt` only when `matrix[v][nxt] == 1 and nxt not in seen`."
+        ]
+      }
+    },
+    {
+      "title": "Mark when you add, not when you take",
+      "body": "The count in the last part leaned on one detail: a vertex goes into `seen` at the moment it goes into the frontier. There is another way to write the loop, and it looks just as natural. Add every unseen neighbor to the frontier, and mark a vertex as seen only when it is taken out.\n\nBoth versions reach the same vertices. The second one skips a vertex it takes twice, so its answers are right. Its costs are not the same.\n\n- **Mark on add.** A vertex is pushed once. The frontier never holds more than V entries.\n- **Mark on take.** A vertex can be pushed once for each edge that leads to it, because nothing stops the second push while the first copy still waits. The frontier can hold about E entries.\n\nThe time is O(V + E) both ways, since the extra pushes are paid for by looks that happen anyway. The memory is O(V) for one and O(E) for the other. On a dense graph, where E is about V² / 2, that is a large gap.",
+      "example": {
+        "title": "Counting the pushes",
+        "prompt": "Write the loop both ways with a list as the stack, and count the pushes and the largest frontier. Run both on a graph that joins every pair of 300 vertices, and on a grid of 100 by 100 cells.",
+        "code": "def make(n, edges):\n    adj = {}\n    for v in range(n):\n        adj[v] = []\n    for a, b in edges:\n        adj[a].append(b)\n        adj[b].append(a)\n    return adj\n\n\ndef mark_on_add(adj, start):\n    frontier = [start]\n    seen = {start}\n    pushes = 1\n    largest = 1\n    while frontier:\n        v = frontier.pop()\n        for nxt in adj[v]:\n            if nxt not in seen:\n                seen.add(nxt)\n                frontier.append(nxt)\n                pushes += 1\n        largest = max(largest, len(frontier))\n    return f\"reached {len(seen):,}, pushes {pushes:,}, largest frontier {largest:,}\"\n\n\ndef mark_on_take(adj, start):\n    frontier = [start]\n    seen = set()\n    pushes = 1\n    largest = 1\n    while frontier:\n        v = frontier.pop()\n        if v in seen:\n            continue\n        seen.add(v)\n        for nxt in adj[v]:\n            if nxt not in seen:\n                frontier.append(nxt)\n                pushes += 1\n        largest = max(largest, len(frontier))\n    return f\"reached {len(seen):,}, pushes {pushes:,}, largest frontier {largest:,}\"\n\n\nn, side = 300, 100\nevery_pair = [(a, b) for a in range(n) for b in range(a + 1, n)]\nacross = [(v, v + 1) for v in range(side * side) if v % side != side - 1]\ndown = [(v, v + side) for v in range(side * side - side)]\nfor name, size, edges in [(\"every pair\", n, every_pair), (\"grid\", side * side, across + down)]:\n    adj = make(size, edges)\n    print(f\"{name}: V {size:,}, E {len(edges):,}\")\n    print(\"  mark on add: \", mark_on_add(adj, 0))\n    print(\"  mark on take:\", mark_on_take(adj, 0))\n",
+        "output": "every pair: V 300, E 44,850\n  mark on add:  reached 300, pushes 300, largest frontier 299\n  mark on take: reached 300, pushes 44,851, largest frontier 44,552\ngrid: V 10,000, E 19,800\n  mark on add:  reached 10,000, pushes 10,000, largest frontier 4,951\n  mark on take: reached 10,000, pushes 19,801, largest frontier 9,802",
+        "explanation": "Both functions reach every vertex of both graphs.\n\nOn the graph that joins every pair, marking on add pushes each of the 300 vertices once. Marking on take pushes 44,851 times, one more than the number of edges, and at its worst the stack holds 44,552 entries for a graph of 300 vertices. Nearly all of them are copies of vertices that are already waiting.\n\nOn the grid the gap is smaller, because a grid is sparse: about twice the pushes and twice the frontier.\n\nThe grid of 10,000 cells is numbered row by row, so the cell to the right of `v` is `v + 1` and the cell below it is `v + side`."
+      },
+      "practice": {
+        "title": "Move the mark",
+        "prompt": "The starter's `explore` marks a vertex as seen when it is taken from the stack. It reaches the right vertices, and it pushes some of them more than once. Change it to mark each vertex when it is added.\n\nThe first input line holds the edges of an undirected graph, like `a-b`. The second is the start vertex.\n\n1. Put the start vertex in `seen` before the loop.\n2. Inside the loop, add a neighbor to `seen` at the moment you append it to the frontier.\n3. Remove the test that skips a vertex taken twice. It can no longer happen.\n\nWhen it is right, `pushes` equals `reached` on every graph.\n\nInput:\n\n```text\na-b a-c b-c c-d\na\n```\n\nExpected output:\n\n```text\nreached: 4\npushes: 4\nlargest frontier: 2\n```",
+        "starter": "adj = {}\nfor token in input().split():\n    a, b = token.split(\"-\")\n    for x, y in [(a, b), (b, a)]:\n        if x not in adj:\n            adj[x] = []\n        adj[x].append(y)\nstart = input()\n\n\ndef explore(adj, start):\n    frontier = [start]\n    seen = set()\n    pushes = 1\n    largest = 1\n    while frontier:\n        v = frontier.pop()\n        if v in seen:\n            continue\n        seen.add(v)\n        for nxt in adj[v]:\n            if nxt not in seen:\n                frontier.append(nxt)\n                pushes += 1\n        largest = max(largest, len(frontier))\n    return len(seen), pushes, largest\n\n\nreached, pushes, largest = explore(adj, start)\nprint(\"reached:\", reached)\nprint(\"pushes:\", pushes)\nprint(\"largest frontier:\", largest)\n",
+        "solution": "adj = {}\nfor token in input().split():\n    a, b = token.split(\"-\")\n    for x, y in [(a, b), (b, a)]:\n        if x not in adj:\n            adj[x] = []\n        adj[x].append(y)\nstart = input()\n\n\ndef explore(adj, start):\n    frontier = [start]\n    seen = {start}\n    pushes = 1\n    largest = 1\n    while frontier:\n        v = frontier.pop()\n        for nxt in adj[v]:\n            if nxt not in seen:\n                seen.add(nxt)\n                frontier.append(nxt)\n                pushes += 1\n        largest = max(largest, len(frontier))\n    return len(seen), pushes, largest\n\n\nreached, pushes, largest = explore(adj, start)\nprint(\"reached:\", reached)\nprint(\"pushes:\", pushes)\nprint(\"largest frontier:\", largest)\n",
+        "tests": [
+          {
+            "stdin": "a-b a-c b-c c-d\na\n",
+            "output": "reached: 4\npushes: 4\nlargest frontier: 2"
+          },
+          {
+            "stdin": "a-b a-c a-d b-c b-d c-d\na\n",
+            "output": "reached: 4\npushes: 4\nlargest frontier: 3"
+          },
+          {
+            "stdin": "p-q q-r r-s s-p x-y\nq\n",
+            "output": "reached: 4\npushes: 4\nlargest frontier: 2"
+          },
+          {
+            "stdin": "1-2 2-3 3-1 3-4 4-5 5-6 6-4\n1\n",
+            "output": "reached: 6\npushes: 6\nlargest frontier: 3"
+          }
+        ],
+        "hints": [
+          "The set starts as `seen = {start}`, not as an empty set.",
+          "Inside `if nxt not in seen:`, call `seen.add(nxt)` before the append.",
+          "Delete the three lines after the pop: the `if v in seen` test, its `continue`, and `seen.add(v)`."
+        ]
+      }
+    },
+    {
+      "title": "How large the frontier grows",
+      "body": "The frontier is the memory a traversal needs beyond `seen`. Its size depends on the end you take from and on the shape of the graph.\n\n```diagram frontier-shapes\nThe same tree searched both ways, each caught at the moment its frontier is largest.\n```\n\n| | Oldest first, a queue | Newest first, a stack |\n|---|---|---|\n| Time | O(V + E) | O(V + E) |\n| The frontier holds | vertices from one level and the next | the vertices left behind along one path |\n| On a tree that branches | the widest level | a few for each level of depth |\n| At worst | V − 1 | V − 1 |\n| First reaches a vertex | by a path with the fewest edges | by some path |\n\nTaking the oldest first finishes one level before the next. On a tree where every vertex has two children, the bottom level is half of all the vertices, and all of it waits at once. Taking the newest first goes down one path and leaves the untaken siblings behind, so it holds far less on a tree like that.\n\nNeither order is always smaller. On a star, the first take adds every other vertex either way. On a grid the stack is the larger one, as the example measures.\n\nA depth-first search is often written as a function that calls itself. Then the path it is on lives on the call stack, one frame for each vertex, and the Stacks lesson showed that Python stops at about 1,000 frames. A loop with its own stack has no such limit.",
+      "example": {
+        "title": "Four shapes, two orders",
+        "prompt": "Measure the largest frontier for both orders on a chain, a star, a tree, and a grid. Then run a recursive search on chains of 500 and of 5,000 vertices.",
+        "code": "from collections import deque\n\n\ndef make(n, edges):\n    adj = {}\n    for v in range(n):\n        adj[v] = []\n    for a, b in edges:\n        adj[a].append(b)\n        adj[b].append(a)\n    return adj\n\n\ndef largest_frontier(adj, newest_first):\n    frontier = deque([0])\n    seen = {0}\n    largest = 1\n    while frontier:\n        v = frontier.pop() if newest_first else frontier.popleft()\n        for nxt in adj[v]:\n            if nxt not in seen:\n                seen.add(nxt)\n                frontier.append(nxt)\n        largest = max(largest, len(frontier))\n    return largest\n\n\ndef visit(adj, v, seen):\n    seen.add(v)\n    for nxt in adj[v]:\n        if nxt not in seen:\n            visit(adj, nxt, seen)\n\n\nside = 100\nacross = [(v, v + 1) for v in range(side * side) if v % side != side - 1]\ndown = [(v, v + side) for v in range(side * side - side)]\nshapes = [\n    (\"chain\", 1000, [(v, v + 1) for v in range(999)]),\n    (\"star\", 1000, [(0, v) for v in range(1, 1000)]),\n    (\"tree\", 1023, [((v - 1) // 2, v) for v in range(1, 1023)]),\n    (\"grid\", side * side, across + down),\n]\nfor name, n, edges in shapes:\n    adj = make(n, edges)\n    print(f\"{name}: V {n:,}, queue {largest_frontier(adj, False):,}, stack {largest_frontier(adj, True):,}\")\n\nfor n in [500, 5000]:\n    adj = make(n, [(v, v + 1) for v in range(n - 1)])\n    seen = set()\n    try:\n        visit(adj, 0, seen)\n        print(f\"recursive visit of a chain of {n:,}: reached {len(seen):,}\")\n    except RecursionError:\n        print(f\"recursive visit of a chain of {n:,}: RecursionError\")\n",
+        "output": "chain: V 1,000, queue 1, stack 1\nstar: V 1,000, queue 999, stack 999\ntree: V 1,023, queue 512, stack 10\ngrid: V 10,000, queue 100, stack 4,951\nrecursive visit of a chain of 500: reached 500\nrecursive visit of a chain of 5,000: RecursionError",
+        "explanation": "The chain never has more than one vertex waiting, and the star has all 999 of its points waiting after the first take. The order makes no difference to either.\n\nThe tree has 1,023 vertices in 10 levels, numbered like a heap, so the parent of `v` is `(v - 1) // 2`. The queue holds the whole bottom level of 512. The stack holds 10.\n\nThe grid goes the other way. The queue holds 100 cells, about one side of the grid. The stack holds 4,951, about half of all the cells. Its path winds through the grid, and it leaves an untaken neighbor behind at almost every step.\n\n`visit` is the same search written with recursion. The chain of 500 is fine. The chain of 5,000 needs 5,000 calls inside one another, and Python raises `RecursionError`. The loop walked a chain of 1,000 and a grid of 10,000 cells with no trouble, because its stack is an ordinary list."
+      },
+      "practice": {
+        "title": "A tree that is never stored",
+        "prompt": "Measure the frontier on an implicit tree. Every vertex has the same number of children, down to a given depth, and `children(v)` computes them. The root is `(0, 0)`.\n\nThe input line holds the number of children of each vertex and the depth of the tree.\n\n1. Finish `search(newest_first)`. Start with the root in a deque. While the frontier is not empty, take a vertex: the newest with `pop()` when `newest_first` is true, the oldest with `popleft()` otherwise. Add 1 to `taken`.\n2. Append every vertex in `children(v)` to the frontier. A tree has one path to each vertex, so no `seen` set is needed.\n3. After the children are added, raise `largest` to the length of the frontier if that is larger.\n\nThe starter holds `children` and prints the number of vertices and the largest frontier for both orders.\n\nInput:\n\n```text\n2 3\n```\n\nExpected output:\n\n```text\nvertices: 15\noldest first: largest frontier 8\nnewest first: largest frontier 4\n```",
+        "starter": "from collections import deque\n\nbranching, depth = [int(x) for x in input().split()]\n\n\ndef children(v):\n    level, i = v\n    if level == depth:\n        return []\n    return [(level + 1, i * branching + k) for k in range(branching)]\n\n\ndef search(newest_first):\n    taken = 0\n    largest = 1\n    # TODO: run the frontier loop from the root (0, 0) with no seen set\n    return taken, largest\n\n\ntaken, oldest = search(False)\ntaken, newest = search(True)\nprint(\"vertices:\", taken)\nprint(\"oldest first: largest frontier\", oldest)\nprint(\"newest first: largest frontier\", newest)\n",
+        "solution": "from collections import deque\n\nbranching, depth = [int(x) for x in input().split()]\n\n\ndef children(v):\n    level, i = v\n    if level == depth:\n        return []\n    return [(level + 1, i * branching + k) for k in range(branching)]\n\n\ndef search(newest_first):\n    frontier = deque([(0, 0)])\n    taken = 0\n    largest = 1\n    while frontier:\n        v = frontier.pop() if newest_first else frontier.popleft()\n        taken += 1\n        for nxt in children(v):\n            frontier.append(nxt)\n        largest = max(largest, len(frontier))\n    return taken, largest\n\n\ntaken, oldest = search(False)\ntaken, newest = search(True)\nprint(\"vertices:\", taken)\nprint(\"oldest first: largest frontier\", oldest)\nprint(\"newest first: largest frontier\", newest)\n",
+        "tests": [
+          {
+            "stdin": "2 3\n",
+            "output": "vertices: 15\noldest first: largest frontier 8\nnewest first: largest frontier 4"
+          },
+          {
+            "stdin": "3 4\n",
+            "output": "vertices: 121\noldest first: largest frontier 81\nnewest first: largest frontier 9"
+          },
+          {
+            "stdin": "1 6\n",
+            "output": "vertices: 7\noldest first: largest frontier 1\nnewest first: largest frontier 1"
+          },
+          {
+            "stdin": "5 1\n",
+            "output": "vertices: 6\noldest first: largest frontier 5\nnewest first: largest frontier 5"
+          }
+        ],
+        "hints": [
+          "The frontier starts as `deque([(0, 0)])`.",
+          "The take is one line: `v = frontier.pop() if newest_first else frontier.popleft()`.",
+          "Compare `largest` with `len(frontier)` after the loop over `children(v)`, not before it."
+        ]
+      }
+    },
+    {
+      "title": "Components: one traversal for each group",
+      "body": "A traversal reaches only the vertices connected to its start. An undirected graph can be in several pieces with no edge between them, and each piece is a **connected component**. Learn Python counted them. Here is what that costs.\n\nThe method is an outer loop over every vertex. If the vertex is already seen, skip it. If not, it belongs to a group no traversal has touched, so start one there.\n\nThe outer loop tries V starts. Each vertex is taken by exactly one traversal, and each entry of the adjacency lists is looked at once. So all the traversals together cost V tries, V takes, and 2E looks. Finding every component is O(V + E), the cost of one traversal of a connected graph.\n\nGive each traversal a number and store it for every vertex it reaches. After that one pass, \"are these two connected\" is two dict lookups, O(1), with no search at all.\n\nThis fits a graph that is all there before the questions start. When edges arrive one at a time with questions in between, running the pass again after each edge costs O(V + E) every time. The union find structure from Learn Python is made for that case.",
+      "example": {
+        "title": "The cost of counting groups",
+        "prompt": "Count the components of four graphs of 1,000 vertices, and count the starts tried, the takes, and the looks along the way.",
+        "code": "def make(n, edges):\n    adj = {}\n    for v in range(n):\n        adj[v] = []\n    for a, b in edges:\n        adj[a].append(b)\n        adj[b].append(a)\n    return adj\n\n\ndef count_components(adj):\n    seen = set()\n    count = 0\n    tries = 0\n    takes = 0\n    looks = 0\n    for start in adj:\n        tries += 1\n        if start in seen:\n            continue\n        count += 1\n        seen.add(start)\n        frontier = [start]\n        while frontier:\n            v = frontier.pop()\n            takes += 1\n            for nxt in adj[v]:\n                looks += 1\n                if nxt not in seen:\n                    seen.add(nxt)\n                    frontier.append(nxt)\n    return count, tries, takes, looks\n\n\nn = 1000\nshapes = [\n    (\"no edges\", []),\n    (\"pairs\", [(v, v + 1) for v in range(0, n, 2)]),\n    (\"squares\", [(v, v - 3 if v % 4 == 3 else v + 1) for v in range(n)]),\n    (\"one ring\", [(v, (v + 1) % n) for v in range(n)]),\n]\nfor name, edges in shapes:\n    count, tries, takes, looks = count_components(make(n, edges))\n    print(f\"{name}: E {len(edges):,}, groups {count:,}, tries {tries:,}, takes {takes:,}, looks {looks:,}\")\n",
+        "output": "no edges: E 0, groups 1,000, tries 1,000, takes 1,000, looks 0\npairs: E 500, groups 500, tries 1,000, takes 1,000, looks 1,000\nsquares: E 1,000, groups 250, tries 1,000, takes 1,000, looks 2,000\none ring: E 1,000, groups 1, tries 1,000, takes 1,000, looks 2,000",
+        "explanation": "Every graph costs 1,000 tries and 1,000 takes, and its looks are twice its edges. The number of groups changes nothing. One ring of 1,000 vertices and 250 separate squares have the same 1,000 edges and the same 2,000 looks.\n\nThe graph with no edges shows why the V is in O(V + E). There is nothing to look at, and the loop still does 1,000 tries and 1,000 takes to find that every vertex is alone.\n\nThe squares join the vertices four at a time: 0 to 1 to 2 to 3 and back to 0, then 4 to 7, and so on."
+      },
+      "practice": {
+        "title": "Label every group",
+        "prompt": "An office network has computers and links between pairs of them. Label each computer with the number of its group, so that any \"are these two connected\" question is answered without a search.\n\nThe first input line holds the names of all the computers. The second holds the links, like `a-b`. The third holds the pairs to ask about, in the same form.\n\n1. Finish `label_components(adj)`. Go through the vertices of `adj` in order. A vertex with no label yet starts a new group, and the groups are numbered from 0.\n2. Run a traversal from that vertex, and store the group's number in `group` for every vertex it reaches. The dict `group` can do the work of `seen`.\n3. Return `group` and the number of groups.\n\nThe starter builds `adj` and prints the answers. Joining `count` groups into one takes `count - 1` new links.\n\nInput:\n\n```text\nana ben cai dee eve\nana-ben ben-cai dee-eve\nana-cai ana-dee eve-dee\n```\n\nExpected output:\n\n```text\ngroups: 2\nana-cai: groups 0 and 0, joined\nana-dee: groups 0 and 1, apart\neve-dee: groups 1 and 1, joined\nlinks needed to join everything: 1\n```",
+        "starter": "adj = {}\nfor name in input().split():\n    adj[name] = []\nfor token in input().split():\n    a, b = token.split(\"-\")\n    adj[a].append(b)\n    adj[b].append(a)\nqueries = [token.split(\"-\") for token in input().split()]\n\n\ndef label_components(adj):\n    group = {}\n    count = 0\n    # TODO: start a traversal at every vertex that has no label, and label what it reaches\n    return group, count\n\n\ngroup, count = label_components(adj)\nprint(\"groups:\", count)\nfor a, b in queries:\n    word = \"joined\" if group.get(a) == group.get(b) else \"apart\"\n    print(f\"{a}-{b}: groups {group.get(a)} and {group.get(b)}, {word}\")\nprint(\"links needed to join everything:\", max(count - 1, 0))\n",
+        "solution": "adj = {}\nfor name in input().split():\n    adj[name] = []\nfor token in input().split():\n    a, b = token.split(\"-\")\n    adj[a].append(b)\n    adj[b].append(a)\nqueries = [token.split(\"-\") for token in input().split()]\n\n\ndef label_components(adj):\n    group = {}\n    count = 0\n    for start in adj:\n        if start in group:\n            continue\n        group[start] = count\n        frontier = [start]\n        while frontier:\n            v = frontier.pop()\n            for nxt in adj[v]:\n                if nxt not in group:\n                    group[nxt] = count\n                    frontier.append(nxt)\n        count += 1\n    return group, count\n\n\ngroup, count = label_components(adj)\nprint(\"groups:\", count)\nfor a, b in queries:\n    word = \"joined\" if group.get(a) == group.get(b) else \"apart\"\n    print(f\"{a}-{b}: groups {group.get(a)} and {group.get(b)}, {word}\")\nprint(\"links needed to join everything:\", max(count - 1, 0))\n",
+        "tests": [
+          {
+            "stdin": "ana ben cai dee eve\nana-ben ben-cai dee-eve\nana-cai ana-dee eve-dee\n",
+            "output": "groups: 2\nana-cai: groups 0 and 0, joined\nana-dee: groups 0 and 1, apart\neve-dee: groups 1 and 1, joined\nlinks needed to join everything: 1"
+          },
+          {
+            "stdin": "a b c d\n\na-b c-c\n",
+            "output": "groups: 4\na-b: groups 0 and 1, apart\nc-c: groups 2 and 2, joined\nlinks needed to join everything: 3"
+          },
+          {
+            "stdin": "n1 n2 n3 n4 n5 n6\nn6-n5 n5-n4 n4-n3 n3-n2 n2-n1\nn1-n6\n",
+            "output": "groups: 1\nn1-n6: groups 0 and 0, joined\nlinks needed to join everything: 0"
+          },
+          {
+            "stdin": "p q r s t u v\np-q q-r r-p s-t\nr-p s-u v-v t-s\n",
+            "output": "groups: 4\nr-p: groups 0 and 0, joined\ns-u: groups 1 and 2, apart\nv-v: groups 3 and 3, joined\nt-s: groups 1 and 1, joined\nlinks needed to join everything: 3"
+          }
+        ],
+        "hints": [
+          "The outer loop is `for start in adj:`, and it skips a vertex with `if start in group: continue`.",
+          "Label a vertex at the moment you add it to the frontier: `group[nxt] = count`, then the append.",
+          "Add 1 to `count` after the inner loop ends, so the next group gets the next number."
+        ]
+      }
+    }
+  ],
+  "recap": "- A traversal over adjacency lists takes each vertex once and looks at each undirected edge twice, so it costs O(V + E). Over an adjacency matrix it costs O(V²).\n- Mark a vertex as seen when you add it to the frontier. Marking when you take it lets the frontier grow to about E entries.\n- A queue holds about one level of the graph, and a stack holds what one path left behind. Neither is always smaller, and both can reach V − 1.\n- A recursive depth-first search is limited by Python's call stack. A loop with its own stack is not.\n- Finding every connected component is one outer loop of traversals, O(V + E) in total, and stored labels answer \"are these connected\" in O(1)."
+}

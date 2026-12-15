@@ -1,0 +1,118 @@
+{
+  "id": "chaining",
+  "title": "Chaining",
+  "section": "Hash Tables",
+  "summary": "Build a hash map that keeps a list of pairs in every bucket, write put, get, and remove, and count the comparisons each one makes.",
+  "intro": "Keys collide, so one bucket has to be able to hold more than one key. The simplest answer is to make every bucket a list. That is **chaining**, and this lesson builds a complete hash map on it: put, get, and remove.",
+  "steps": [
+    {
+      "title": "A list in every bucket",
+      "body": "With chaining, a bucket is not one pair. It is a list of all the pairs whose keys hash to that index. The list is called a **chain**.\n\n```diagram hash-chaining\nSix scores in four buckets. Keys that collide sit in the same list.\n```\n\nStoring a pair hashes the key and appends the pair to that bucket's list. A lookup hashes the key, goes to the one bucket, and scans its list for the key.\n\nThe scan is there because of collisions. The hash only says which bucket to look in. Other keys live in that bucket too, so the lookup compares its key with each key in the chain until one matches. It is the linear search from Counting Steps, run over one short chain and not over all the data.\n\nOne trap when making the buckets: `[[]] * 4` puts the same list in all four slots, so every key would land in one shared chain. A comprehension makes four separate lists.",
+      "example": {
+        "title": "Six scores in four buckets",
+        "prompt": "File six scores into four buckets of pairs, then look up three names and count the key comparisons. Compare each with scanning one list of all six pairs.",
+        "code": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef get(buckets, key):\n    comparisons = 0\n    for k, value in buckets[hash_of(key) % len(buckets)]:\n        comparisons += 1\n        if k == key:\n            return value, comparisons\n    return None, comparisons\n\n\npairs = [(\"ana\", 91), (\"ben\", 84), (\"cai\", 70), (\"dee\", 78), (\"eli\", 62), (\"fay\", 88)]\nbuckets = [[] for _ in range(4)]\nfor name, score in pairs:\n    buckets[hash_of(name) % 4].append((name, score))\n\nfor index, chain in enumerate(buckets):\n    print(index, chain)\n\nnames = [name for name, score in pairs]\nfor key in [\"fay\", \"ana\", \"zed\"]:\n    value, comparisons = get(buckets, key)\n    in_a_list = names.index(key) + 1 if key in names else len(names)\n    print(f\"{key}: {value}, comparisons {comparisons}, in one list {in_a_list}\")\n",
+        "output": "0 [('ana', 91), ('dee', 78)]\n1 []\n2 [('eli', 62), ('fay', 88)]\n3 [('ben', 84), ('cai', 70)]\nfay: 88, comparisons 2, in one list 6\nana: 91, comparisons 1, in one list 1\nzed: None, comparisons 0, in one list 6",
+        "explanation": "The loop files each pair under `hash_of(name) % 4`. `ana` and `dee` share bucket 0, `eli` and `fay` share bucket 2, `ben` and `cai` share bucket 3, and bucket 1 stays empty. That is the table in the diagram.\n\n`get` scans one chain and counts every key it compares. `fay` is the second pair in bucket 2, so it takes 2 comparisons. In a single list of all six pairs it is the last, and takes 6.\n\n`zed` was never stored. It hashes to bucket 1, which is empty, so the miss costs 0 comparisons. A list has to check all six pairs to be sure a key is missing. The table only has to check one chain."
+      },
+      "practice": {
+        "title": "Stock room",
+        "prompt": "A stock room files part counts in buckets. Write the lookup.\n\nThe first input line is the number of buckets. The second holds the stock as `part=count` tokens. The third holds the parts to look up.\n\n1. In `lookup`, go to the bucket at `hash_of(key) % len(buckets)` and scan its pairs, counting each key you compare.\n2. Return the count of the part and the number of comparisons. For a part that is not there, return `None` and the comparisons made.\n\nThe starter files the stock and prints one line per lookup.\n\nInput:\n\n```text\n4\nbolt=40 nut=12 gear=7 cog=3 pin=25 cam=9\npin cam bolt axle\n```\n\nExpected output:\n\n```text\npin: 25 (comparisons: 3)\ncam: 9 (comparisons: 3)\nbolt: 40 (comparisons: 1)\naxle: None (comparisons: 0)\n```",
+        "starter": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef lookup(buckets, key):\n    # TODO: scan the one bucket this key hashes to, counting comparisons\n    return None, 0\n\n\ncapacity = int(input())\nbuckets = [[] for _ in range(capacity)]\nfor token in input().split():\n    part, count = token.split(\"=\")\n    buckets[hash_of(part) % capacity].append((part, int(count)))\n\nfor key in input().split():\n    count, comparisons = lookup(buckets, key)\n    print(f\"{key}: {count} (comparisons: {comparisons})\")\n",
+        "solution": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\ndef lookup(buckets, key):\n    comparisons = 0\n    for part, count in buckets[hash_of(key) % len(buckets)]:\n        comparisons += 1\n        if part == key:\n            return count, comparisons\n    return None, comparisons\n\n\ncapacity = int(input())\nbuckets = [[] for _ in range(capacity)]\nfor token in input().split():\n    part, count = token.split(\"=\")\n    buckets[hash_of(part) % capacity].append((part, int(count)))\n\nfor key in input().split():\n    count, comparisons = lookup(buckets, key)\n    print(f\"{key}: {count} (comparisons: {comparisons})\")\n",
+        "tests": [
+          {
+            "stdin": "4\nbolt=40 nut=12 gear=7 cog=3 pin=25 cam=9\npin cam bolt axle\n",
+            "output": "pin: 25 (comparisons: 3)\ncam: 9 (comparisons: 3)\nbolt: 40 (comparisons: 1)\naxle: None (comparisons: 0)"
+          },
+          {
+            "stdin": "1\nbolt=40 nut=12 gear=7\ngear bolt\n",
+            "output": "gear: 7 (comparisons: 3)\nbolt: 40 (comparisons: 1)"
+          },
+          {
+            "stdin": "16\nbolt=40 nut=12 gear=7 cog=3 pin=25 cam=9\ncam nut washer\n",
+            "output": "cam: 9 (comparisons: 2)\nnut: 12 (comparisons: 1)\nwasher: None (comparisons: 0)"
+          }
+        ],
+        "hints": [
+          "The chain to scan is `buckets[hash_of(key) % len(buckets)]`.",
+          "Each item of the chain is a pair, so the loop can unpack it: `for part, count in chain:`.",
+          "Add 1 to `comparisons` before the `if`, so a match counts as a comparison too."
+        ]
+      }
+    },
+    {
+      "title": "put: overwrite or append",
+      "body": "A map holds one value per key. Filing `ana` twice must leave one pair for `ana`, with the newer value. Appending without looking would leave two.\n\nSo `put` starts the way a lookup does: hash the key and scan the chain. If the key is already there, `put` replaces that pair. If the scan reaches the end of the chain, the key is new, and `put` appends it.\n\nThe pairs are tuples, which can't be changed, so replacing means writing a new tuple into the same position of the chain: `bucket[i] = (key, value)`.\n\nFrom here on the table is a class, `HashMap`. It keeps three things: the `capacity`, the list of `buckets`, and `size`, the number of keys stored. `size` goes up only when a pair is appended. An overwrite leaves it alone. The method `_index` turns a key into a bucket index, so the hashing lives in one place.",
+      "example": {
+        "title": "A HashMap class",
+        "prompt": "Write a HashMap class with put and get, where put overwrites a key that is already stored. Store four scores, change one, and read values back.",
+        "code": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\nclass HashMap:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.buckets = [[] for _ in range(capacity)]\n        self.size = 0\n\n    def _index(self, key):\n        return hash_of(key) % self.capacity\n\n    def put(self, key, value):\n        bucket = self.buckets[self._index(key)]\n        for i, pair in enumerate(bucket):\n            if pair[0] == key:\n                bucket[i] = (key, value)\n                return\n        bucket.append((key, value))\n        self.size += 1\n\n    def get(self, key):\n        for k, value in self.buckets[self._index(key)]:\n            if k == key:\n                return value\n        return None\n\n\nscores = HashMap(4)\nfor name, score in [(\"ana\", 91), (\"ben\", 84), (\"cai\", 70), (\"dee\", 78)]:\n    scores.put(name, score)\nprint(\"size:\", scores.size, \"bucket 0:\", scores.buckets[0])\n\nscores.put(\"ana\", 95)\nprint(\"size:\", scores.size, \"bucket 0:\", scores.buckets[0])\nprint(scores.get(\"ana\"), scores.get(\"dee\"), scores.get(\"zed\"))\n",
+        "output": "size: 4 bucket 0: [('ana', 91), ('dee', 78)]\nsize: 4 bucket 0: [('ana', 95), ('dee', 78)]\n95 78 None",
+        "explanation": "`put` takes the bucket for the key and walks it with `enumerate`, so it has the position `i` of each pair. `pair[0]` is the stored key. On a match it writes a new pair at position `i` and returns. Only when the loop ends without a match does it append and add 1 to `size`.\n\nAfter four puts the size is 4, and bucket 0 holds `ana` and `dee`. The fifth put finds `ana` already in bucket 0 and replaces 91 with 95. The size is still 4, and `ana` kept its place ahead of `dee`.\n\n`get` scans the same chain. It returns the value on a match and `None` when the chain runs out, which is what happens for `zed`."
+      },
+      "practice": {
+        "title": "Seat bookings",
+        "prompt": "A booking system stores who holds each seat. A seat that is booked again goes to the new person. Write `put` so that it reports which of the two happened.\n\nThe first input line is the number of buckets. The second holds bookings as `seat=name` tokens, in order.\n\n1. Scan the bucket for the key. If it is there, replace its pair and return `\"updated\"`.\n2. Otherwise append the pair, add 1 to `size`, and return `\"added\"`.\n\nThe starter has the rest of the class, prints one line per booking, then the size and every bucket.\n\nInput:\n\n```text\n3\nA1=kim B2=lee A1=max C3=ivy B2=kim\n```\n\nExpected output:\n\n```text\nA1 kim added\nB2 lee added\nA1 max updated\nC3 ivy added\nB2 kim updated\nsize: 3\n0 [('A1', 'max')]\n1 [('C3', 'ivy')]\n2 [('B2', 'kim')]\n```",
+        "starter": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\nclass HashMap:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.buckets = [[] for _ in range(capacity)]\n        self.size = 0\n\n    def _index(self, key):\n        return hash_of(key) % self.capacity\n\n    def put(self, key, value):\n        # TODO: replace the pair if the key is stored, append it if not\n        return \"ignored\"\n\n\nseats = HashMap(int(input()))\nfor token in input().split():\n    seat, name = token.split(\"=\")\n    print(seat, name, seats.put(seat, name))\n\nprint(\"size:\", seats.size)\nfor index, chain in enumerate(seats.buckets):\n    print(index, chain)\n",
+        "solution": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\nclass HashMap:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.buckets = [[] for _ in range(capacity)]\n        self.size = 0\n\n    def _index(self, key):\n        return hash_of(key) % self.capacity\n\n    def put(self, key, value):\n        bucket = self.buckets[self._index(key)]\n        for i, pair in enumerate(bucket):\n            if pair[0] == key:\n                bucket[i] = (key, value)\n                return \"updated\"\n        bucket.append((key, value))\n        self.size += 1\n        return \"added\"\n\n\nseats = HashMap(int(input()))\nfor token in input().split():\n    seat, name = token.split(\"=\")\n    print(seat, name, seats.put(seat, name))\n\nprint(\"size:\", seats.size)\nfor index, chain in enumerate(seats.buckets):\n    print(index, chain)\n",
+        "tests": [
+          {
+            "stdin": "3\nA1=kim B2=lee A1=max C3=ivy B2=kim\n",
+            "output": "A1 kim added\nB2 lee added\nA1 max updated\nC3 ivy added\nB2 kim updated\nsize: 3\n0 [('A1', 'max')]\n1 [('C3', 'ivy')]\n2 [('B2', 'kim')]"
+          },
+          {
+            "stdin": "2\nA1=kim A1=lee A1=max\n",
+            "output": "A1 kim added\nA1 lee updated\nA1 max updated\nsize: 1\n0 [('A1', 'max')]\n1 []"
+          },
+          {
+            "stdin": "5\nA1=kim A2=lee B1=max B2=ivy C1=gus C2=hal\n",
+            "output": "A1 kim added\nA2 lee added\nB1 max added\nB2 ivy added\nC1 gus added\nC2 hal added\nsize: 6\n0 [('A2', 'lee'), ('B1', 'max')]\n1 [('B2', 'ivy'), ('C1', 'gus')]\n2 [('C2', 'hal')]\n3 []\n4 [('A1', 'kim')]"
+          }
+        ],
+        "hints": [
+          "Take the chain first: `bucket = self.buckets[self._index(key)]`.",
+          "`for i, pair in enumerate(bucket):` gives the position you need to write the new pair: `bucket[i] = (key, value)`.",
+          "The append and the `size += 1` go after the loop, where they run only if no pair matched."
+        ]
+      }
+    },
+    {
+      "title": "Removing a key, and what it costs",
+      "body": "Removing a key is hash, scan, and take the pair out of the chain. The order of pairs inside a chain means nothing, so the removal can use the trick from Inserting and Deleting: copy the last pair of the chain over the one being removed, then pop the end. Nothing shifts.\n\n`put`, `get`, and `remove` now all begin with the same hash and scan. The class in this part moves that into one method, `_find`, which returns the bucket and the position of the key in it, or -1.\n\nThat shared scan is the whole cost of a chained table. Each operation hashes once and compares along one chain. With a hash that spreads well, the n keys divide evenly over the buckets, so a chain holds about n / capacity pairs.\n\nThat fraction is what matters. With 1,000 keys in 1,024 buckets, a chain holds about one pair. With 1,000 keys in 16 buckets, a chain holds about 62, and the table is 16 slow lists. A hash table is fast only while its capacity keeps up with its size.",
+      "example": {
+        "title": "Remove, then measure",
+        "prompt": "Add remove to the HashMap and count comparisons in _find. Remove a key from a small map, then look up 1,000 keys in a table of 1,024 buckets and in a table of 16.",
+        "code": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\nclass HashMap:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.buckets = [[] for _ in range(capacity)]\n        self.size = 0\n        self.comparisons = 0\n\n    def _find(self, key):\n        bucket = self.buckets[hash_of(key) % self.capacity]\n        for i, pair in enumerate(bucket):\n            self.comparisons += 1\n            if pair[0] == key:\n                return bucket, i\n        return bucket, -1\n\n    def put(self, key, value):\n        bucket, i = self._find(key)\n        if i >= 0:\n            bucket[i] = (key, value)\n        else:\n            bucket.append((key, value))\n            self.size += 1\n\n    def get(self, key):\n        bucket, i = self._find(key)\n        return bucket[i][1] if i >= 0 else None\n\n    def remove(self, key):\n        bucket, i = self._find(key)\n        if i < 0:\n            return False\n        bucket[i] = bucket[-1]\n        bucket.pop()\n        self.size -= 1\n        return True\n\n\nscores = HashMap(2)\nfor name, score in [(\"ben\", 84), (\"cai\", 70), (\"gus\", 55), (\"hal\", 67)]:\n    scores.put(name, score)\nprint(scores.buckets[1])\nprint(scores.remove(\"ben\"), scores.remove(\"zed\"), scores.size)\nprint(scores.buckets[1])\n\ntickets = [str(n * n * 7919 % 100003) for n in range(1, 1001)]\nfor capacity in [1024, 16]:\n    table = HashMap(capacity)\n    for ticket in tickets:\n        table.put(ticket, True)\n    table.comparisons = 0\n    for ticket in tickets:\n        table.get(ticket)\n    print(f\"{capacity:,} buckets: {table.comparisons / 1000:.1f} comparisons per lookup\")\n",
+        "output": "[('ben', 84), ('cai', 70), ('gus', 55), ('hal', 67)]\nTrue False 3\n[('hal', 67), ('cai', 70), ('gus', 55)]\n1,024 buckets: 1.7 comparisons per lookup\n16 buckets: 32.8 comparisons per lookup",
+        "explanation": "`_find` does the hash and the scan once for all three methods, and adds 1 to `comparisons` for every key it looks at. `put` and `get` are now a few lines each.\n\nAll four names hash to bucket 1 of 2. `remove(\"ben\")` finds `ben` at position 0, copies the last pair, `hal`, over it, and pops the end. The chain is one shorter and nothing shifted. `remove(\"zed\")` finds nothing and returns `False`, and the size is 3.\n\nThe second half stores the same 1,000 ticket numbers in two tables. With 1,024 buckets a lookup compares 1.7 keys on average. With 16 buckets it compares about 33, half of a chain of 62. The code and the keys are the same. Only the capacity differs."
+      },
+      "practice": {
+        "title": "Cancelled orders",
+        "prompt": "A shop keeps open orders in a hash map and removes them when they are cancelled. Write `remove`.\n\nThe first input line is the number of buckets. The second holds orders as `id=item` tokens. The third holds the ids to cancel.\n\n1. Call `self._find(key)` for the bucket and the position. If the position is -1, return `False`.\n2. Copy the last pair of the bucket into that position, pop the end of the bucket, subtract 1 from `size`, and return `True`.\n\nThe starter has the rest of the class, prints one line per cancellation, then the size and every bucket.\n\nInput:\n\n```text\n2\nk1=lamp k2=desk k3=rug k4=sofa k5=vase\nk1 k9 k4\n```\n\nExpected output:\n\n```text\nk1 cancelled\nk9 not found\nk4 cancelled\nsize: 3\n0 [('k5', 'vase'), ('k3', 'rug')]\n1 [('k2', 'desk')]\n```",
+        "starter": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\nclass HashMap:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.buckets = [[] for _ in range(capacity)]\n        self.size = 0\n        self.comparisons = 0\n\n    def _find(self, key):\n        bucket = self.buckets[hash_of(key) % self.capacity]\n        for i, pair in enumerate(bucket):\n            self.comparisons += 1\n            if pair[0] == key:\n                return bucket, i\n        return bucket, -1\n\n    def put(self, key, value):\n        bucket, i = self._find(key)\n        if i >= 0:\n            bucket[i] = (key, value)\n        else:\n            bucket.append((key, value))\n            self.size += 1\n\n    def get(self, key):\n        bucket, i = self._find(key)\n        return bucket[i][1] if i >= 0 else None\n\n    def remove(self, key):\n        # TODO: find the key, then swap the last pair into its place and pop\n        return False\n\n\norders = HashMap(int(input()))\nfor token in input().split():\n    order, item = token.split(\"=\")\n    orders.put(order, item)\n\nfor order in input().split():\n    print(order, \"cancelled\" if orders.remove(order) else \"not found\")\nprint(\"size:\", orders.size)\nfor index, chain in enumerate(orders.buckets):\n    print(index, chain)\n",
+        "solution": "def hash_of(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\n\nclass HashMap:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.buckets = [[] for _ in range(capacity)]\n        self.size = 0\n        self.comparisons = 0\n\n    def _find(self, key):\n        bucket = self.buckets[hash_of(key) % self.capacity]\n        for i, pair in enumerate(bucket):\n            self.comparisons += 1\n            if pair[0] == key:\n                return bucket, i\n        return bucket, -1\n\n    def put(self, key, value):\n        bucket, i = self._find(key)\n        if i >= 0:\n            bucket[i] = (key, value)\n        else:\n            bucket.append((key, value))\n            self.size += 1\n\n    def get(self, key):\n        bucket, i = self._find(key)\n        return bucket[i][1] if i >= 0 else None\n\n    def remove(self, key):\n        bucket, i = self._find(key)\n        if i < 0:\n            return False\n        bucket[i] = bucket[-1]\n        bucket.pop()\n        self.size -= 1\n        return True\n\n\norders = HashMap(int(input()))\nfor token in input().split():\n    order, item = token.split(\"=\")\n    orders.put(order, item)\n\nfor order in input().split():\n    print(order, \"cancelled\" if orders.remove(order) else \"not found\")\nprint(\"size:\", orders.size)\nfor index, chain in enumerate(orders.buckets):\n    print(index, chain)\n",
+        "tests": [
+          {
+            "stdin": "2\nk1=lamp k2=desk k3=rug k4=sofa k5=vase\nk1 k9 k4\n",
+            "output": "k1 cancelled\nk9 not found\nk4 cancelled\nsize: 3\n0 [('k5', 'vase'), ('k3', 'rug')]\n1 [('k2', 'desk')]"
+          },
+          {
+            "stdin": "1\nk1=lamp k2=desk k3=rug\nk3 k3 k1 k2\n",
+            "output": "k3 cancelled\nk3 not found\nk1 cancelled\nk2 cancelled\nsize: 0\n0 []"
+          },
+          {
+            "stdin": "4\nk1=lamp k2=desk k3=rug\nk7 k2\n",
+            "output": "k7 not found\nk2 cancelled\nsize: 2\n0 [('k3', 'rug')]\n1 []\n2 [('k1', 'lamp')]\n3 []"
+          }
+        ],
+        "hints": [
+          "`bucket, i = self._find(key)` gives you both values at once.",
+          "When the key is the last pair of its bucket, copying the last pair over itself changes nothing, and the pop still removes it.",
+          "The order is: `bucket[i] = bucket[-1]`, then `bucket.pop()`, then `self.size -= 1`."
+        ]
+      }
+    }
+  ],
+  "recap": "- Chaining makes every bucket a list of pairs. Keys that collide share a chain.\n- `get` hashes the key and scans one chain, comparing keys. A miss scans the whole chain, which is often empty.\n- `put` scans first. It replaces the pair if the key is stored and appends if not, so a key is never stored twice.\n- `remove` swaps the last pair of the chain into the gap and pops, so nothing shifts.\n- Every operation costs one hash plus one chain, and a chain holds about n / capacity pairs."
+}
