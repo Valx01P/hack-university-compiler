@@ -1,0 +1,118 @@
+{
+  "id": "dynamic-arrays",
+  "title": "Dynamic Arrays",
+  "section": "Arrays and Dynamic Arrays",
+  "summary": "Build the growable array behind Python's list: a block with spare capacity, growth by doubling, and amortized O(1) append.",
+  "intro": "An array is one block of memory, and a block cannot stretch: whatever sits after it in memory is in the way. Yet `append` works on a list of any length, and nearly always in one step. The structure behind that is the **dynamic array**, a fixed block plus a plan for outgrowing it. In this lesson you build one, count what its growth costs, and see why the plan has to be doubling.",
+  "steps": [
+    {
+      "title": "Capacity and length",
+      "body": "A dynamic array keeps a block that is bigger than it needs, and two numbers. **Capacity** is how many slots the block has. **Length** is how many of them hold items. The items sit in slots 0 to length - 1 and the rest is spare room.\n\n`append` writes into slot `length` and adds 1 to the length. Nothing is searched and nothing moves, so it is O(1):\n\n```python\nslots = [None] * 4\nlength = 0\nslots[length] = \"a\"\nlength += 1\nprint(slots, length)  # ['a', None, None, None] 1\n```\n\nThe spare slots are not part of the list. An index is checked against the length, never the capacity, so reading slot 2 of a list of length 1 is an error even though the block has a slot 2.\n\nTo build this as a class, stand in for the fixed block with `[None] * capacity`, and never call that list's own `append` or `pop`. Its size is fixed, the way a real block's is.",
+      "example": {
+        "title": "A block with spare room",
+        "prompt": "Write a DynamicArray with a fixed block of 4 slots, an append that reports whether there was room, and a get that checks the index against the length.",
+        "code": "class DynamicArray:\n    def __init__(self, capacity):\n        self.slots = [None] * capacity\n        self.capacity = capacity\n        self.length = 0\n\n    def append(self, value):\n        if self.length == self.capacity:\n            return False\n        self.slots[self.length] = value\n        self.length += 1\n        return True\n\n    def get(self, i):\n        if not 0 <= i < self.length:\n            raise IndexError(f\"index {i} is out of range\")\n        return self.slots[i]\n\n\narr = DynamicArray(4)\nfor word in [\"to\", \"do\", \"list\"]:\n    arr.append(word)\nprint(arr.slots, arr.length, arr.capacity)\nprint(arr.get(1))\n\ntry:\n    arr.get(3)\nexcept IndexError as error:\n    print(\"error:\", error)\n\nprint(arr.append(\"today\"), arr.append(\"more\"))\nprint(arr.slots, arr.length, arr.capacity)\n",
+        "output": "['to', 'do', 'list', None] 3 4\ndo\nerror: index 3 is out of range\nTrue False\n['to', 'do', 'list', 'today'] 4 4",
+        "explanation": "After three appends the block holds three words and one `None`, with length 3 and capacity 4. `get(1)` passes the check and reads slot 1. `get(3)` fails it: slot 3 exists in the block, but it is spare room, not an item, so the method raises `IndexError`.\n\nThe fourth append fills the last slot and returns `True`. The fifth finds the length equal to the capacity and returns `False`. A block alone cannot take a fifth item, which is the problem the next part solves."
+      },
+      "practice": {
+        "title": "Pop and set",
+        "prompt": "Add `pop` and `set` to the `DynamicArray` class.\n\nEach input line is a command: `append X`, `pop`, or `set I X`. The starter runs them on an array of capacity 4 and prints what happens.\n\n1. Finish `pop()`. When the length is 0, raise `IndexError(\"pop from an empty array\")`. Otherwise subtract 1 from the length, take the value in that slot, put `None` back in the slot, and return the value.\n2. Finish `set(i, value)`. When `i` is not the index of an item, raise the same error as `get`. Otherwise store the value in slot `i`.\n\nInput:\n\n```text\nappend a\nappend b\nappend c\npop\nset 0 z\nset 2 q\npop\npop\npop\n```\n\nExpected output:\n\n```text\nappend a True\nappend b True\nappend c True\npop c\nset 0 z\nerror: index 2 is out of range\npop b\npop z\nerror: pop from an empty array\n[None, None, None, None] 0\n```",
+        "starter": "import sys\n\n\nclass DynamicArray:\n    def __init__(self, capacity):\n        self.slots = [None] * capacity\n        self.capacity = capacity\n        self.length = 0\n\n    def append(self, value):\n        if self.length == self.capacity:\n            return False\n        self.slots[self.length] = value\n        self.length += 1\n        return True\n\n    def get(self, i):\n        if not 0 <= i < self.length:\n            raise IndexError(f\"index {i} is out of range\")\n        return self.slots[i]\n\n    def pop(self):\n        # TODO: raise IndexError when empty, otherwise free the last item's slot and return the item\n        return None\n\n    def set(self, i, value):\n        # TODO: check i against the length, then store the value\n        pass\n\n\narr = DynamicArray(4)\nfor line in sys.stdin:\n    parts = line.split()\n    if not parts:\n        continue\n    try:\n        if parts[0] == \"append\":\n            print(\"append\", parts[1], arr.append(parts[1]))\n        elif parts[0] == \"pop\":\n            print(\"pop\", arr.pop())\n        else:\n            arr.set(int(parts[1]), parts[2])\n            print(\"set\", parts[1], parts[2])\n    except IndexError as error:\n        print(\"error:\", error)\n\nprint(arr.slots, arr.length)\n",
+        "solution": "import sys\n\n\nclass DynamicArray:\n    def __init__(self, capacity):\n        self.slots = [None] * capacity\n        self.capacity = capacity\n        self.length = 0\n\n    def append(self, value):\n        if self.length == self.capacity:\n            return False\n        self.slots[self.length] = value\n        self.length += 1\n        return True\n\n    def get(self, i):\n        if not 0 <= i < self.length:\n            raise IndexError(f\"index {i} is out of range\")\n        return self.slots[i]\n\n    def pop(self):\n        if self.length == 0:\n            raise IndexError(\"pop from an empty array\")\n        self.length -= 1\n        value = self.slots[self.length]\n        self.slots[self.length] = None\n        return value\n\n    def set(self, i, value):\n        if not 0 <= i < self.length:\n            raise IndexError(f\"index {i} is out of range\")\n        self.slots[i] = value\n\n\narr = DynamicArray(4)\nfor line in sys.stdin:\n    parts = line.split()\n    if not parts:\n        continue\n    try:\n        if parts[0] == \"append\":\n            print(\"append\", parts[1], arr.append(parts[1]))\n        elif parts[0] == \"pop\":\n            print(\"pop\", arr.pop())\n        else:\n            arr.set(int(parts[1]), parts[2])\n            print(\"set\", parts[1], parts[2])\n    except IndexError as error:\n        print(\"error:\", error)\n\nprint(arr.slots, arr.length)\n",
+        "tests": [
+          {
+            "stdin": "append a\nappend b\nappend c\npop\nset 0 z\nset 2 q\npop\npop\npop\n",
+            "output": "append a True\nappend b True\nappend c True\npop c\nset 0 z\nerror: index 2 is out of range\npop b\npop z\nerror: pop from an empty array\n[None, None, None, None] 0"
+          },
+          {
+            "stdin": "append v\nappend w\nappend x\nappend y\nappend z\nset 3 k\npop\n",
+            "output": "append v True\nappend w True\nappend x True\nappend y True\nappend z False\nset 3 k\npop k\n['v', 'w', 'x', None] 3"
+          },
+          {
+            "stdin": "pop\nset 0 a\nappend a\nset 0 b\n",
+            "output": "error: pop from an empty array\nerror: index 0 is out of range\nappend a True\nset 0 b\n['b', None, None, None] 1"
+          }
+        ],
+        "hints": [
+          "After `self.length -= 1`, the last item is in `self.slots[self.length]`.",
+          "`set` starts with the same two lines as `get`: the range test and the `raise`.",
+          "`pop` never shifts anything. It is one read, one write, and one subtraction, so it is O(1)."
+        ]
+      }
+    },
+    {
+      "title": "Growing by doubling",
+      "body": "When `append` finds the block full, a dynamic array **grows**:\n\n1. Make a new block twice as big.\n2. Copy every item from the old block into it.\n3. Use the new block from now on, and append as usual.\n\n```diagram doubling\nA full block of 4 grows to 8: four copies, then the new item goes into spare room.\n```\n\nStep 2 is the expensive one. It touches every item, so that one append is O(n):\n\n```python\nold = [\"a\", \"b\"]\nnew = [None] * (2 * len(old))\nfor i in range(len(old)):\n    new[i] = old[i]\nprint(new)  # ['a', 'b', None, None]\n```\n\nWhat the copy buys is room. After growing from 4 to 8, the next three appends drop straight into spare slots. After growing to 1,024, the next 511 do. Each growth is twice as costly as the one before and twice as far from the next.",
+      "example": {
+        "title": "Nine appends from capacity 1",
+        "prompt": "Give DynamicArray a _grow method that doubles the block and counts the items it copies, then append the numbers 1 to 9 starting from a capacity of 1.",
+        "code": "class DynamicArray:\n    def __init__(self):\n        self.capacity = 1\n        self.slots = [None] * self.capacity\n        self.length = 0\n        self.copies = 0\n\n    def _grow(self):\n        bigger = [None] * (2 * self.capacity)\n        for i in range(self.length):\n            bigger[i] = self.slots[i]\n            self.copies += 1\n        self.slots = bigger\n        self.capacity = 2 * self.capacity\n\n    def append(self, value):\n        if self.length == self.capacity:\n            self._grow()\n            print(f\"append {value}: grew to {self.capacity}, copied {self.length}\")\n        self.slots[self.length] = value\n        self.length += 1\n\n\narr = DynamicArray()\nfor value in range(1, 10):\n    arr.append(value)\n\nprint(arr.slots)\nprint(f\"length {arr.length}, capacity {arr.capacity}, copies {arr.copies}\")\n",
+        "output": "append 2: grew to 2, copied 1\nappend 3: grew to 4, copied 2\nappend 5: grew to 8, copied 4\nappend 9: grew to 16, copied 8\n[1, 2, 3, 4, 5, 6, 7, 8, 9, None, None, None, None, None, None, None]\nlength 9, capacity 16, copies 15",
+        "explanation": "`append` no longer refuses when the block is full. It calls `_grow` first, which builds a block of twice the capacity, copies the items across one by one, and swaps it in. The underscore marks `_grow` as a helper for the class's own use.\n\nOnly four of the nine appends grow the block: the 2nd, 3rd, 5th, and 9th, copying 1, 2, 4, and 8 items. The other five cost nothing extra. The total is 15 copies for 9 appends, and the array ends with capacity 16, so the next seven appends will be free."
+      },
+      "practice": {
+        "title": "Any start, any factor",
+        "prompt": "Finish a `DynamicArray` whose starting capacity and growth factor are chosen when it is made, then append the numbers from 1 to n.\n\nThe input is one line with the starting capacity, the growth factor, and `n`.\n\n1. Finish `_grow()`. Make a block of `self.capacity * self.factor` slots, copy the items into it, adding 1 to `self.copies` for each, and update `self.slots` and `self.capacity`.\n2. In `append`, call `self._grow()` when the length equals the capacity, and print `append V: grew to C, copied L` as the example does.\n\nThe starter prints the totals.\n\nInput:\n\n```text\n2 3 20\n```\n\nExpected output:\n\n```text\nappend 3: grew to 6, copied 2\nappend 7: grew to 18, copied 6\nappend 19: grew to 54, copied 18\nlength 20, capacity 54, copies 26\n```",
+        "starter": "class DynamicArray:\n    def __init__(self, capacity, factor):\n        self.capacity = capacity\n        self.factor = factor\n        self.slots = [None] * self.capacity\n        self.length = 0\n        self.copies = 0\n\n    def _grow(self):\n        # TODO: make the bigger block, copy the items, and switch to it\n        pass\n\n    def append(self, value):\n        # TODO: grow first when the block is full, and print what happened\n        if self.length < self.capacity:\n            self.slots[self.length] = value\n            self.length += 1\n\n\nstart, factor, n = [int(x) for x in input().split()]\narr = DynamicArray(start, factor)\nfor value in range(1, n + 1):\n    arr.append(value)\n\nprint(f\"length {arr.length}, capacity {arr.capacity}, copies {arr.copies}\")\n",
+        "solution": "class DynamicArray:\n    def __init__(self, capacity, factor):\n        self.capacity = capacity\n        self.factor = factor\n        self.slots = [None] * self.capacity\n        self.length = 0\n        self.copies = 0\n\n    def _grow(self):\n        bigger = [None] * (self.capacity * self.factor)\n        for i in range(self.length):\n            bigger[i] = self.slots[i]\n            self.copies += 1\n        self.slots = bigger\n        self.capacity = self.capacity * self.factor\n\n    def append(self, value):\n        if self.length == self.capacity:\n            self._grow()\n            print(f\"append {value}: grew to {self.capacity}, copied {self.length}\")\n        self.slots[self.length] = value\n        self.length += 1\n\n\nstart, factor, n = [int(x) for x in input().split()]\narr = DynamicArray(start, factor)\nfor value in range(1, n + 1):\n    arr.append(value)\n\nprint(f\"length {arr.length}, capacity {arr.capacity}, copies {arr.copies}\")\n",
+        "tests": [
+          {
+            "stdin": "2 3 20\n",
+            "output": "append 3: grew to 6, copied 2\nappend 7: grew to 18, copied 6\nappend 19: grew to 54, copied 18\nlength 20, capacity 54, copies 26"
+          },
+          {
+            "stdin": "4 2 4\n",
+            "output": "length 4, capacity 4, copies 0"
+          },
+          {
+            "stdin": "1 2 100\n",
+            "output": "append 2: grew to 2, copied 1\nappend 3: grew to 4, copied 2\nappend 5: grew to 8, copied 4\nappend 9: grew to 16, copied 8\nappend 17: grew to 32, copied 16\nappend 33: grew to 64, copied 32\nappend 65: grew to 128, copied 64\nlength 100, capacity 128, copies 127"
+          }
+        ],
+        "hints": [
+          "`_grow` is the example's method with `self.capacity * self.factor` in place of `2 * self.capacity`.",
+          "Update `self.slots` and `self.capacity` at the end of `_grow`, after the copying loop, which still reads the old block.",
+          "The starter's `if self.length < self.capacity:` guard goes away once `append` grows a full block."
+        ]
+      }
+    },
+    {
+      "title": "Amortized O(1)",
+      "body": "One append can cost n copies. Judge the plan over a whole run of appends, though, and it looks different. Starting from capacity 1, the growths copy 1, 2, 4, 8, and so on, and that sum is always less than twice the final length. So n appends cost fewer than 2n copies in total: under 2 each, on average, at any length.\n\nA cost averaged over a run of operations is called **amortized**. `append` is **amortized O(1)**. That is a weaker promise than O(1): the rare append that grows the block still stops to copy everything.\n\nThe doubling is what makes the sum small. Grow by a fixed amount, 10 slots at a time, and a growth comes every 10 appends for ever, each one copying the whole array. The total is about n²/20 copies, which is O(n²).\n\nPython's own list grows by about an eighth of its size, not by doubling. The steps are smaller and more frequent, but they are still in proportion to the size, so `list.append` is amortized O(1) too.",
+      "example": {
+        "title": "Doubling against adding ten",
+        "prompt": "Count the copies that n appends cause under two growth plans, doubling the capacity and adding 10 to it, without building the arrays.",
+        "code": "def copies_for(n, grow):\n    capacity = 1\n    length = 0\n    copies = 0\n    for _ in range(n):\n        if length == capacity:\n            copies += length\n            capacity = grow(capacity)\n        length += 1\n    return copies\n\n\ndef double(capacity):\n    return capacity * 2\n\n\ndef add_ten(capacity):\n    return capacity + 10\n\n\nfor n in [100, 1000, 10_000]:\n    d = copies_for(n, double)\n    t = copies_for(n, add_ten)\n    print(f\"n={n:,}: doubling {d:,} ({d / n:.2f} each), adding ten {t:,} ({t / n:.2f} each)\")\n",
+        "output": "n=100: doubling 127 (1.27 each), adding ten 460 (4.60 each)\nn=1,000: doubling 1,023 (1.02 each), adding ten 49,600 (49.60 each)\nn=10,000: doubling 16,383 (1.64 each), adding ten 4,996,000 (499.60 each)",
+        "explanation": "The copies depend only on the capacity and the length, so three numbers stand in for the array. `grow` is a function passed in as a value, and it decides the next capacity.\n\nDoubling stays under 2 copies an append at every size: 1.27, 1.02, and 1.64. Adding ten costs 4.60 an append at 100 items, 49.60 at 1,000, and 499.60 at 10,000. Its average grows with n, because every growth copies the whole array and growths never get rarer. For 10,000 appends that is 4,996,000 copies against 16,383."
+      },
+      "practice": {
+        "title": "The most expensive append",
+        "prompt": "Compare doubling with growing by a fixed number of slots, and find the cost of the worst single append under each plan.\n\nThe input is one line with `n`, the number of appends, and `chunk`, the fixed number of slots.\n\n1. Finish `simulate(n, grow)`. Run `n` appends from capacity 1 as the example's `copies_for` does.\n2. Each time the array grows, add the length to `copies`, and keep the largest length copied by one growth in `worst`.\n\nThe starter runs both plans and prints the total copies, the average for one append to 2 decimal places, and the worst append.\n\nInput:\n\n```text\n1000 10\n```\n\nExpected output:\n\n```text\ndoubling: 1,023 copies, 1.02 each, worst 512\nadding 10: 49,600 copies, 49.60 each, worst 991\n```",
+        "starter": "def simulate(n, grow):\n    capacity = 1\n    length = 0\n    copies = 0\n    worst = 0\n    # TODO: run n appends, counting the copies and tracking the worst growth\n    return copies, worst\n\n\nn, chunk = [int(x) for x in input().split()]\n\ncopies, worst = simulate(n, lambda capacity: capacity * 2)\nprint(f\"doubling: {copies:,} copies, {copies / n:.2f} each, worst {worst:,}\")\ncopies, worst = simulate(n, lambda capacity: capacity + chunk)\nprint(f\"adding {chunk}: {copies:,} copies, {copies / n:.2f} each, worst {worst:,}\")\n",
+        "solution": "def simulate(n, grow):\n    capacity = 1\n    length = 0\n    copies = 0\n    worst = 0\n    for _ in range(n):\n        if length == capacity:\n            copies += length\n            worst = max(worst, length)\n            capacity = grow(capacity)\n        length += 1\n    return copies, worst\n\n\nn, chunk = [int(x) for x in input().split()]\n\ncopies, worst = simulate(n, lambda capacity: capacity * 2)\nprint(f\"doubling: {copies:,} copies, {copies / n:.2f} each, worst {worst:,}\")\ncopies, worst = simulate(n, lambda capacity: capacity + chunk)\nprint(f\"adding {chunk}: {copies:,} copies, {copies / n:.2f} each, worst {worst:,}\")\n",
+        "tests": [
+          {
+            "stdin": "1000 10\n",
+            "output": "doubling: 1,023 copies, 1.02 each, worst 512\nadding 10: 49,600 copies, 49.60 each, worst 991"
+          },
+          {
+            "stdin": "64 1\n",
+            "output": "doubling: 63 copies, 0.98 each, worst 32\nadding 1: 2,016 copies, 31.50 each, worst 63"
+          },
+          {
+            "stdin": "5000 100\n",
+            "output": "doubling: 8,191 copies, 1.64 each, worst 4,096\nadding 100: 122,550 copies, 24.51 each, worst 4,901"
+          }
+        ],
+        "hints": [
+          "The loop is `copies_for` from the example with one more line inside the `if`.",
+          "`worst = max(worst, length)` keeps the largest number of items any one growth copied.",
+          "Compare the two `worst` values with the two averages. The worst single append is similar under both plans. What differs is how often it happens."
+        ]
+      }
+    }
+  ],
+  "recap": "- A dynamic array is a fixed block with spare room. Capacity is the size of the block and length is the number of items in it.\n- `append` writes into the next free slot and `pop` frees the last one. Both are O(1) and move nothing.\n- A full block grows: a new block twice as big, every item copied across. That one append is O(n).\n- Doubling keeps the total under 2n copies for n appends, so `append` is amortized O(1). Growing by a fixed amount makes the total O(n²).\n- Amortized O(1) is an average over many appends. A single append can still cost O(n)."
+}

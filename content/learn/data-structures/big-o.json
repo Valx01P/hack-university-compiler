@@ -1,0 +1,152 @@
+{
+  "id": "big-o",
+  "title": "Big-O Notation",
+  "section": "Counting Steps and Big-O",
+  "summary": "Name how a step count grows: test it by doubling n, keep the biggest term, state the worst case, and spot hidden loops.",
+  "intro": "Exact counts like n - 1 and n(n - 1)/2 are precise, and too detailed to compare at a glance. **Big-O notation** keeps the one fact that decides whether code survives a large input: how its step count grows as n grows. It is the vocabulary every cost in this course is written in, so this lesson builds it from counts you can run.",
+  "steps": [
+    {
+      "title": "What doubling n does",
+      "body": "Big-O sorts step counts into families by how they respond to a bigger input. The simplest test is to double n and watch the count.\n\n| When n doubles, the steps | Family | Name |\n| --- | --- | --- |\n| stay the same | O(1) | constant |\n| double | O(n) | linear |\n| become four times as many | O(n²) | quadratic |\n\nRead O(n) as \"order n\": the steps grow in proportion to n. An index read is O(1). One loop over the items is O(n). A loop over the items inside another is O(n²).\n\nThe test needs nothing but a function that returns its own step count:\n\n```python\ndef one_loop(n):\n    steps = 0\n    for i in range(n):\n        steps += 1\n    return steps\n\n\nprint(one_loop(2000) / one_loop(1000))  # 2.0\n```\n\nA ratio of 2 says linear. The family is about the shape of the growth, not the size of the count: code that takes 5 steps and code that takes 500 are both O(1) if those numbers never change with n.",
+      "example": {
+        "title": "The doubling test",
+        "prompt": "Run three step counters at n = 400 and at n = 800, and print how many times bigger each count gets.",
+        "code": "def first_item(n):\n    return 1\n\n\ndef one_loop(n):\n    steps = 0\n    for i in range(n):\n        steps += 1\n    return steps\n\n\ndef every_pair(n):\n    steps = 0\n    for i in range(n):\n        for j in range(n):\n            steps += 1\n    return steps\n\n\nn = 400\nfor name, count in [(\"first_item\", first_item), (\"one_loop\", one_loop), (\"every_pair\", every_pair)]:\n    before = count(n)\n    after = count(2 * n)\n    print(f\"{name}: {before} -> {after}, {after / before:.0f} times\")\n",
+        "output": "first_item: 1 -> 1, 1 times\none_loop: 400 -> 800, 2 times\nevery_pair: 160000 -> 640000, 4 times",
+        "explanation": "Each function goes into the loop as a value, paired with its name, and is called at n and at 2n. `first_item` returns 1 both times, so the count is 1 times as big: constant, O(1). `one_loop` goes from 400 to 800, 2 times: linear, O(n). `every_pair` goes from 160,000 to 640,000, 4 times: quadratic, O(n²), because doubling n doubles both the outer and the inner loop.\n\nYou never had to read the code to classify it. Running it at two sizes was enough."
+      },
+      "practice": {
+        "title": "Name the family",
+        "prompt": "Classify three step counters with the doubling test.\n\nThe input is one number, `n`, at least 2. The starter has three functions that each return a step count.\n\n1. Finish `family(count, n)`. Compute `ratio`, the count at `2 * n` divided by the count at `n`.\n2. Return the ratio and a name: `\"constant\"` when the ratio is under 1.5, `\"linear\"` when it is under 3, and `\"quadratic\"` otherwise.\n\nThe starter prints each function's ratio to 2 decimal places and its family.\n\nInput:\n\n```text\n100\n```\n\nExpected output:\n\n```text\nbadge_check: ratio 1.00, constant\nroll_call: ratio 1.97, linear\nhandshakes: ratio 4.02, quadratic\n```",
+        "starter": "def badge_check(n):\n    return 3\n\n\ndef roll_call(n):\n    steps = 3\n    for i in range(n):\n        steps += 1\n    return steps\n\n\ndef handshakes(n):\n    steps = 0\n    for i in range(n):\n        for j in range(i + 1, n):\n            steps += 1\n    return steps\n\n\ndef family(count, n):\n    ratio = 0.0\n    # TODO: the count at 2 * n divided by the count at n, then pick the name\n    return ratio, \"unknown\"\n\n\nn = int(input())\nfor name, count in [(\"badge_check\", badge_check), (\"roll_call\", roll_call), (\"handshakes\", handshakes)]:\n    ratio, kind = family(count, n)\n    print(f\"{name}: ratio {ratio:.2f}, {kind}\")\n",
+        "solution": "def badge_check(n):\n    return 3\n\n\ndef roll_call(n):\n    steps = 3\n    for i in range(n):\n        steps += 1\n    return steps\n\n\ndef handshakes(n):\n    steps = 0\n    for i in range(n):\n        for j in range(i + 1, n):\n            steps += 1\n    return steps\n\n\ndef family(count, n):\n    ratio = count(2 * n) / count(n)\n    if ratio < 1.5:\n        return ratio, \"constant\"\n    if ratio < 3:\n        return ratio, \"linear\"\n    return ratio, \"quadratic\"\n\n\nn = int(input())\nfor name, count in [(\"badge_check\", badge_check), (\"roll_call\", roll_call), (\"handshakes\", handshakes)]:\n    ratio, kind = family(count, n)\n    print(f\"{name}: ratio {ratio:.2f}, {kind}\")\n",
+        "tests": [
+          {
+            "stdin": "100\n",
+            "output": "badge_check: ratio 1.00, constant\nroll_call: ratio 1.97, linear\nhandshakes: ratio 4.02, quadratic"
+          },
+          {
+            "stdin": "8\n",
+            "output": "badge_check: ratio 1.00, constant\nroll_call: ratio 1.73, linear\nhandshakes: ratio 4.29, quadratic"
+          },
+          {
+            "stdin": "500\n",
+            "output": "badge_check: ratio 1.00, constant\nroll_call: ratio 1.99, linear\nhandshakes: ratio 4.00, quadratic"
+          }
+        ],
+        "hints": [
+          "`count` is a function, so `count(2 * n)` and `count(n)` call it at the two sizes.",
+          "Test the smallest limit first: `if ratio < 1.5`, then `if ratio < 3`, then return `\"quadratic\"`.",
+          "The ratios are not exactly 1, 2, and 4 at small sizes, which is why the limits sit between them."
+        ]
+      }
+    },
+    {
+      "title": "Keep the biggest term, drop the constants",
+      "body": "A real count has several terms, like 2n² + 50n + 300. Big-O keeps the term that grows fastest and drops everything else, including the number in front of it:\n\n- 2n² + 50n + 300 is O(n²)\n- 3n + 12 is O(n)\n- n(n - 1)/2 is n²/2 - n/2, so it is O(n²)\n- 7 is O(1)\n\nThis is not sloppiness. As n grows, the fastest term takes over the total and the others fade to nothing beside it. And a constant in front never changes the family: 2n² and n² both become four times bigger when n doubles.\n\n```python\nn = 1_000_000\nprint(n * n // (50 * n))  # 20000\n```\n\nAt a million items the n² term is 20,000 times the size of the 50n term, even with the 50 on the smaller side.\n\nWhat Big-O hides still matters when two pieces of code are in the same family. Then the constants decide, and you find out by measuring.",
+      "example": {
+        "title": "The term that takes over",
+        "prompt": "A program takes 2n² + 50n + 300 steps. Print the total at five sizes and the share of it that comes from the n² term.",
+        "code": "def steps(n):\n    return 2 * n * n + 50 * n + 300\n\n\nfor n in [1, 10, 100, 1000, 10_000]:\n    total = steps(n)\n    square = 2 * n * n\n    print(f\"n={n}: {total:,} steps, the square term is {square / total:.1%}\")\n",
+        "output": "n=1: 352 steps, the square term is 0.6%\nn=10: 1,000 steps, the square term is 20.0%\nn=100: 25,300 steps, the square term is 79.1%\nn=1000: 2,050,300 steps, the square term is 97.5%\nn=10000: 200,500,300 steps, the square term is 99.8%",
+        "explanation": "At n = 1 the square term is 2 steps out of 352, under 1%. The fixed 300 is nearly everything. At n = 10 it is 200 of 1,000, at n = 100 it is most of the total, and by n = 10,000 it is 99.8%. The 50n and the 300 are still there, but they no longer change the answer to \"what happens when n grows\".\n\nThe format `:.1%` multiplies by 100 and adds the percent sign, and `:,` groups the digits in threes."
+      },
+      "practice": {
+        "title": "Which term wins",
+        "prompt": "A program takes a × n² + b × n + c steps. Find its biggest term and the family that term puts it in.\n\nThe input is one line with `a`, `b`, and `c`, whole numbers that are never all zero.\n\n1. Finish `leading(a, b, c, n)`. It returns the fastest-growing term that is present and the family's name: `a * n * n` and `\"quadratic\"` when `a` is above 0, otherwise `b * n` and `\"linear\"` when `b` is above 0, otherwise `c` and `\"constant\"`.\n\nThe starter prints the total and that term's share at four sizes, then the family.\n\nInput:\n\n```text\n1 40 900\n```\n\nExpected output:\n\n```text\nn=10: 1,400 steps, biggest term 7.1%\nn=100: 14,900 steps, biggest term 67.1%\nn=1000: 1,040,900 steps, biggest term 96.1%\nn=10000: 100,400,900 steps, biggest term 99.6%\nfamily: quadratic\n```",
+        "starter": "def leading(a, b, c, n):\n    # TODO: return the fastest-growing term that is present, and its family\n    return 0, \"unknown\"\n\n\na, b, c = [int(x) for x in input().split()]\n\nfor n in [10, 100, 1000, 10_000]:\n    total = a * n * n + b * n + c\n    term, kind = leading(a, b, c, n)\n    print(f\"n={n}: {total:,} steps, biggest term {term / total:.1%}\")\nprint(\"family:\", kind)\n",
+        "solution": "def leading(a, b, c, n):\n    if a > 0:\n        return a * n * n, \"quadratic\"\n    if b > 0:\n        return b * n, \"linear\"\n    return c, \"constant\"\n\n\na, b, c = [int(x) for x in input().split()]\n\nfor n in [10, 100, 1000, 10_000]:\n    total = a * n * n + b * n + c\n    term, kind = leading(a, b, c, n)\n    print(f\"n={n}: {total:,} steps, biggest term {term / total:.1%}\")\nprint(\"family:\", kind)\n",
+        "tests": [
+          {
+            "stdin": "1 40 900\n",
+            "output": "n=10: 1,400 steps, biggest term 7.1%\nn=100: 14,900 steps, biggest term 67.1%\nn=1000: 1,040,900 steps, biggest term 96.1%\nn=10000: 100,400,900 steps, biggest term 99.6%\nfamily: quadratic"
+          },
+          {
+            "stdin": "0 3 12\n",
+            "output": "n=10: 42 steps, biggest term 71.4%\nn=100: 312 steps, biggest term 96.2%\nn=1000: 3,012 steps, biggest term 99.6%\nn=10000: 30,012 steps, biggest term 100.0%\nfamily: linear"
+          },
+          {
+            "stdin": "0 0 7\n",
+            "output": "n=10: 7 steps, biggest term 100.0%\nn=100: 7 steps, biggest term 100.0%\nn=1000: 7 steps, biggest term 100.0%\nn=10000: 7 steps, biggest term 100.0%\nfamily: constant"
+          }
+        ],
+        "hints": [
+          "Check the terms from fastest-growing to slowest: the n² term first, then the n term, then the constant.",
+          "Return two values with a comma, like `return b * n, \"linear\"`."
+        ]
+      }
+    },
+    {
+      "title": "Best case and worst case",
+      "body": "The same code can take different numbers of steps on two inputs of the same size. A search through a list stops as soon as it finds the target:\n\n- **Best case:** the target is first. 1 check.\n- **Worst case:** the target is last, or missing. n checks.\n- **Average case:** the target is equally likely anywhere. About n/2 checks.\n\n```python\nitems = [4, 8, 15, 16, 23, 42]\nprint(items.index(4))   # 0\nprint(items.index(42))  # 5\n```\n\nBoth calls search the same list. The first stops after 1 check and the second needs all 6.\n\nUnless it says otherwise, a Big-O is the **worst case**. That makes it a promise: no input of size n costs more. Search is O(n), even though it sometimes gets lucky. The average here is n/2, and dropping the constant makes that O(n) as well.\n\nWhen the best case is the common one, say so in words. \"O(n), but usually 1 check because recent items are looked up most\" is more use than either number alone.",
+      "example": {
+        "title": "Search for every target",
+        "prompt": "Search a list of 1,000 items for each of its own items in turn, then for a missing one, and print the best, worst, and average number of checks.",
+        "code": "def search(items, target):\n    checks = 0\n    for item in items:\n        checks += 1\n        if item == target:\n            break\n    return checks\n\n\nn = 1000\nitems = list(range(n))\ncounts = [search(items, target) for target in items]\n\nprint(\"best:\", min(counts))\nprint(\"worst:\", max(counts))\nprint(\"average:\", sum(counts) / n)\nprint(\"missing:\", search(items, -1))\n",
+        "output": "best: 1\nworst: 1000\naverage: 500.5\nmissing: 1000",
+        "explanation": "The list comprehension runs 1,000 searches, one per target, and collects their check counts. The cheapest is 1, for the first item. The most expensive is 1,000, for the last. The counts are 1, 2, 3, up to 1,000, so their average is 500.5, about n/2.\n\nA missing target never triggers the `break`, so it costs the full 1,000 checks. That is why \"is it there?\" on a list is the worst case every time the answer is no."
+      },
+      "practice": {
+        "title": "Is it in order",
+        "prompt": "Count the comparisons a sorted check makes on several lists of the same length, and report the best and worst.\n\nEach input line is one list of numbers.\n\n1. Finish `comparisons_to_check(items)`. Compare each item with the one after it, adding 1 to `comparisons` each time, and stop at the first pair that is out of order (the left one is larger).\n2. After the loop over the rows, print `best:` and `worst:` with the smallest and largest counts.\n\nThe starter prints each row's count.\n\nInput:\n\n```text\n9 2 5 7 8 10\n1 3 5 7 9 11\n2 4 6 5 8 9\n```\n\nExpected output:\n\n```text\n[9, 2, 5, 7, 8, 10] 1\n[1, 3, 5, 7, 9, 11] 5\n[2, 4, 6, 5, 8, 9] 3\nbest: 1\nworst: 5\n```",
+        "starter": "import sys\n\n\ndef comparisons_to_check(items):\n    comparisons = 0\n    # TODO: compare neighbors, counting each comparison, and stop at the first pair out of order\n    return comparisons\n\n\nrows = [[int(x) for x in line.split()] for line in sys.stdin if line.strip()]\n\ncounts = []\nfor row in rows:\n    counts.append(comparisons_to_check(row))\n    print(row, counts[-1])\n\n# TODO: print the best and the worst count\n",
+        "solution": "import sys\n\n\ndef comparisons_to_check(items):\n    comparisons = 0\n    for i in range(len(items) - 1):\n        comparisons += 1\n        if items[i] > items[i + 1]:\n            break\n    return comparisons\n\n\nrows = [[int(x) for x in line.split()] for line in sys.stdin if line.strip()]\n\ncounts = []\nfor row in rows:\n    counts.append(comparisons_to_check(row))\n    print(row, counts[-1])\n\nprint(\"best:\", min(counts))\nprint(\"worst:\", max(counts))\n",
+        "tests": [
+          {
+            "stdin": "9 2 5 7 8 10\n1 3 5 7 9 11\n2 4 6 5 8 9\n",
+            "output": "[9, 2, 5, 7, 8, 10] 1\n[1, 3, 5, 7, 9, 11] 5\n[2, 4, 6, 5, 8, 9] 3\nbest: 1\nworst: 5"
+          },
+          {
+            "stdin": "5 5 5 5\n4 3 2 1\n",
+            "output": "[5, 5, 5, 5] 3\n[4, 3, 2, 1] 1\nbest: 1\nworst: 3"
+          },
+          {
+            "stdin": "1 2 3 4 5 6 7 0\n",
+            "output": "[1, 2, 3, 4, 5, 6, 7, 0] 7\nbest: 7\nworst: 7"
+          }
+        ],
+        "hints": [
+          "Loop `i` over `range(len(items) - 1)` so `items[i + 1]` always exists.",
+          "Count first, then test `items[i] > items[i + 1]` and `break` when it's true, as the example's search does.",
+          "`min(counts)` and `max(counts)` give the best and the worst."
+        ]
+      }
+    },
+    {
+      "title": "Loops in a row, and hidden loops",
+      "body": "Two rules cover most code. Loops **one after another add**: n steps and then n more is 2n, which is still O(n). Loops **inside each other multiply**: n passes of n steps is O(n²).\n\nThe second rule has a trap, because many short expressions are loops you cannot see. On a list, each of these looks at every item:\n\n```python\nitems = [5, 3, 8, 3]\nprint(3 in items)        # True\nprint(items.count(3))    # 2\nprint(items.index(8))    # 2\nprint(max(items), sum(items))  # 8 19\n```\n\nAny of them inside a `for` over the same list is a loop inside a loop:\n\n```python\nitems = [5, 3, 8, 3]\nfor x in items:\n    if items.count(x) > 1:  # scans the whole list on every pass\n        print(x, \"repeats\")\n```\n\nOne visible loop, O(n²) steps. The usual cure is to do the scan once, before the loop, and keep its results in a dict or a set, where a lookup is one step.",
+      "example": {
+        "title": "A scan inside a loop",
+        "prompt": "Count how many items in a list have a twin, first with a scan for every item and then with one pass that fills a tally, and count the steps of both.",
+        "code": "def count_of(items, x):\n    # What items.count(x) does: one check per item.\n    found = 0\n    for item in items:\n        if item == x:\n            found += 1\n    return found, len(items)\n\n\ndef repeats_slow(items):\n    repeats = 0\n    steps = 0\n    for x in items:\n        found, checks = count_of(items, x)\n        steps += checks\n        if found > 1:\n            repeats += 1\n    return repeats, steps\n\n\ndef repeats_fast(items):\n    tally = {}\n    steps = 0\n    for x in items:\n        tally[x] = tally.get(x, 0) + 1\n        steps += 1\n    repeats = 0\n    for x in items:\n        steps += 1\n        if tally[x] > 1:\n            repeats += 1\n    return repeats, steps\n\n\nfor n in [100, 1000]:\n    items = [i % (n // 2 + 10) for i in range(n)]\n    print(f\"n={n}: slow {repeats_slow(items)}, fast {repeats_fast(items)}\")\n",
+        "output": "n=100: slow (80, 10000), fast (80, 200)\nn=1000: slow (980, 1000000), fast (980, 2000)",
+        "explanation": "`count_of` is `items.count(x)` written out, so its cost is visible: one check for every item. `repeats_slow` calls it once per item, n scans of n checks, which is 10,000 steps for 100 items and 1,000,000 for 1,000.\n\n`repeats_fast` has two loops in a row. The first fills the tally and the second reads from it, one step per item each. That adds to 2n: 200 steps and 2,000. Both versions print the same answers, 80 and 980.\n\nTen times the items made the slow version a hundred times more expensive and the fast one ten times."
+      },
+      "practice": {
+        "title": "Orders from unknown customers",
+        "prompt": "Count the orders whose customer is not on the customer list, first with a list scan for every order and then with a set, and count the steps of both.\n\nThe first input line holds the customer ids and the second holds the customer id of each order.\n\n1. For each order, call `contains(customers, order)`. It returns whether the id was found and how many checks that took. Add the checks to `list_steps`, and add 1 to `unknown` when the id was not found.\n2. For each order, add 1 to `set_steps`, and add 1 to `unknown_again` when the id is not in `known`.\n\nBuilding the set looks at every customer once, so `set_steps` starts at the number of customers. The starter prints the results.\n\nInput:\n\n```text\nc1 c2 c3 c4 c5\nc5 c9 c1 c5 c7 c2\n```\n\nExpected output:\n\n```text\nunknown: 2 2\nlist steps: 23\nset steps: 11\n```",
+        "starter": "def contains(items, x):\n    # What `x in items` does on a list: check items until one matches.\n    checks = 0\n    for item in items:\n        checks += 1\n        if item == x:\n            return True, checks\n    return False, checks\n\n\ncustomers = input().split()\norders = input().split()\n\nunknown = 0\nlist_steps = 0\n# TODO: scan the customer list once per order with contains()\n\nknown = set(customers)\nset_steps = len(customers)\nunknown_again = 0\n# TODO: one step per order, looking it up in known\n\nprint(\"unknown:\", unknown, unknown_again)\nprint(\"list steps:\", list_steps)\nprint(\"set steps:\", set_steps)\n",
+        "solution": "def contains(items, x):\n    # What `x in items` does on a list: check items until one matches.\n    checks = 0\n    for item in items:\n        checks += 1\n        if item == x:\n            return True, checks\n    return False, checks\n\n\ncustomers = input().split()\norders = input().split()\n\nunknown = 0\nlist_steps = 0\nfor order in orders:\n    found, checks = contains(customers, order)\n    list_steps += checks\n    if not found:\n        unknown += 1\n\nknown = set(customers)\nset_steps = len(customers)\nunknown_again = 0\nfor order in orders:\n    set_steps += 1\n    if order not in known:\n        unknown_again += 1\n\nprint(\"unknown:\", unknown, unknown_again)\nprint(\"list steps:\", list_steps)\nprint(\"set steps:\", set_steps)\n",
+        "tests": [
+          {
+            "stdin": "c1 c2 c3 c4 c5\nc5 c9 c1 c5 c7 c2\n",
+            "output": "unknown: 2 2\nlist steps: 23\nset steps: 11"
+          },
+          {
+            "stdin": "ana ben cai\nzed zed zed zed\n",
+            "output": "unknown: 4 4\nlist steps: 12\nset steps: 7"
+          },
+          {
+            "stdin": "a b c d e f g h i j\na\n",
+            "output": "unknown: 0 0\nlist steps: 1\nset steps: 11"
+          }
+        ],
+        "hints": [
+          "Unpack the call the way the example unpacks `count_of`: `found, checks = contains(customers, order)`.",
+          "The second loop never calls `contains`. `order not in known` on a set is the one step you count."
+        ]
+      }
+    }
+  ],
+  "recap": "- Big-O names how steps grow with n. Double n: O(1) stays the same, O(n) doubles, O(n²) becomes four times as many.\n- Keep the fastest-growing term and drop constants: 2n² + 50n + 300 is O(n²), and 3n + 12 is O(n).\n- A Big-O is the worst case unless it says otherwise. Search in a list is O(n): 1 check at best, n at worst or when the target is missing.\n- Loops in a row add and loops inside each other multiply.\n- `in`, `count`, `index`, `max`, and `sum` on a list are loops. Inside another loop they make O(n²). Scan once into a dict or a set instead."
+}

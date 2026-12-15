@@ -1,0 +1,151 @@
+{
+  "id": "insert-and-delete",
+  "title": "Inserting and Deleting in an Array",
+  "section": "Arrays and Dynamic Arrays",
+  "summary": "Count the shifts behind insert and pop, see why the front of a list is its expensive end, and delete without shifting.",
+  "intro": "An array has no gaps, and that is the price of its O(1) index. To put an item in the middle, something has to move out of the way. To take one out, something has to close the hole. This lesson counts those moves, so you can tell which list operations are free, which ones are loops in disguise, and how to avoid the expensive ones.",
+  "steps": [
+    {
+      "title": "Inserting shifts items right",
+      "body": "To insert at index `i`, every item from `i` to the end moves one slot to the right, the last one first, and then the new item is written into the hole. That is n - i moves for a list of n items: none at the end, all n at the front.\n\n```diagram insert-shift\nInserting X at index 1 of a, b, c, d, e moves four items.\n```\n\n`list.insert` does this inside, so it is O(n):\n\n```python\na = [10, 20, 30, 40]\na.insert(1, 15)  # 20, 30, and 40 each move one slot right\nprint(a)         # [10, 15, 20, 30, 40]\n```\n\nDeleting is the mirror image. The items after index `i` each move one slot to the left to close the hole, n - i - 1 moves. `a.pop(i)` and `del a[i]` cost that much, and `a.remove(x)` costs a search on top.\n\n`append` and `pop()` are the two cases with nothing to move, which is why they are O(1).",
+      "example": {
+        "title": "Count the shifts of an insert",
+        "prompt": "Write insert_at(arr, i, value), which inserts by shifting items one at a time and returns the number of shifts, then insert at the front, the middle, and the end of an 8 item list.",
+        "code": "def insert_at(arr, i, value):\n    arr.append(None)\n    shifts = 0\n    for j in range(len(arr) - 1, i, -1):\n        arr[j] = arr[j - 1]\n        shifts += 1\n    arr[i] = value\n    return shifts\n\n\nfor i in [0, 4, 8]:\n    arr = [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\"]\n    shifts = insert_at(arr, i, \"X\")\n    print(f\"insert at {i}: {shifts} shifts, {' '.join(arr)}\")\n",
+        "output": "insert at 0: 8 shifts, X a b c d e f g h\ninsert at 4: 4 shifts, a b c d X e f g h\ninsert at 8: 0 shifts, a b c d e f g h X",
+        "explanation": "`arr.append(None)` opens one new slot at the end. The loop then walks `j` backward from that slot down to `i + 1`, copying each item from the slot on its left. Going backward matters: going forward would overwrite an item before it had been moved.\n\nInserting at index 0 shifts all 8 items, at index 4 the last 4, and at index 8, the end, none. The list and the new item are the same each time. Only the position changes the cost."
+      },
+      "practice": {
+        "title": "Count the shifts of a delete",
+        "prompt": "Write `delete_at`, which removes the item at an index by shifting the later items left, and count the shifts.\n\nThe first input line holds the items. The second holds indexes, and each one is deleted from a fresh copy of the items.\n\n1. In `delete_at`, loop `j` from `i` up to the second to last index. Copy `arr[j + 1]` into `arr[j]` and add 1 to `shifts`.\n2. After the loop the last slot holds a leftover copy. Remove it with `arr.pop()`.\n\nThe starter saves the removed item first and prints one line per index.\n\nInput:\n\n```text\na b c d e f g h\n0 4 7\n```\n\nExpected output:\n\n```text\ndelete at 0: removed a, 7 shifts, b c d e f g h\ndelete at 4: removed e, 3 shifts, a b c d f g h\ndelete at 7: removed h, 0 shifts, a b c d e f g\n```",
+        "starter": "def delete_at(arr, i):\n    removed = arr[i]\n    shifts = 0\n    # TODO: shift the later items one slot left, then drop the last slot\n    return removed, shifts\n\n\nitems = input().split()\nfor i in [int(x) for x in input().split()]:\n    arr = items[:]\n    removed, shifts = delete_at(arr, i)\n    print(f\"delete at {i}: removed {removed}, {shifts} shifts, {' '.join(arr)}\")\n",
+        "solution": "def delete_at(arr, i):\n    removed = arr[i]\n    shifts = 0\n    for j in range(i, len(arr) - 1):\n        arr[j] = arr[j + 1]\n        shifts += 1\n    arr.pop()\n    return removed, shifts\n\n\nitems = input().split()\nfor i in [int(x) for x in input().split()]:\n    arr = items[:]\n    removed, shifts = delete_at(arr, i)\n    print(f\"delete at {i}: removed {removed}, {shifts} shifts, {' '.join(arr)}\")\n",
+        "tests": [
+          {
+            "stdin": "a b c d e f g h\n0 4 7\n",
+            "output": "delete at 0: removed a, 7 shifts, b c d e f g h\ndelete at 4: removed e, 3 shifts, a b c d f g h\ndelete at 7: removed h, 0 shifts, a b c d e f g"
+          },
+          {
+            "stdin": "red green blue\n2 0\n",
+            "output": "delete at 2: removed blue, 0 shifts, red green\ndelete at 0: removed red, 2 shifts, green blue"
+          },
+          {
+            "stdin": "q u e u e\n2\n",
+            "output": "delete at 2: removed e, 2 shifts, q u u e"
+          }
+        ],
+        "hints": [
+          "The loop is `for j in range(i, len(arr) - 1):`. It goes forward, because each slot takes the item on its right.",
+          "Deleting the last index runs the loop zero times, so `arr.pop()` is all that happens."
+        ]
+      }
+    },
+    {
+      "title": "The front is the expensive end",
+      "body": "The cost of an insert or a delete is the distance to the end of the list. At the end it is nothing. At the front it is everything: `insert(0, x)` and `pop(0)` move all n items, every time.\n\nIn a loop that turns into O(n²), and the code gives no sign of it:\n\n```python\ntasks = [\"a\", \"b\", \"c\"]\nwhile tasks:\n    print(tasks.pop(0))  # every pop shifts all the items left\n```\n\nThere are three ways out.\n\n- **Work at the end.** Reverse the list once, then `pop()` from the back. Or `append` everything and reverse once when you are done.\n- **Move an index.** Leave the list alone and walk through it.\n- **Use a deque.** `collections.deque` adds and removes at both ends in O(1). The Stacks and Queues section shows how it is built.\n\nA list is the right structure when the changes happen at its end. When they happen at its front, it is the wrong one.",
+      "example": {
+        "title": "Serving a line",
+        "prompt": "Serve every task in a list in order, first by popping from the front and then by reversing once and popping from the end, and count the shifts.",
+        "code": "def serve_from_front(tasks):\n    served = []\n    shifts = 0\n    while tasks:\n        shifts += len(tasks) - 1\n        served.append(tasks.pop(0))\n    return served, shifts\n\n\ndef serve_from_end(tasks):\n    tasks.reverse()\n    served = []\n    while tasks:\n        served.append(tasks.pop())\n    return served, 0\n\n\nfor n in [10, 1000, 10_000]:\n    a, front = serve_from_front(list(range(n)))\n    b, end = serve_from_end(list(range(n)))\n    print(f\"n={n:,}: same order {a == b}, front {front:,} shifts, end {end} shifts\")\n",
+        "output": "n=10: same order True, front 45 shifts, end 0 shifts\nn=1,000: same order True, front 499,500 shifts, end 0 shifts\nn=10,000: same order True, front 49,995,000 shifts, end 0 shifts",
+        "explanation": "`pop(0)` hides its work, so `serve_from_front` adds it up first: removing the front of a list of `len(tasks)` items shifts the other `len(tasks) - 1`. Over the whole loop that is the triangle sum, n(n - 1)/2: 45 shifts for 10 tasks and 49,995,000 for 10,000.\n\n`serve_from_end` reverses the list once, which is about n/2 swaps, and then every `pop()` takes the last item and moves nothing. Both versions serve the tasks in the same order."
+      },
+      "practice": {
+        "title": "Newest first",
+        "prompt": "Build a feed that shows the newest post first, two ways, and count the shifts.\n\nThe input is one line of posts, oldest first.\n\n1. In `feed_by_insert`, before each `insert(0, post)`, add the number of posts already in the feed to `shifts`. That is how many items the insert moves.\n2. In `feed_by_append`, append every post, then reverse the feed once.\n\nThe starter prints both feeds and their shifts.\n\nInput:\n\n```text\nmon tue wed thu fri\n```\n\nExpected output:\n\n```text\ninsert at front: fri thu wed tue mon, 10 shifts\nappend and reverse: fri thu wed tue mon, 0 shifts\n```",
+        "starter": "def feed_by_insert(posts):\n    feed = []\n    shifts = 0\n    for post in posts:\n        # TODO: count what this insert shifts\n        feed.insert(0, post)\n    return feed, shifts\n\n\ndef feed_by_append(posts):\n    feed = []\n    # TODO: append every post, then reverse once\n    return feed, 0\n\n\nposts = input().split()\n\nfeed, shifts = feed_by_insert(posts)\nprint(f\"insert at front: {' '.join(feed)}, {shifts} shifts\")\nfeed, shifts = feed_by_append(posts)\nprint(f\"append and reverse: {' '.join(feed)}, {shifts} shifts\")\n",
+        "solution": "def feed_by_insert(posts):\n    feed = []\n    shifts = 0\n    for post in posts:\n        shifts += len(feed)\n        feed.insert(0, post)\n    return feed, shifts\n\n\ndef feed_by_append(posts):\n    feed = []\n    for post in posts:\n        feed.append(post)\n    feed.reverse()\n    return feed, 0\n\n\nposts = input().split()\n\nfeed, shifts = feed_by_insert(posts)\nprint(f\"insert at front: {' '.join(feed)}, {shifts} shifts\")\nfeed, shifts = feed_by_append(posts)\nprint(f\"append and reverse: {' '.join(feed)}, {shifts} shifts\")\n",
+        "tests": [
+          {
+            "stdin": "mon tue wed thu fri\n",
+            "output": "insert at front: fri thu wed tue mon, 10 shifts\nappend and reverse: fri thu wed tue mon, 0 shifts"
+          },
+          {
+            "stdin": "p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20\n",
+            "output": "insert at front: p20 p19 p18 p17 p16 p15 p14 p13 p12 p11 p10 p9 p8 p7 p6 p5 p4 p3 p2 p1, 190 shifts\nappend and reverse: p20 p19 p18 p17 p16 p15 p14 p13 p12 p11 p10 p9 p8 p7 p6 p5 p4 p3 p2 p1, 0 shifts"
+          },
+          {
+            "stdin": "only\n",
+            "output": "insert at front: only, 0 shifts\nappend and reverse: only, 0 shifts"
+          }
+        ],
+        "hints": [
+          "An insert at index 0 moves every item already there, so add `len(feed)` before the insert, not after.",
+          "`feed.reverse()` flips the list in place. Call it once, after the loop."
+        ]
+      }
+    },
+    {
+      "title": "Deleting without shifting",
+      "body": "The shifts of a delete keep the remaining items in order. When the order does not matter, as with a set of active players or open connections, you can skip them. Copy the last item into the hole and pop the end:\n\n```python\nitems = [\"a\", \"b\", \"c\", \"d\", \"e\"]\nitems[1] = items[-1]  # the last item fills the hole at index 1\nitems.pop()           # the end is free to remove\nprint(items)          # ['a', 'e', 'c', 'd']\n```\n\nThat is two steps for any length and any index, so it is O(1). It also works when the hole is the last slot: the item is copied onto itself and then popped.\n\nThe cost is the order. The last item now sits where the deleted one was. A sorted list or a queue cannot do this, and has to pay for the shifts. A structure can only skip work whose result nobody needs.",
+      "example": {
+        "title": "Players leaving a lobby",
+        "prompt": "Write swap_remove(items, i), which removes the item at index i by moving the last item into its place, and remove three players, printing the shifts a pop at that index would have cost.",
+        "code": "def swap_remove(items, i):\n    removed = items[i]\n    items[i] = items[-1]\n    items.pop()\n    return removed\n\n\nlobby = [\"ana\", \"ben\", \"cai\", \"dee\", \"eli\", \"fay\"]\nfor i in [1, 0, 3]:\n    shifts = len(lobby) - i - 1\n    removed = swap_remove(lobby, i)\n    print(f\"removed {removed}: 1 move, pop({i}) would shift {shifts}, lobby {' '.join(lobby)}\")\n",
+        "output": "removed ben: 1 move, pop(1) would shift 4, lobby ana fay cai dee eli\nremoved ana: 1 move, pop(0) would shift 4, lobby eli fay cai dee\nremoved dee: 1 move, pop(3) would shift 0, lobby eli fay cai",
+        "explanation": "Removing index 1 takes `ben` out and puts the last player, `fay`, in his slot. A `pop(1)` would have shifted the four players after him. Removing index 0 takes `ana` out and moves `eli` to the front, again one move where a pop would shift four.\n\nThe third removal is at index 3 of a four player lobby, the last slot. `dee` is copied onto herself and popped, and a `pop(3)` would have shifted nothing either. The lobby ends as `eli fay cai`: everyone who stayed is there, in a different order from the one they joined in."
+      },
+      "practice": {
+        "title": "Finished downloads",
+        "prompt": "Remove finished downloads from a list where order does not matter, and compare the moves with what shifting would cost.\n\nThe first input line holds the downloads. The second holds indexes to remove, one after another, each valid for the list as it is at that moment.\n\n1. Finish `swap_remove(items, i)` as in the example.\n2. For each index, add `len(active) - i - 1` to `shift_moves` before removing, and 1 to `swap_moves`.\n\nThe starter prints the downloads that are left and both totals.\n\nInput:\n\n```text\na.zip b.iso c.mp4 d.pdf e.png f.txt\n0 0 2\n```\n\nExpected output:\n\n```text\nleft: e.png b.iso d.pdf\nswap and pop: 3 moves\nshifting: 10 moves\n```",
+        "starter": "def swap_remove(items, i):\n    # TODO: move the last item into slot i and pop the end\n    return None\n\n\nactive = input().split()\nindexes = [int(x) for x in input().split()]\n\nswap_moves = 0\nshift_moves = 0\nfor i in indexes:\n    # TODO: count both costs, then remove the item\n    pass\n\nprint(\"left:\", \" \".join(active))\nprint(\"swap and pop:\", swap_moves, \"moves\")\nprint(\"shifting:\", shift_moves, \"moves\")\n",
+        "solution": "def swap_remove(items, i):\n    removed = items[i]\n    items[i] = items[-1]\n    items.pop()\n    return removed\n\n\nactive = input().split()\nindexes = [int(x) for x in input().split()]\n\nswap_moves = 0\nshift_moves = 0\nfor i in indexes:\n    shift_moves += len(active) - i - 1\n    swap_moves += 1\n    swap_remove(active, i)\n\nprint(\"left:\", \" \".join(active))\nprint(\"swap and pop:\", swap_moves, \"moves\")\nprint(\"shifting:\", shift_moves, \"moves\")\n",
+        "tests": [
+          {
+            "stdin": "a.zip b.iso c.mp4 d.pdf e.png f.txt\n0 0 2\n",
+            "output": "left: e.png b.iso d.pdf\nswap and pop: 3 moves\nshifting: 10 moves"
+          },
+          {
+            "stdin": "f1 f2 f3 f4 f5 f6 f7 f8 f9 f10\n0 0 0 0 0\n",
+            "output": "left: f6 f2 f3 f4 f5\nswap and pop: 5 moves\nshifting: 35 moves"
+          },
+          {
+            "stdin": "x y z\n2 1\n",
+            "output": "left: x\nswap and pop: 2 moves\nshifting: 0 moves"
+          }
+        ],
+        "hints": [
+          "Save `items[i]` before you overwrite it, then `items[i] = items[-1]` and `items.pop()`.",
+          "Count the shifts before the removal, while `len(active)` is still the length the pop would have seen."
+        ]
+      }
+    },
+    {
+      "title": "Removing many items in one pass",
+      "body": "Deleting items one at a time pays for a shift on every delete. Take out half of a list that way and the total is O(n²). The O(n) way is one pass that keeps what stays.\n\nThe simplest form builds a new list, which costs O(n) extra space:\n\n```python\nnums = [4, -1, 7, -3, 2]\nnums = [x for x in nums if x >= 0]\nprint(nums)  # [4, 7, 2]\n```\n\nTo do it in place, keep a `write` index. Copy each item you are keeping down to slot `write`, then pop the leftover slots off the end. Every item moves at most once.\n\nThat completes the costs of an array:\n\n| Operation | Python | Cost |\n| --- | --- | --- |\n| Read or write by index | `a[i]` | O(1) |\n| Add or remove at the end | `a.append(x)`, `a.pop()` | O(1), amortized for `append` |\n| Insert or remove elsewhere | `a.insert(i, x)`, `a.pop(i)` | O(n) |\n| Search by value | `x in a`, `a.index(x)` | O(n) |\n| Search when sorted | `bisect` | O(log n) |\n| Slice or copy k items | `a[i:j]` | O(k) |",
+      "example": {
+        "title": "Clearing out the negatives",
+        "prompt": "Remove every negative number from a list, first with one pop for each and then in one pass with a write index, and count the moves of both.",
+        "code": "def remove_one_by_one(nums):\n    moves = 0\n    i = 0\n    while i < len(nums):\n        if nums[i] < 0:\n            moves += len(nums) - i - 1\n            nums.pop(i)\n        else:\n            i += 1\n    return moves\n\n\ndef remove_in_one_pass(nums):\n    moves = 0\n    write = 0\n    for read in range(len(nums)):\n        if nums[read] >= 0:\n            nums[write] = nums[read]\n            write += 1\n            moves += 1\n    while len(nums) > write:\n        nums.pop()\n    return moves\n\n\nfor n in [10, 1000, 10_000]:\n    a = [i if i % 3 else -1 for i in range(n)]\n    b = a[:]\n    slow = remove_one_by_one(a)\n    fast = remove_in_one_pass(b)\n    print(f\"n={n:,}: same result {a == b}, one by one {slow:,} moves, one pass {fast:,} moves\")\n",
+        "output": "n=10: same result True, one by one 18 moves, one pass 6 moves\nn=1,000: same result True, one by one 166,833 moves, one pass 666 moves\nn=10,000: same result True, one by one 16,668,333 moves, one pass 6,666 moves",
+        "explanation": "Every third number in the list is -1. `remove_one_by_one` pops each of them where it stands, and counts the items that pop shifts. `i` only moves on when nothing was removed, because after a pop the next item has slid into slot `i`.\n\n`remove_in_one_pass` reads every slot once. Each number it keeps is written to slot `write`, which trails behind `read`, and at the end the slots past `write` are popped off. Its moves are the count of kept items: 6, 666, and 6,666.\n\nAt 10,000 items the pops shift over 16 million items between them, against 6,666 moves. Both functions leave the same list."
+      },
+      "practice": {
+        "title": "Dropping the long tasks",
+        "prompt": "Remove every task longer than a limit from a list, in place and in one pass. The starter's `remove_one_by_one` does it with a pop for each.\n\nThe first input line holds the task lengths in minutes. The second holds the limit.\n\n1. In `remove_in_one_pass`, loop `read` over every index. When `nums[read]` is at most the limit, copy it to slot `write`, and add 1 to `write` and to `moves`.\n2. After the loop, pop from the end until the length of the list is `write`.\n\nThe starter prints the result and the moves of both versions.\n\nInput:\n\n```text\n90 15 120 30 45 200 10 60\n60\n```\n\nExpected output:\n\n```text\none by one: [15, 30, 45, 10, 60] 14 moves\none pass: [15, 30, 45, 10, 60] 5 moves\n```",
+        "starter": "def remove_one_by_one(nums, limit):\n    moves = 0\n    i = 0\n    while i < len(nums):\n        if nums[i] > limit:\n            moves += len(nums) - i - 1\n            nums.pop(i)\n        else:\n            i += 1\n    return moves\n\n\ndef remove_in_one_pass(nums, limit):\n    moves = 0\n    write = 0\n    # TODO: copy each task that stays down to slot write, then pop the leftover slots\n    return moves\n\n\ntasks = [int(x) for x in input().split()]\nlimit = int(input())\n\na = tasks[:]\nb = tasks[:]\nslow = remove_one_by_one(a, limit)\nfast = remove_in_one_pass(b, limit)\nprint(\"one by one:\", a, slow, \"moves\")\nprint(\"one pass:\", b, fast, \"moves\")\n",
+        "solution": "def remove_one_by_one(nums, limit):\n    moves = 0\n    i = 0\n    while i < len(nums):\n        if nums[i] > limit:\n            moves += len(nums) - i - 1\n            nums.pop(i)\n        else:\n            i += 1\n    return moves\n\n\ndef remove_in_one_pass(nums, limit):\n    moves = 0\n    write = 0\n    for read in range(len(nums)):\n        if nums[read] <= limit:\n            nums[write] = nums[read]\n            write += 1\n            moves += 1\n    while len(nums) > write:\n        nums.pop()\n    return moves\n\n\ntasks = [int(x) for x in input().split()]\nlimit = int(input())\n\na = tasks[:]\nb = tasks[:]\nslow = remove_one_by_one(a, limit)\nfast = remove_in_one_pass(b, limit)\nprint(\"one by one:\", a, slow, \"moves\")\nprint(\"one pass:\", b, fast, \"moves\")\n",
+        "tests": [
+          {
+            "stdin": "90 15 120 30 45 200 10 60\n60\n",
+            "output": "one by one: [15, 30, 45, 10, 60] 14 moves\none pass: [15, 30, 45, 10, 60] 5 moves"
+          },
+          {
+            "stdin": "500 400 300 200 100 90 80 70 60 50 40 30 20 10\n5\n",
+            "output": "one by one: [] 91 moves\none pass: [] 0 moves"
+          },
+          {
+            "stdin": "5 10 15\n20\n",
+            "output": "one by one: [5, 10, 15] 0 moves\none pass: [5, 10, 15] 3 moves"
+          }
+        ],
+        "hints": [
+          "The test is the opposite of the starter's: an item stays when `nums[read] <= limit`.",
+          "`write` only moves when an item is kept, so it always points at the next free slot of the result.",
+          "Finish with `while len(nums) > write:` and `nums.pop()` to cut off the slots that are left over."
+        ]
+      }
+    }
+  ],
+  "recap": "- Inserting at index i shifts the n - i items after it one slot right. Deleting shifts n - i - 1 items left. Both are O(n).\n- The end of a list is free: `append` and `pop()` move nothing. The front is the most expensive place: `insert(0, x)` and `pop(0)` move everything.\n- A loop of front operations is O(n²). Work at the end, move an index, or use a deque.\n- When order does not matter, delete in O(1): copy the last item into the hole and pop.\n- Remove many items in one pass that keeps what stays, not with one delete for each."
+}

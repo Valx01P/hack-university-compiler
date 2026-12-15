@@ -1,0 +1,116 @@
+{
+  "id": "arrays-in-memory",
+  "title": "Arrays in Memory",
+  "section": "Arrays and Dynamic Arrays",
+  "summary": "See why reading a list by index is O(1): equal slots in one block, an address formula, grids in one row, and slices that copy.",
+  "intro": "`items[500]` takes one step whether the list holds a thousand items or a billion. That is not a detail of Python. It comes from how an **array** sits in memory, and the same layout explains which list operations are cheap and which are quietly expensive. Every other structure in this course is measured against the array, so this lesson starts with where its items live.",
+  "steps": [
+    {
+      "title": "Slots and addresses",
+      "body": "A computer's memory is one long row of bytes, each with a number called its **address**. An array is the simplest structure you can put there: slots of the same size, side by side in one block, with no gaps. If the block starts at address 5000 and each slot takes 8 bytes, the slot at index `i` starts at `base + i * size`.\n\n```diagram array-addresses\nEqual slots in one block: the address of any slot is one multiplication and one addition away.\n```\n\nThat formula is why an index read is O(1). Reaching slot 500 takes the same arithmetic as reaching slot 1, at any length. Nothing is searched.\n\n```python\nbase, size = 5000, 8\nprint(base + 500 * size)  # 9000\n```\n\nA Python list is an array. Each slot holds a **reference**, the address of an object stored somewhere else, and on a 64-bit computer every reference is 8 bytes. That is how one list can hold ints and strings and still have equal slots.",
+      "example": {
+        "title": "Where each item lives",
+        "prompt": "An array of 600 slots of 8 bytes starts at address 5000. Print the address of four slots, then turn three addresses back into slots.",
+        "code": "base = 5000\nsize = 8\ncount = 600\n\nfor i in [0, 1, 2, 500]:\n    print(f\"slot {i} -> address {base + i * size}\")\n\nfor address in [5080, 5084, 9800]:\n    i, offset = divmod(address - base, size)\n    if offset == 0 and 0 <= i < count:\n        print(f\"address {address} -> slot {i}\")\n    else:\n        print(f\"address {address} -> not a slot\")\n",
+        "output": "slot 0 -> address 5000\nslot 1 -> address 5008\nslot 2 -> address 5016\nslot 500 -> address 9000\naddress 5080 -> slot 10\naddress 5084 -> not a slot\naddress 9800 -> not a slot",
+        "explanation": "The first loop is the formula: slot 500 is at 5000 + 500 × 8 = 9000, found with the same two operations as slot 0.\n\nThe second loop runs it backward. `divmod(address - base, size)` gives how many whole slots fit before the address and how many bytes are left over. Address 5080 is exactly 10 slots in, so it is slot 10. Address 5084 lands 4 bytes into slot 10, which is not where a slot starts. Address 9800 would be slot 600, one past the last slot, 599.\n\nAn index and an address carry the same information, which is why an array never stores where its items are."
+      },
+      "practice": {
+        "title": "Find the slot",
+        "prompt": "Turn indexes into addresses and addresses back into indexes for an array.\n\nThe first input line holds the array's base address, the size of a slot in bytes, and the number of slots. The second line holds indexes and the third holds addresses.\n\n1. For each index, print `slot I -> address A`. When the index is below 0 or not less than `count`, print `slot I -> out of range`.\n2. For each address, use `divmod` to get the slot and the bytes left over. Print `address A -> slot I` when nothing is left over and the slot is in range, and `address A -> not a slot` otherwise.\n\nInput:\n\n```text\n2000 4 10\n0 6 9 10\n2024 2026 2040 1996\n```\n\nExpected output:\n\n```text\nslot 0 -> address 2000\nslot 6 -> address 2024\nslot 9 -> address 2036\nslot 10 -> out of range\naddress 2024 -> slot 6\naddress 2026 -> not a slot\naddress 2040 -> not a slot\naddress 1996 -> not a slot\n```",
+        "starter": "base, size, count = [int(x) for x in input().split()]\nindexes = [int(x) for x in input().split()]\naddresses = [int(x) for x in input().split()]\n\nfor i in indexes:\n    # TODO: print the slot's address, or that it is out of range\n    pass\n\nfor address in addresses:\n    # TODO: print the address's slot, or that it is not a slot\n    pass\n",
+        "solution": "base, size, count = [int(x) for x in input().split()]\nindexes = [int(x) for x in input().split()]\naddresses = [int(x) for x in input().split()]\n\nfor i in indexes:\n    if 0 <= i < count:\n        print(f\"slot {i} -> address {base + i * size}\")\n    else:\n        print(f\"slot {i} -> out of range\")\n\nfor address in addresses:\n    i, offset = divmod(address - base, size)\n    if offset == 0 and 0 <= i < count:\n        print(f\"address {address} -> slot {i}\")\n    else:\n        print(f\"address {address} -> not a slot\")\n",
+        "tests": [
+          {
+            "stdin": "2000 4 10\n0 6 9 10\n2024 2026 2040 1996\n",
+            "output": "slot 0 -> address 2000\nslot 6 -> address 2024\nslot 9 -> address 2036\nslot 10 -> out of range\naddress 2024 -> slot 6\naddress 2026 -> not a slot\naddress 2040 -> not a slot\naddress 1996 -> not a slot"
+          },
+          {
+            "stdin": "0 16 3\n2 -1\n32 48 16\n",
+            "output": "slot 2 -> address 32\nslot -1 -> out of range\naddress 32 -> slot 2\naddress 48 -> not a slot\naddress 16 -> slot 1"
+          },
+          {
+            "stdin": "70000 8 1000000\n999999 1000000\n8069992 8070000 70004\n",
+            "output": "slot 999999 -> address 8069992\nslot 1000000 -> out of range\naddress 8069992 -> slot 999999\naddress 8070000 -> not a slot\naddress 70004 -> not a slot"
+          }
+        ],
+        "hints": [
+          "The address of slot `i` is `base + i * size`, and an index is in range when `0 <= i < count`.",
+          "`i, offset = divmod(address - base, size)` gives the slot and the bytes left over in one call.",
+          "An address below the base gives a negative slot, so the same range test rejects it."
+        ]
+      }
+    },
+    {
+      "title": "A grid in one block",
+      "body": "Memory has one dimension, so a grid of rows and columns is stored as one array, row after row. With `cols` columns, the cell at row `r` and column `c` is slot `r * cols + c`. Going back, `divmod(i, cols)` gives the row and the column.\n\n```python\ncols = 4\nprint(2 * cols + 3)      # 11\nprint(divmod(11, cols))  # (2, 3)\n```\n\nIt is the address formula again, so reaching any cell is O(1). Images, game boards, and the arrays of most languages and number libraries are stored this way: a 1,000 by 1,000 image is one block of a million slots.\n\nA Python list of lists is a different layout. The outer list holds references to the row lists, each a block of its own. `grid[r][c]` is then two index reads, which is still O(1).\n\nThe flat layout has one rule to remember. The row number is multiplied by the number of **columns**, because that is how many slots each full row takes up.",
+      "example": {
+        "title": "Seats in one block",
+        "prompt": "Store a theater of 3 rows and 5 seats a row in one flat list, book three seats by row and seat number, and print the seating row by row.",
+        "code": "rows, cols = 3, 5\nseats = [\".\"] * (rows * cols)\n\nfor r, c in [(0, 1), (2, 4), (1, 0)]:\n    slot = r * cols + c\n    seats[slot] = \"X\"\n    print(f\"row {r}, seat {c} -> slot {slot}\")\n\nfor r in range(rows):\n    start = r * cols\n    print(\"\".join(seats[start:start + cols]))\n",
+        "output": "row 0, seat 1 -> slot 1\nrow 2, seat 4 -> slot 14\nrow 1, seat 0 -> slot 5\n.X...\nX....\n....X",
+        "explanation": "`seats` is a single list of 15 slots. Row 0 takes slots 0 to 4, row 1 takes 5 to 9, and row 2 takes 10 to 14. Booking row 2, seat 4 computes 2 × 5 + 4 = 14, the last slot, and row 1, seat 0 is slot 5, the first slot of the second row.\n\nPrinting a row is a slice that starts at `r * cols` and is `cols` long. The grid exists only in the arithmetic: the list itself is one row of 15 characters."
+      },
+      "practice": {
+        "title": "Paint the pixels",
+        "prompt": "A small image is stored as one flat list of pixels. Paint some slots, report the row and column of each one, and print the image row by row.\n\nThe first input line holds the number of rows and columns. The second holds the slots to paint.\n\n1. For each slot, use `divmod` to get its row and column, print `slot S -> row R, column C`, and set that pixel to `#`.\n2. Print the image, one line per row, with the pixels of the row joined into one string.\n\nInput:\n\n```text\n3 4\n0 5 10 11\n```\n\nExpected output:\n\n```text\nslot 0 -> row 0, column 0\nslot 5 -> row 1, column 1\nslot 10 -> row 2, column 2\nslot 11 -> row 2, column 3\n#...\n.#..\n..##\n```",
+        "starter": "rows, cols = [int(x) for x in input().split()]\nslots = [int(x) for x in input().split()]\n\npixels = [\".\"] * (rows * cols)\n\nfor slot in slots:\n    # TODO: print the slot's row and column, and paint it\n    pass\n\n# TODO: print the image, one row per line\n",
+        "solution": "rows, cols = [int(x) for x in input().split()]\nslots = [int(x) for x in input().split()]\n\npixels = [\".\"] * (rows * cols)\n\nfor slot in slots:\n    r, c = divmod(slot, cols)\n    print(f\"slot {slot} -> row {r}, column {c}\")\n    pixels[slot] = \"#\"\n\nfor r in range(rows):\n    start = r * cols\n    print(\"\".join(pixels[start:start + cols]))\n",
+        "tests": [
+          {
+            "stdin": "3 4\n0 5 10 11\n",
+            "output": "slot 0 -> row 0, column 0\nslot 5 -> row 1, column 1\nslot 10 -> row 2, column 2\nslot 11 -> row 2, column 3\n#...\n.#..\n..##"
+          },
+          {
+            "stdin": "2 6\n6 7 8 9 10 11\n",
+            "output": "slot 6 -> row 1, column 0\nslot 7 -> row 1, column 1\nslot 8 -> row 1, column 2\nslot 9 -> row 1, column 3\nslot 10 -> row 1, column 4\nslot 11 -> row 1, column 5\n......\n######"
+          },
+          {
+            "stdin": "4 1\n3 0\n",
+            "output": "slot 3 -> row 3, column 0\nslot 0 -> row 0, column 0\n#\n.\n.\n#"
+          }
+        ],
+        "hints": [
+          "`r, c = divmod(slot, cols)` turns a slot back into its row and column.",
+          "Row `r` is the slice `pixels[r * cols:r * cols + cols]`, as in the example's last loop."
+        ]
+      }
+    },
+    {
+      "title": "Slices are copies",
+      "body": "A slice builds a new list. Each list owns its own block, so `a[1:4]` cannot be a window into `a`: Python makes a new block and copies the three references into it. A slice of k items costs O(k) steps and O(k) memory, however short it looks on the page.\n\n```python\na = [10, 20, 30, 40, 50]\npiece = a[1:4]\npiece[0] = 99\nprint(piece, a)  # [99, 30, 40] [10, 20, 30, 40, 50]\n```\n\nThe cost follows the length of the slice, not of the list. Ten items from a list of a million are 10 copies. `a[:]`, `list(a)`, `a + b`, and `a[::-1]` all copy the same way.\n\nThat makes a slice inside a loop a hidden loop. This line copies everything that is left, on every pass:\n\n```python\nrest = [1, 2, 3, 4]\nwhile rest:\n    rest = rest[1:]\n    print(rest)\n```\n\nThe cure is to leave the list alone and move an index.",
+      "example": {
+        "title": "Chopping off the front",
+        "prompt": "Add up a list by slicing off its first item on each pass, and again by walking an index, counting the items every slice copies.",
+        "code": "def total_by_slicing(items):\n    total = 0\n    copied = 0\n    rest = items\n    while rest:\n        total += rest[0]\n        rest = rest[1:]\n        copied += len(rest)\n    return total, copied\n\n\ndef total_by_index(items):\n    total = 0\n    for i in range(len(items)):\n        total += items[i]\n    return total, 0\n\n\nfor n in [10, 100, 1000]:\n    items = [3] * n\n    print(f\"n={n}: slicing {total_by_slicing(items)}, index {total_by_index(items)}\")\n",
+        "output": "n=10: slicing (30, 45), index (30, 0)\nn=100: slicing (300, 4950), index (300, 0)\nn=1000: slicing (3000, 499500), index (3000, 0)",
+        "explanation": "Each function returns its total and the number of items it copied. The totals match: 30, 300, and 3,000. `total_by_slicing` also reports how many items its slices copied: every `rest[1:]` copies all the items that remain, so the copies run n - 1, n - 2, down to 0. That is the triangle from the first lesson, n(n - 1)/2: 45 copies, then 4,950, then 499,500.\n\n`total_by_index` reads each item where it is and copies nothing. One line, `rest = rest[1:]`, made the first version O(n²) with a single visible loop."
+      },
+      "practice": {
+        "title": "Batches without the waste",
+        "prompt": "Split a list into batches of `k` items and count the items copied. The starter's `batches_by_slicing` cuts each batch off the front and keeps the rest. Write the version that only copies the batches.\n\nThe input is one line with `n` and `k`. The list is the numbers from 0 to n - 1.\n\n1. In `batches_by_index`, loop `start` over `range(0, len(items), k)`.\n2. On each pass take the slice `items[start:start + k]`, add its length to `copied`, and add 1 to `batches`.\n\nThe starter prints both results.\n\nInput:\n\n```text\n10 3\n```\n\nExpected output:\n\n```text\nslicing the rest: batches 4, copied 22\nslicing each batch: batches 4, copied 10\n```",
+        "starter": "def batches_by_slicing(items, k):\n    batches = 0\n    copied = 0\n    rest = items\n    while rest:\n        batch = rest[:k]\n        rest = rest[k:]\n        copied += len(batch) + len(rest)\n        batches += 1\n    return batches, copied\n\n\ndef batches_by_index(items, k):\n    batches = 0\n    copied = 0\n    # TODO: step a start index through the list and slice out each batch\n    return batches, copied\n\n\nn, k = [int(x) for x in input().split()]\nitems = list(range(n))\n\nbatches, copied = batches_by_slicing(items, k)\nprint(f\"slicing the rest: batches {batches}, copied {copied:,}\")\nbatches, copied = batches_by_index(items, k)\nprint(f\"slicing each batch: batches {batches}, copied {copied:,}\")\n",
+        "solution": "def batches_by_slicing(items, k):\n    batches = 0\n    copied = 0\n    rest = items\n    while rest:\n        batch = rest[:k]\n        rest = rest[k:]\n        copied += len(batch) + len(rest)\n        batches += 1\n    return batches, copied\n\n\ndef batches_by_index(items, k):\n    batches = 0\n    copied = 0\n    for start in range(0, len(items), k):\n        batch = items[start:start + k]\n        copied += len(batch)\n        batches += 1\n    return batches, copied\n\n\nn, k = [int(x) for x in input().split()]\nitems = list(range(n))\n\nbatches, copied = batches_by_slicing(items, k)\nprint(f\"slicing the rest: batches {batches}, copied {copied:,}\")\nbatches, copied = batches_by_index(items, k)\nprint(f\"slicing each batch: batches {batches}, copied {copied:,}\")\n",
+        "tests": [
+          {
+            "stdin": "10 3\n",
+            "output": "slicing the rest: batches 4, copied 22\nslicing each batch: batches 4, copied 10"
+          },
+          {
+            "stdin": "1000 10\n",
+            "output": "slicing the rest: batches 100, copied 50,500\nslicing each batch: batches 100, copied 1,000"
+          },
+          {
+            "stdin": "12 12\n",
+            "output": "slicing the rest: batches 1, copied 12\nslicing each batch: batches 1, copied 12"
+          }
+        ],
+        "hints": [
+          "`range(0, len(items), k)` gives the index where each batch starts: 0, k, 2k, and so on.",
+          "A slice that runs past the end is just shorter, so the last batch needs no special case."
+        ]
+      }
+    }
+  ],
+  "recap": "- An array is equal-size slots side by side in one block. Slot i is at `base + i * size`, so reading or writing by index is O(1).\n- A Python list is an array of references, 8 bytes each on a 64-bit computer, to objects stored elsewhere.\n- A grid can live in one block: row r, column c is slot `r * cols + c`, and `divmod(i, cols)` goes back.\n- A slice copies: k items cost O(k) steps and memory. A slice inside a loop is a hidden loop."
+}

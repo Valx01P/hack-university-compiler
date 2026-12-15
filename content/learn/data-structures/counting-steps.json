@@ -1,0 +1,117 @@
+{
+  "id": "counting-steps",
+  "title": "Counting Steps",
+  "section": "Counting Steps and Big-O",
+  "summary": "Measure code by the steps it takes instead of the seconds: one read, one loop, and a loop inside a loop.",
+  "intro": "You finished Learn Python, so you already use data structures every day: `list`, `dict`, `set`, `deque`, a heap. This course opens them up. A **data structure** is a way of arranging data so that certain operations are cheap, and each one pays for its fast operations with slow ones somewhere else. To compare them you need a measure of cost that does not depend on your computer. That measure is a count of steps, and this lesson teaches you to take it.",
+  "steps": [
+    {
+      "title": "Same data, two shapes",
+      "body": "A list keeps items in a row, so finding one by value means checking them one at a time. A dict files each item under a key and goes straight to it. The Hash Tables section shows how. The data is the same. Only the arrangement differs, and the arrangement decides the cost.\n\nSeconds are a poor way to compare the two, because they change with the computer and with what else it is running. Count the work instead. Add a counter, and raise it once for every item the code looks at:\n\n```python\nnames = [\"ana\", \"ben\", \"cai\", \"dee\"]\nchecks = 0\nfor name in names:\n    checks += 1\n    if name == \"cai\":\n        break\nprint(checks)  # 3\n```\n\nThe counter goes up before the `if`, so the check that finds the match is counted too. The same code on the same data gives the same count on any machine.",
+      "example": {
+        "title": "Find a user two ways",
+        "prompt": "Store 10,000 usernames in a list and in a dict, then look up a name at the front, a name at the back, and a name that is missing, counting the checks the list needs.",
+        "code": "def scan(names, target):\n    checks = 0\n    for i, name in enumerate(names):\n        checks += 1\n        if name == target:\n            return i, checks\n    return -1, checks\n\n\nnames = [f\"user{i}\" for i in range(10_000)]\nposition = {name: i for i, name in enumerate(names)}\n\nfor target in [\"user0\", \"user9999\", \"nobody\"]:\n    index, checks = scan(names, target)\n    print(f\"{target}: index {index}, list checks {checks}, dict says {position.get(target, -1)}\")\n",
+        "output": "user0: index 0, list checks 1, dict says 0\nuser9999: index 9999, list checks 10000, dict says 9999\nnobody: index -1, list checks 10000, dict says -1",
+        "explanation": "Both shapes give the same answers, so the only thing to compare is the work. The list finds `user0` on its first check, needs all 10,000 for `user9999`, and needs all 10,000 again to be sure `nobody` is missing. The dict answers each question with one lookup, however many names it holds.\n\nA list is not slow. It is slow at this one operation, search by value, and the cost depends on where the target sits. Every structure in this course is cheap at some operations and expensive at others."
+      },
+      "practice": {
+        "title": "Locker lookup",
+        "prompt": "Find the room a locker code opens, first by scanning two lists and then with a dict, and count the checks the scan makes.\n\nThe first input line holds the locker codes, the second holds the room for each code in the same order, and the third is the code to find.\n\n1. Loop over the indexes of `codes`. Add 1 to `checks` for every code you look at. When `codes[i]` is the target, store `rooms[i]` in `room` and stop.\n2. Build `room_of`, a dict from each code to its room.\n\nThe starter prints `checks`, `room`, and the dict's answer. A code that is not there leaves `room` as `None`.\n\nInput:\n\n```text\nA17 B22 C31 D44 E58 F63 G79 H85\n101 102 103 104 105 106 107 108\nG79\n```\n\nExpected output:\n\n```text\nchecks: 7\nroom: 107\ndict: 107\n```",
+        "starter": "codes = input().split()\nrooms = [int(x) for x in input().split()]\ntarget = input()\n\nchecks = 0\nroom = None\n# TODO: scan codes by index, counting every check, and stop at the target\n\nprint(\"checks:\", checks)\nprint(\"room:\", room)\n\nroom_of = {}\n# TODO: fill room_of so each code maps to its room\n\nprint(\"dict:\", room_of.get(target))\n",
+        "solution": "codes = input().split()\nrooms = [int(x) for x in input().split()]\ntarget = input()\n\nchecks = 0\nroom = None\nfor i in range(len(codes)):\n    checks += 1\n    if codes[i] == target:\n        room = rooms[i]\n        break\n\nprint(\"checks:\", checks)\nprint(\"room:\", room)\n\nroom_of = {}\nfor code, number in zip(codes, rooms):\n    room_of[code] = number\n\nprint(\"dict:\", room_of.get(target))\n",
+        "tests": [
+          {
+            "stdin": "A17 B22 C31 D44 E58 F63 G79 H85\n101 102 103 104 105 106 107 108\nG79\n",
+            "output": "checks: 7\nroom: 107\ndict: 107"
+          },
+          {
+            "stdin": "A17 B22 C31 D44 E58 F63 G79 H85\n101 102 103 104 105 106 107 108\nA17\n",
+            "output": "checks: 1\nroom: 101\ndict: 101"
+          },
+          {
+            "stdin": "K10 K20 K30 K40 K50\n7 9 11 13 15\nK99\n",
+            "output": "checks: 5\nroom: None\ndict: None"
+          }
+        ],
+        "hints": [
+          "Use `for i in range(len(codes)):` so the same `i` reads both `codes[i]` and `rooms[i]`.",
+          "Raise `checks` as the first line of the loop body, before the `if`, so the matching check is counted.",
+          "`zip(codes, rooms)` gives the pairs for the dict. `room_of[code] = number` files one pair."
+        ]
+      }
+    },
+    {
+      "title": "Steps grow with the input",
+      "body": "One count says little. What matters is how the count changes as the input gets bigger. Call the size of the input **n**, here the length of a list, and ask how many steps the code takes for that n.\n\nSome code takes the same number of steps at every size. Comparing the first item with the last is one comparison for 10 items or for 10 million:\n\n```python\nitems = list(range(1000))\nprint(items[0] == items[-1])  # False\n```\n\nOther code takes more steps as n grows. Finding the largest item has to look at every one, so it makes n - 1 comparisons: 9 for 10 items, 999 for 1,000.\n\nTo see which kind you have, run the same function at several sizes and print the counts side by side. Have each function return its answer and its step count together, as a tuple.",
+      "example": {
+        "title": "One comparison or one per item",
+        "prompt": "Count the comparisons made by a function that compares the two ends of a list and by one that finds the largest item, at three sizes.",
+        "code": "def ends_match(items):\n    return items[0] == items[-1], 1\n\n\ndef largest(items):\n    best = items[0]\n    comparisons = 0\n    for x in items[1:]:\n        comparisons += 1\n        if x > best:\n            best = x\n    return best, comparisons\n\n\nfor n in [10, 100, 1000]:\n    items = list(range(n))\n    match, a = ends_match(items)\n    best, b = largest(items)\n    print(f\"n={n}: ends_match {a}, largest {b}\")\n",
+        "output": "n=10: ends_match 1, largest 9\nn=100: ends_match 1, largest 99\nn=1000: ends_match 1, largest 999",
+        "explanation": "`ends_match` reads two items by index and compares them once, so its count is 1 at every size. `largest` compares each item after the first with the best so far, so its count is n - 1: it goes from 9 to 99 to 999 as n goes from 10 to 100 to 1,000.\n\nWhen n grows ten times, the first count does not move and the second grows ten times too. That response to a bigger input is what the next lesson gives names to."
+      },
+      "practice": {
+        "title": "Steps at each size",
+        "prompt": "Count the steps of two functions at several list sizes.\n\nThe input is one line of sizes. For each size `n` the starter builds `items`, the numbers from 1 to n.\n\n1. Finish `middle(items)`. It returns the item at index `len(items) // 2` and the number of steps, which is 1.\n2. Finish `count_even(items)`. It looks at every item, adds 1 to `steps` for each one, and returns how many are even and the steps.\n\nThe starter prints one line per size.\n\nInput:\n\n```text\n4 40 400\n```\n\nExpected output:\n\n```text\nn=4: middle 3 in 1, 2 even in 4\nn=40: middle 21 in 1, 20 even in 40\nn=400: middle 201 in 1, 200 even in 400\n```",
+        "starter": "def middle(items):\n    # TODO: return the middle item and 1\n    return None, 0\n\n\ndef count_even(items):\n    evens = 0\n    steps = 0\n    # TODO: look at every item, counting a step for each\n    return evens, steps\n\n\nfor n in [int(x) for x in input().split()]:\n    items = list(range(1, n + 1))\n    mid, a = middle(items)\n    evens, b = count_even(items)\n    print(f\"n={n}: middle {mid} in {a}, {evens} even in {b}\")\n",
+        "solution": "def middle(items):\n    return items[len(items) // 2], 1\n\n\ndef count_even(items):\n    evens = 0\n    steps = 0\n    for x in items:\n        steps += 1\n        if x % 2 == 0:\n            evens += 1\n    return evens, steps\n\n\nfor n in [int(x) for x in input().split()]:\n    items = list(range(1, n + 1))\n    mid, a = middle(items)\n    evens, b = count_even(items)\n    print(f\"n={n}: middle {mid} in {a}, {evens} even in {b}\")\n",
+        "tests": [
+          {
+            "stdin": "4 40 400\n",
+            "output": "n=4: middle 3 in 1, 2 even in 4\nn=40: middle 21 in 1, 20 even in 40\nn=400: middle 201 in 1, 200 even in 400"
+          },
+          {
+            "stdin": "7 5000\n",
+            "output": "n=7: middle 4 in 1, 3 even in 7\nn=5000: middle 2501 in 1, 2500 even in 5000"
+          },
+          {
+            "stdin": "1 2 3\n",
+            "output": "n=1: middle 1 in 1, 0 even in 1\nn=2: middle 2 in 1, 1 even in 2\nn=3: middle 2 in 1, 1 even in 3"
+          }
+        ],
+        "hints": [
+          "`middle` needs no loop: one index read, so the step count is the number 1.",
+          "In `count_even`, add to `steps` for every item, and to `evens` only when `x % 2 == 0`."
+        ]
+      }
+    },
+    {
+      "title": "Loops inside loops",
+      "body": "Put a loop inside a loop and the counts multiply. For each of the n passes of the outer loop, the inner loop runs all the way through, so the body runs n × n times:\n\n```python\nn = 4\nsteps = 0\nfor i in range(n):\n    for j in range(n):\n        steps += 1\nprint(steps)  # 16\n```\n\nMany pair problems only need each pair once. Start the inner loop after `i` and item `i` meets only the items to its right:\n\n```python\nn = 4\nsteps = 0\nfor i in range(n):\n    for j in range(i + 1, n):\n        steps += 1\nprint(steps)  # 6\n```\n\nThe passes get shorter each time: 3, then 2, then 1, then 0. That adds up to n(n - 1)/2, about half of n × n. Half the work is worth having, but the count still explodes the same way: ten times the items is about a hundred times the steps.",
+      "example": {
+        "title": "The square and the triangle",
+        "prompt": "Count the steps of a full nested loop and of one that visits each pair once, at three sizes.",
+        "code": "def all_pairs(n):\n    steps = 0\n    for i in range(n):\n        for j in range(n):\n            steps += 1\n    return steps\n\n\ndef each_pair_once(n):\n    steps = 0\n    for i in range(n):\n        for j in range(i + 1, n):\n            steps += 1\n    return steps\n\n\nfor n in [10, 100, 1000]:\n    print(f\"n={n}: square {all_pairs(n)}, triangle {each_pair_once(n)}\")\n",
+        "output": "n=10: square 100, triangle 45\nn=100: square 10000, triangle 4950\nn=1000: square 1000000, triangle 499500",
+        "explanation": "The full loop runs its body n × n times: 100, then 10,000, then 1,000,000. The second loop runs it n(n - 1)/2 times: 45, 4,950, and 499,500. Draw one dot per step and the first is a square of dots and the second is the triangle above its diagonal.\n\nThe triangle is always a little under half the square. Both grow about a hundred times when n grows ten times, which a single loop never does. At n = 1,000 a single loop takes 1,000 steps and either nested loop takes hundreds of thousands."
+      },
+      "practice": {
+        "title": "Pairs that add up",
+        "prompt": "Count the pairs of numbers that add up to a target, comparing each pair once, and count the comparisons.\n\nThe first input line holds the numbers and the second holds the target.\n\n1. Loop `i` over every index and `j` over the indexes after `i`.\n2. Add 1 to `comparisons` for every pair, and 1 to `pairs` when `nums[i] + nums[j]` equals the target.\n3. Store n(n - 1)/2 in `formula` as a whole number, with `//`.\n\nThe starter prints the three values. The comparisons and the formula always agree.\n\nInput:\n\n```text\n3 7 5 1 9 4\n10\n```\n\nExpected output:\n\n```text\npairs: 2\ncomparisons: 15\nformula: 15\n```",
+        "starter": "nums = [int(x) for x in input().split()]\ntarget = int(input())\nn = len(nums)\n\npairs = 0\ncomparisons = 0\n# TODO: compare each pair once, counting every comparison\n\nformula = 0\n# TODO: n(n - 1)/2 as a whole number\n\nprint(\"pairs:\", pairs)\nprint(\"comparisons:\", comparisons)\nprint(\"formula:\", formula)\n",
+        "solution": "nums = [int(x) for x in input().split()]\ntarget = int(input())\nn = len(nums)\n\npairs = 0\ncomparisons = 0\nfor i in range(n):\n    for j in range(i + 1, n):\n        comparisons += 1\n        if nums[i] + nums[j] == target:\n            pairs += 1\n\nformula = n * (n - 1) // 2\n\nprint(\"pairs:\", pairs)\nprint(\"comparisons:\", comparisons)\nprint(\"formula:\", formula)\n",
+        "tests": [
+          {
+            "stdin": "3 7 5 1 9 4\n10\n",
+            "output": "pairs: 2\ncomparisons: 15\nformula: 15"
+          },
+          {
+            "stdin": "2 2 2 2 2 2 2 2\n4\n",
+            "output": "pairs: 28\ncomparisons: 28\nformula: 28"
+          },
+          {
+            "stdin": "6 4\n10\n",
+            "output": "pairs: 1\ncomparisons: 1\nformula: 1"
+          }
+        ],
+        "hints": [
+          "The inner loop is `for j in range(i + 1, n):`, as in the example's `each_pair_once`.",
+          "Count the comparison first, then test the sum, so every pair is counted whether it matches or not.",
+          "`n * (n - 1) // 2` is always a whole number, because one of `n` and `n - 1` is even."
+        ]
+      }
+    }
+  ],
+  "recap": "- A data structure arranges data so that some operations are cheap. The same data in a list and in a dict costs different amounts to search.\n- Measure cost by counting steps, not seconds: a counter raised once per item looked at gives the same number on every machine.\n- The count that matters is how steps change with the input size n: an index read stays at 1, a loop over the items takes about n.\n- A loop inside a loop multiplies: n × n steps for every pair, n(n - 1)/2 when each pair is visited once."
+}

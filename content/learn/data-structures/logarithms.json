@@ -1,0 +1,120 @@
+{
+  "id": "logarithms",
+  "title": "O(log n): The Power of Halving",
+  "section": "Counting Steps and Big-O",
+  "summary": "Count how many times n can be halved, see why binary search needs 20 checks for a million items, and meet O(n log n).",
+  "intro": "Some code does not look at every item. It throws away half of what is left on each step, and that changes the cost more than any other trick in this course: a million items take about 20 steps. Search trees, heaps, and binary search all get their speed this way. This lesson counts the halvings, gives the count its name, and shows where sorting fits.",
+  "steps": [
+    {
+      "title": "Counting halvings",
+      "body": "Start with n and halve it until 1 is left. The number of halvings is the **logarithm base 2** of n, written log₂ n. Eight goes to 4, to 2, to 1, so log₂ 8 is 3. Read the other way, it is how many times you double 1 to reach n: 2 × 2 × 2 = 8.\n\nPython's `math.log2` computes it:\n\n```python\nimport math\n\nprint(math.log2(8))     # 3.0\nprint(math.log2(1024))  # 10.0\n```\n\nIt returns a float, and for an n that is not a power of 2 it is not a whole number: `math.log2(1000)` is about 9.97. A loop that halves with `//` counts whole steps, which rounds that down to 9.\n\nCode that takes about log₂ n steps is **O(log n)**, logarithmic. The 2 is left out because logarithms in other bases differ only by a constant factor, and Big-O drops constants. What makes it special is how slowly it grows: doubling n adds one step.",
+      "example": {
+        "title": "Halve until one is left",
+        "prompt": "Count the halvings for five sizes with a loop, and print the value of math.log2 beside each count.",
+        "code": "import math\n\n\ndef halvings(n):\n    steps = 0\n    while n > 1:\n        n = n // 2\n        steps += 1\n    return steps\n\n\nfor n in [8, 1000, 1024, 10**6, 10**9]:\n    print(f\"n={n:,}: {halvings(n)} halvings, log2 is {math.log2(n):.2f}\")\n",
+        "output": "n=8: 3 halvings, log2 is 3.00\nn=1,000: 9 halvings, log2 is 9.97\nn=1,024: 10 halvings, log2 is 10.00\nn=1,000,000: 19 halvings, log2 is 19.93\nn=1,000,000,000: 29 halvings, log2 is 29.90",
+        "explanation": "Eight takes 3 halvings and 1,024 takes 10, and `math.log2` agrees exactly because both are powers of 2. A thousand takes 9, the whole part of 9.97. It falls just short of 1,024, so it runs out one step sooner.\n\nA million takes 19 halvings and a billion takes 29. The input grew a thousand times and the count grew by 10. A loop over the items would have gone from a million steps to a billion."
+      },
+      "practice": {
+        "title": "Doubling up",
+        "prompt": "A message starts with 1 person. Every hour each person who knows it tells one more, so the number who know doubles. Count the hours until at least `n` people know.\n\nThe input is one line of values for `n`.\n\n1. Finish `hours_to_reach(n)`. Start with 1 person and 0 hours. While fewer than `n` people know, double the people and add 1 to the hours.\n2. Return the hours.\n\nThe starter prints one line per value.\n\nInput:\n\n```text\n8 1000 1000000\n```\n\nExpected output:\n\n```text\n8 people by hour 3\n1,000 people by hour 10\n1,000,000 people by hour 20\n```",
+        "starter": "def hours_to_reach(n):\n    people = 1\n    hours = 0\n    # TODO: double people until at least n know, counting the hours\n    return hours\n\n\nfor n in [int(x) for x in input().split()]:\n    print(f\"{n:,} people by hour {hours_to_reach(n)}\")\n",
+        "solution": "def hours_to_reach(n):\n    people = 1\n    hours = 0\n    while people < n:\n        people *= 2\n        hours += 1\n    return hours\n\n\nfor n in [int(x) for x in input().split()]:\n    print(f\"{n:,} people by hour {hours_to_reach(n)}\")\n",
+        "tests": [
+          {
+            "stdin": "8 1000 1000000\n",
+            "output": "8 people by hour 3\n1,000 people by hour 10\n1,000,000 people by hour 20"
+          },
+          {
+            "stdin": "2 3 4 5\n",
+            "output": "2 people by hour 1\n3 people by hour 2\n4 people by hour 2\n5 people by hour 3"
+          },
+          {
+            "stdin": "1000000000 8000000000\n",
+            "output": "1,000,000,000 people by hour 30\n8,000,000,000 people by hour 33"
+          }
+        ],
+        "hints": [
+          "This is the example's loop run backward: it grows a count by doubling where the example shrank one by halving.",
+          "The condition is `while people < n:`. At exactly `n` people the loop must stop."
+        ]
+      }
+    },
+    {
+      "title": "Binary search, counted",
+      "body": "You wrote binary search in Learn Python: on a sorted list, look at the middle item and drop the half that cannot hold the target. Every check halves what is left, so n items take at most log₂ n checks, rounded down, plus 1.\n\n| n | Linear search, worst case | Binary search, worst case |\n| --- | --- | --- |\n| 1,000 | 1,000 | 10 |\n| 10^6 | 10^6 | 20 |\n| 10^9 | 10^9 | 30 |\n\n`bisect` from the standard library is this search, already written:\n\n```python\nimport bisect\n\nscores = [3, 8, 15, 21, 34]\nprint(bisect.bisect_left(scores, 21))  # 3\n```\n\nThe speed has two conditions. The data must be **sorted**, and reading the middle item must be **O(1)**. A list gives you the second for free, which the next section explains. Keep that condition in mind: a structure that cannot jump to its middle cannot be binary searched, however well sorted it is.",
+      "example": {
+        "title": "The worst case at four sizes",
+        "prompt": "Count the checks binary search makes for a target larger than every item, at four list sizes, beside the checks a linear search would make.",
+        "code": "def binary_checks(items, target):\n    lo, hi = 0, len(items) - 1\n    checks = 0\n    while lo <= hi:\n        checks += 1\n        mid = (lo + hi) // 2\n        if items[mid] == target:\n            break\n        if items[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return checks\n\n\nfor n in [1000, 2000, 1_000_000, 2_000_000]:\n    items = list(range(n))\n    print(f\"n={n:,}: linear {n:,}, binary {binary_checks(items, n)}\")\n",
+        "output": "n=1,000: linear 1,000, binary 10\nn=2,000: linear 2,000, binary 11\nn=1,000,000: linear 1,000,000, binary 20\nn=2,000,000: linear 2,000,000, binary 21",
+        "explanation": "The list holds 0 to n - 1, so the target n is missing and larger than everything. That keeps the search going right until nothing is left, which is its worst case. A linear search would check all n items to learn the same thing.\n\nA thousand items take 10 checks and a million take 20. Doubling the list, to 2,000 or to 2,000,000, adds exactly one check: the first check cuts the doubled list back to the old size."
+      },
+      "practice": {
+        "title": "Guess the number",
+        "prompt": "Play the guessing game the binary search way: the secret is a whole number from 1 to `n`, and every guess is the middle of the range still possible. Count the guesses, and work out the most any secret could need.\n\nThe input is one line with `n` and the secret.\n\n1. Keep `lo` and `hi` as the range still possible. While it is not empty, add 1 to `guesses` and guess `mid`. Stop when `mid` is the secret. Otherwise move `lo` or `hi` past `mid`.\n2. Set `at_most` to the number of times `n` can be halved with `//` before it reaches 1, plus 1.\n\nThe starter prints both counts.\n\nInput:\n\n```text\n100 37\n```\n\nExpected output:\n\n```text\nguesses: 3\nat most: 7\n```",
+        "starter": "n, secret = [int(x) for x in input().split()]\n\nlo, hi = 1, n\nguesses = 0\n# TODO: guess the middle of lo..hi until the guess is the secret\n\nat_most = 0\n# TODO: count the halvings of n, then add 1\n\nprint(\"guesses:\", guesses)\nprint(\"at most:\", at_most)\n",
+        "solution": "n, secret = [int(x) for x in input().split()]\n\nlo, hi = 1, n\nguesses = 0\nwhile lo <= hi:\n    guesses += 1\n    mid = (lo + hi) // 2\n    if mid == secret:\n        break\n    if mid < secret:\n        lo = mid + 1\n    else:\n        hi = mid - 1\n\nat_most = 0\nleft = n\nwhile left > 1:\n    left = left // 2\n    at_most += 1\nat_most += 1\n\nprint(\"guesses:\", guesses)\nprint(\"at most:\", at_most)\n",
+        "tests": [
+          {
+            "stdin": "100 37\n",
+            "output": "guesses: 3\nat most: 7"
+          },
+          {
+            "stdin": "100 100\n",
+            "output": "guesses: 7\nat most: 7"
+          },
+          {
+            "stdin": "1000000 1\n",
+            "output": "guesses: 19\nat most: 20"
+          },
+          {
+            "stdin": "1 1\n",
+            "output": "guesses: 1\nat most: 1"
+          }
+        ],
+        "hints": [
+          "The loop is the example's `binary_checks` with `mid` itself as the guess: there is no list to index.",
+          "When `mid < secret` the secret is higher, so `lo = mid + 1`. Otherwise `hi = mid - 1`.",
+          "Halve a copy of `n`, not `n` itself, or do the halving after the guessing loop has finished with it."
+        ]
+      }
+    },
+    {
+      "title": "O(n log n) and what sorting costs",
+      "body": "Do a log n job once for each of n items and the total is n × log n, written **O(n log n)**. It sits between O(n) and O(n²), and much nearer to O(n): for a million items, n log n is about 2 × 10^7 steps and n² is 10^12.\n\nThe O(n log n) you will meet most is sorting. `sorted()` and `list.sort()` take about n × log₂ n steps, and the Algorithms course shows where that comes from. So a sort is never free, and it can be a hidden cost:\n\n```python\nitems = [42, 7, 19]\nprint(sorted(items)[0], min(items))  # 7 7\n```\n\nBoth find the smallest item. The first sorts everything to read one value, n log n steps where `min` takes n.\n\nSorting earns its cost when it is done once and used many times. One sort makes every later search O(log n) in place of O(n). Whether that is worth it depends on how many searches follow.",
+      "example": {
+        "title": "One sort, many searches",
+        "prompt": "For 100,000 items, compare the worst-case steps of scanning for every search with the steps of sorting once and binary searching, for 1, 10, 100, and 1,000 searches.",
+        "code": "def log2_steps(n):\n    steps = 0\n    while n > 1:\n        n = n // 2\n        steps += 1\n    return steps\n\n\nn = 100_000\nlog_n = log2_steps(n)\nsort_cost = n * log_n\nprint(f\"log: {log_n}, sort cost: {sort_cost:,}\")\n\nfor searches in [1, 10, 100, 1000]:\n    scanning = searches * n\n    sorting = sort_cost + searches * (log_n + 1)\n    print(f\"searches {searches}: scan {scanning:,}, sort first {sorting:,}\")\n",
+        "output": "log: 16, sort cost: 1,600,000\nsearches 1: scan 100,000, sort first 1,600,017\nsearches 10: scan 1,000,000, sort first 1,600,170\nsearches 100: scan 10,000,000, sort first 1,601,700\nsearches 1000: scan 100,000,000, sort first 1,617,000",
+        "explanation": "This is a cost model, not a measurement. A scan is charged n steps, its worst case. The sort is charged n × log₂ n, which is 100,000 × 16, and each binary search is charged 17.\n\nFor one search, sorting first costs 16 times more than just scanning. At 10 searches scanning is still ahead. By 100 searches the scans cost 10,000,000 steps and the sorted plan about 1,600,000, and at 1,000 the gap is over sixty times. The sort is paid once, and after that each search adds 17 steps where a scan adds 100,000."
+      },
+      "practice": {
+        "title": "The break-even point",
+        "prompt": "Find how many searches it takes before sorting first is cheaper than scanning every time, with the example's cost model.\n\nThe input is one number, `n`, at least 4.\n\n1. Set `log_n` with `log2_steps(n)` and `sort_cost` to `n * log_n`.\n2. Start `searches` at 1. While scanning, `searches * n`, costs no more than sorting first, `sort_cost + searches * (log_n + 1)`, add 1 to `searches`.\n\nThe starter prints the three values.\n\nInput:\n\n```text\n100000\n```\n\nExpected output:\n\n```text\nlog: 16\nsort cost: 1,600,000\nsearches to break even: 17\n```",
+        "starter": "def log2_steps(n):\n    steps = 0\n    while n > 1:\n        n = n // 2\n        steps += 1\n    return steps\n\n\nn = int(input())\n\nlog_n = 0\nsort_cost = 0\n# TODO: set log_n and sort_cost\n\nsearches = 1\n# TODO: raise searches until sorting first is the cheaper plan\n\nprint(\"log:\", log_n)\nprint(f\"sort cost: {sort_cost:,}\")\nprint(\"searches to break even:\", searches)\n",
+        "solution": "def log2_steps(n):\n    steps = 0\n    while n > 1:\n        n = n // 2\n        steps += 1\n    return steps\n\n\nn = int(input())\n\nlog_n = log2_steps(n)\nsort_cost = n * log_n\n\nsearches = 1\nwhile searches * n <= sort_cost + searches * (log_n + 1):\n    searches += 1\n\nprint(\"log:\", log_n)\nprint(f\"sort cost: {sort_cost:,}\")\nprint(\"searches to break even:\", searches)\n",
+        "tests": [
+          {
+            "stdin": "100000\n",
+            "output": "log: 16\nsort cost: 1,600,000\nsearches to break even: 17"
+          },
+          {
+            "stdin": "1000\n",
+            "output": "log: 9\nsort cost: 9,000\nsearches to break even: 10"
+          },
+          {
+            "stdin": "16\n",
+            "output": "log: 4\nsort cost: 64\nsearches to break even: 6"
+          }
+        ],
+        "hints": [
+          "The two plans are the example's `scanning` and `sorting` lines, with `searches` as the value you change.",
+          "Keep looping while scanning is cheaper or equal: `while searches * n <= sort_cost + searches * (log_n + 1):`."
+        ]
+      }
+    }
+  ],
+  "recap": "- log₂ n is the number of times n can be halved before 1 is left. Doubling n adds one.\n- Code that halves what is left on every step is O(log n): about 10 steps for a thousand items, 20 for a million, 30 for a billion.\n- Binary search is O(log n), and it needs sorted data and an O(1) read of the middle item.\n- A log n job for each of n items is O(n log n). Sorting costs that much.\n- A sort pays for itself when many searches follow it, and wastes work when you only need one value."
+}
