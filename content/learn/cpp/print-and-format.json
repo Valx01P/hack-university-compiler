@@ -1,0 +1,116 @@
+{
+  "id": "print-and-format",
+  "title": "Printing with std::println and std::format",
+  "section": "Basics",
+  "summary": "Print with C++23's std::println and placeholders, format decimals and columns in one spec, and build strings with std::format.",
+  "intro": "`std::cout` with `<iomanip>` works, but a formatted line takes a lot of typing, and its settings stay on for the lines after it. C++20 and C++23 added a shorter way: write the line the way it should look, with a `{}` where each value goes. This lesson covers `std::println` and `std::print` from C++23, the format specs that replace `<iomanip>`, `std::format` from C++20, and how the same line is written under each standard, since most existing C++ still prints with `std::cout`.",
+  "steps": [
+    {
+      "title": "std::println and placeholders",
+      "body": "Include `<print>` and call `std::println`. It writes its text, then ends the line. Each `{}` in the text is a **placeholder**, filled in order by the values that follow the text:\n\n```cpp\nstd::string name = \"Ana\";\nint level = 3;\nstd::println(\"{} is on level {}\", name, level);  // Ana is on level 3\n```\n\n`std::print` does the same without ending the line, so the next print carries on where it stopped. `std::println()` with nothing inside prints an empty line. To print a brace itself, double it:\n\n```cpp\nstd::print(\"Loading\");\nstd::print(\"...\");\nstd::println(\" done\");             // Loading... done\nstd::println(\"{{}} holds {}\", 42);  // {} holds 42\n```\n\nThe compiler checks the placeholders against the values while it builds. One `{}` too many is a compile error, not a wrong line when the program runs. Both functions arrived in C++23, the standard this course builds. `std::cout` still works, and you will read it in most existing code.",
+      "example": {
+        "title": "Player card",
+        "prompt": "Print a player's name, level, and hours, then a status line built from two prints.",
+        "code": "#include <print>\n#include <string>\n\nint main() {\n    std::string player = \"Ana\";\n    int level = 7;\n    double hours = 12.5;\n\n    std::println(\"Player: {}\", player);\n    std::println(\"Level {} after {} hours\", level, hours);\n    std::print(\"Status: \");\n    std::println(\"online\");\n    return 0;\n}\n",
+        "output": "Player: Ana\nLevel 7 after 12.5 hours\nStatus: online",
+        "explanation": "Each `{}` takes the next value after the text, so `level` fills the first placeholder on the second line and `hours` the second. A `std::string`, an `int`, and a `double` all go in the same way, with no `<<` between the pieces. `std::print` leaves the cursor after `Status: `, and the `std::println` that follows finishes that line."
+      },
+      "practice": {
+        "title": "Order summary",
+        "prompt": "Print a three line summary of an order with `std::println` and `std::print`.\n\n1. Print `Item: ` and `item`, using one placeholder.\n2. Print `quantity`, ` at `, `price`, and ` each` on one line, using two placeholders.\n3. Print `Shipped: ` with `std::print`, then `yes` with `std::println`.\n\nExpected output:\n\n```text\nItem: Keyboard\n2 at 49.5 each\nShipped: yes\n```",
+        "starter": "#include <print>\n#include <string>\n\nint main() {\n    std::string item = \"Keyboard\";\n    int quantity = 2;\n    double price = 49.5;\n\n    // TODO: print the three lines with std::println and std::print\n    return 0;\n}\n",
+        "solution": "#include <print>\n#include <string>\n\nint main() {\n    std::string item = \"Keyboard\";\n    int quantity = 2;\n    double price = 49.5;\n\n    std::println(\"Item: {}\", item);\n    std::println(\"{} at {} each\", quantity, price);\n    std::print(\"Shipped: \");\n    std::println(\"yes\");\n    return 0;\n}\n",
+        "tests": [
+          {
+            "output": "Item: Keyboard\n2 at 49.5 each\nShipped: yes"
+          }
+        ],
+        "hints": [
+          "A placeholder is `{}` inside the text, and its value comes after the text: `std::println(\"Item: {}\", item);`.",
+          "Two placeholders take two values in order: `std::println(\"{} at {} each\", quantity, price);`."
+        ]
+      }
+    },
+    {
+      "title": "Decimals, width, and alignment",
+      "body": "A placeholder can say how to format its value, after a colon. `{:.2f}` prints a `double` with exactly 2 decimals, the job `std::fixed << std::setprecision(2)` does for `std::cout`:\n\n```cpp\ndouble total = 1234567.891;\nstd::println(\"{}\", total);      // 1234567.891\nstd::println(\"{:.2f}\", total);  // 1234567.89\n```\n\nA plain `{}` prints a `double` in the shortest form that reads back as the same value, so there is no surprise `1.23457e+06`.\n\nA number after the colon is a minimum width. `>` pads on the left, `<` pads on the right, and `^` centers. A character before the arrow is the fill, and a `0` before the width pads a number with zeros:\n\n```cpp\nstd::println(\"[{:>8}]\", 42);           // [      42]\nstd::println(\"[{:<8}]\", \"ab\");         // [ab      ]\nstd::println(\"[{:^8}]\", \"ab\");         // [   ab   ]\nstd::println(\"[{:*>8.2f}]\", 3.14159);  // [****3.14]\nstd::println(\"[{:05}]\", 42);           // [00042]\n```\n\nWithout an arrow, numbers go to the right and text to the left. Each spec formats only its own value. Nothing stays on for the next one, unlike `std::fixed`.",
+      "example": {
+        "title": "Receipt",
+        "prompt": "Print a receipt with a zero-padded order number, two aligned columns, and a rule of dashes.",
+        "code": "#include <print>\n#include <string>\n\nint main() {\n    std::string item1 = \"Coffee\";\n    std::string item2 = \"Bagel\";\n    double price1 = 3.5;\n    double price2 = 2.25;\n    int order = 42;\n\n    std::println(\"Order #{:05}\", order);\n    std::println(\"{:<10}{:>8}\", \"Item\", \"Price\");\n    std::println(\"{:<10}{:>8.2f}\", item1, price1);\n    std::println(\"{:<10}{:>8.2f}\", item2, price2);\n    std::println(\"{:-^18}\", \"\");\n    std::println(\"{:<10}{:>8.2f}\", \"Total\", price1 + price2);\n    return 0;\n}\n",
+        "output": "Order #00042\nItem         Price\nCoffee        3.50\nBagel         2.25\n------------------\nTotal         5.75",
+        "explanation": "`{:05}` pads the order number to 5 digits with zeros. Every row uses `{:<10}` for the name, left in 10 columns, and `{:>8.2f}` for the price, right in 8 columns with 2 decimals, so the points line up. The heading uses `{:>8}` with no `.2f`, since `Price` is text. `{:-^18}` centers an empty string in 18 columns filled with `-`, which is a quick way to draw a rule."
+      },
+      "practice": {
+        "title": "Scoreboard",
+        "prompt": "Print a scoreboard with a zero-padded round number, two aligned columns, and a rule.\n\n1. Print `Round ` and `round` padded to 3 digits with zeros.\n2. Print the heading: `Player` left in 8 columns, then `Score` right in 7 columns.\n3. Print a row for each player: the name left in 8 columns, then the score right in 7 columns with 1 decimal.\n4. Print a rule of 15 `=` characters with one spec.\n\nExpected output:\n\n```text\nRound 003\nPlayer    Score\nAna        91.5\nBen         8.5\n===============\n```",
+        "starter": "#include <print>\n#include <string>\n\nint main() {\n    std::string name1 = \"Ana\";\n    std::string name2 = \"Ben\";\n    double score1 = 91.456;\n    double score2 = 8.5;\n    int round = 3;\n\n    // TODO: print the round, the heading, a row for each player, and the rule\n    return 0;\n}\n",
+        "solution": "#include <print>\n#include <string>\n\nint main() {\n    std::string name1 = \"Ana\";\n    std::string name2 = \"Ben\";\n    double score1 = 91.456;\n    double score2 = 8.5;\n    int round = 3;\n\n    std::println(\"Round {:03}\", round);\n    std::println(\"{:<8}{:>7}\", \"Player\", \"Score\");\n    std::println(\"{:<8}{:>7.1f}\", name1, score1);\n    std::println(\"{:<8}{:>7.1f}\", name2, score2);\n    std::println(\"{:=^15}\", \"\");\n    return 0;\n}\n",
+        "tests": [
+          {
+            "output": "Round 003\nPlayer    Score\nAna        91.5\nBen         8.5\n==============="
+          }
+        ],
+        "hints": [
+          "Zeros and a width go after the colon: `{:03}` prints 3 as `003`.",
+          "A row is `std::println(\"{:<8}{:>7.1f}\", name1, score1);`: left in 8 columns, then right in 7 with 1 decimal.",
+          "The rule is an empty string centered in a filled width: `std::println(\"{:=^15}\", \"\");`."
+        ]
+      }
+    },
+    {
+      "title": "Building strings with std::format",
+      "body": "`std::format`, from `<format>`, takes the same text and placeholders and returns a `std::string` in place of printing. It arrived in C++20, three years before `std::println`. Use it when the text goes somewhere other than the console right now: into a variable, into another line, or to a function.\n\n```cpp\nstd::string label = std::format(\"{}-{:03}\", \"INV\", 7);\nstd::println(\"{}\", label);  // INV-007\n```\n\nA number inside the braces picks a value by position, counting from 0, so one value can appear twice or out of order:\n\n```cpp\nstd::println(\"{0} {1} {0}\", \"ho\", \"hey\");  // ho hey ho\n```\n\nTwo types print differently from `std::cout`. A `bool` prints as `true` or `false`, with no `std::boolalpha`. A `char` prints as its character, and `{:d}` shows its number. Whole numbers also take `x` for hex and `b` for binary, and `#` adds the prefix:\n\n```cpp\nstd::println(\"{} {} {:d}\", true, 'A', 'A');     // true A 65\nstd::println(\"{:x} {:#x} {:b}\", 255, 255, 5);  // ff 0xff 101\n```",
+      "example": {
+        "title": "Ticket labels",
+        "prompt": "Build a ticket code and a full line with std::format, then print the line, the code twice, and a gate letter and color.",
+        "code": "#include <format>\n#include <print>\n#include <string>\n\nint main() {\n    std::string city = \"Lima\";\n    int seat = 7;\n    bool window = true;\n\n    std::string code = std::format(\"{}-{:03}\", city, seat);\n    std::string line = std::format(\"Ticket {0}: seat {1}, window {2}\", code, seat, window);\n\n    std::println(\"{}\", line);\n    std::println(\"{0} | {0}\", code);\n    std::println(\"gate {:c}, color {:#x}\", 66, 255);\n    return 0;\n}\n",
+        "output": "Ticket Lima-007: seat 7, window true\nLima-007 | Lima-007\ngate B, color 0xff",
+        "explanation": "The first `std::format` builds `Lima-007` and stores it in `code`. The second one uses `code` as a value like any other, with positions `{0}`, `{1}`, and `{2}`, and `window` prints as `true`. Nothing has reached the console yet: both results are strings in variables. `{0} | {0}` prints the one value twice. `{:c}` prints the number 66 as the character `B`, and `{:#x}` prints 255 in hex with its `0x` prefix."
+      },
+      "practice": {
+        "title": "Box tags",
+        "prompt": "Build a tag for a box with `std::format`, then print two lines that use it.\n\n1. Build `tag` from `shelf`, a `-`, and `slot` padded to 2 digits with zeros.\n2. Build `line` as `Box `, the tag, `: slot `, the slot, `, fragile `, and `fragile`, using positions `{0}`, `{1}`, and `{2}`.\n3. Print `line`.\n4. Print the tag twice with ` / ` between, passing `tag` once.\n\nExpected output:\n\n```text\nBox B-04: slot 4, fragile false\nB-04 / B-04\n```",
+        "starter": "#include <format>\n#include <print>\n#include <string>\n\nint main() {\n    std::string shelf = \"B\";\n    int slot = 4;\n    bool fragile = false;\n\n    std::string tag = \"\";   // TODO: build it with std::format\n    std::string line = \"\";  // TODO: build it with std::format and positions\n\n    // TODO: print line, then the tag twice\n    return 0;\n}\n",
+        "solution": "#include <format>\n#include <print>\n#include <string>\n\nint main() {\n    std::string shelf = \"B\";\n    int slot = 4;\n    bool fragile = false;\n\n    std::string tag = std::format(\"{}-{:02}\", shelf, slot);\n    std::string line = std::format(\"Box {0}: slot {1}, fragile {2}\", tag, slot, fragile);\n\n    std::println(\"{}\", line);\n    std::println(\"{0} / {0}\", tag);\n    return 0;\n}\n",
+        "tests": [
+          {
+            "output": "Box B-04: slot 4, fragile false\nB-04 / B-04"
+          }
+        ],
+        "hints": [
+          "`std::format(\"{}-{:02}\", shelf, slot)` returns the string `B-04`.",
+          "Positions count from 0: `{0}` is the first value after the text, so `\"{0} / {0}\"` with `tag` prints it twice.",
+          "A `bool` prints as `false` on its own, so `fragile` needs no spec."
+        ]
+      }
+    },
+    {
+      "title": "One line in three standards",
+      "body": "Which of these you can write depends on the standard a project builds as, the `-std` flag from *From Source to Executable: Preprocess, Compile, Link*:\n\n| Standard | A formatted line |\n| --- | --- |\n| C++98 | `std::cout` with `<iomanip>` |\n| C++20 | `std::cout << std::format(...)` |\n| C++23 | `std::println(...)` |\n\nMuch production code is still C++17 or C++20, so you will read and write all three. The sandbox builds C++23. A first line of `// -std=c++17` builds that file as C++17, the way `g++ -std=c++17` would in a terminal, so you can see what an older standard says. Press Run:\n\n```cpp error\n// -std=c++17\n#include <print>\n\nint main() {\n    std::println(\"total: {:.2f}\", 12.5);\n    return 0;\n}\n```\n\nThe compiler names the reason: `'std::println' is only available from C++23 onwards`. Change the first line to `// -std=c++23`, or delete it, and the program prints `total: 12.50`. The lessons from here on print with `std::cout`, the form every C++ compiler takes, and bring in `std::println` and `std::format` where formatting matters.",
+      "example": {
+        "title": "A rate, three ways",
+        "prompt": "Print the same line, a fund's name in 8 columns and its rate with 2 decimals, the C++98 way, the C++20 way, and the C++23 way.",
+        "code": "#include <format>\n#include <iomanip>\n#include <iostream>\n#include <print>\n#include <string>\n\nint main() {\n    std::string fund = \"Growth\";\n    double rate = 4.256;\n\n    // C++98: std::cout and <iomanip>\n    std::cout << std::left << std::setw(8) << fund << std::right << std::fixed << std::setprecision(2)\n              << std::setw(6) << rate << \"%\" << '\\n';\n\n    // C++20: std::format builds the string, std::cout prints it\n    std::cout << std::format(\"{:<8}{:>6.2f}%\", fund, rate) << '\\n';\n\n    // C++23: std::println does both\n    std::println(\"{:<8}{:>6.2f}%\", fund, rate);\n    return 0;\n}\n",
+        "output": "Growth    4.26%\nGrowth    4.26%\nGrowth    4.26%",
+        "explanation": "All three lines print the same text. The C++98 line needs six manipulators, and `std::left`, `std::fixed`, and the precision would stay on for anything printed after it. The C++20 line puts the whole layout in one string, `{:<8}{:>6.2f}%`, and hands the finished `std::string` to `std::cout`. The C++23 line drops `std::cout` as well. Reading the first form is still a needed skill: it's the one in code written before 2020, and in any project that hasn't moved to a newer standard."
+      },
+      "practice": {
+        "title": "A temperature, three ways",
+        "prompt": "The C++98 line is written. Print the same line again the C++20 way and the C++23 way.\n\n1. Leave the `std::cout` line with its manipulators as it is.\n2. Print the line with `std::cout` and `std::format`: `city` left in 6 columns, `temp` right in 7 columns with 1 decimal, then ` C`.\n3. Print it once more with `std::println` and the same spec.\n\nExpected output:\n\n```text\nOslo     -3.8 C\nOslo     -3.8 C\nOslo     -3.8 C\n```",
+        "starter": "#include <format>\n#include <iomanip>\n#include <iostream>\n#include <print>\n#include <string>\n\nint main() {\n    std::string city = \"Oslo\";\n    double temp = -3.75;\n\n    // C++98: std::cout and <iomanip>\n    std::cout << std::left << std::setw(6) << city << std::right << std::fixed << std::setprecision(1)\n              << std::setw(7) << temp << \" C\" << '\\n';\n\n    // C++20: std::format builds the string, std::cout prints it\n    // TODO: the same line with std::cout and std::format\n\n    // C++23: std::println does both\n    // TODO: the same line with std::println\n    return 0;\n}\n",
+        "solution": "#include <format>\n#include <iomanip>\n#include <iostream>\n#include <print>\n#include <string>\n\nint main() {\n    std::string city = \"Oslo\";\n    double temp = -3.75;\n\n    // C++98: std::cout and <iomanip>\n    std::cout << std::left << std::setw(6) << city << std::right << std::fixed << std::setprecision(1)\n              << std::setw(7) << temp << \" C\" << '\\n';\n\n    // C++20: std::format builds the string, std::cout prints it\n    std::cout << std::format(\"{:<6}{:>7.1f} C\", city, temp) << '\\n';\n\n    // C++23: std::println does both\n    std::println(\"{:<6}{:>7.1f} C\", city, temp);\n    return 0;\n}\n",
+        "tests": [
+          {
+            "output": "Oslo     -3.8 C\nOslo     -3.8 C\nOslo     -3.8 C"
+          }
+        ],
+        "hints": [
+          "`std::setw(6)` with `std::left` becomes `{:<6}`, and `std::setw(7)` with `std::fixed << std::setprecision(1)` becomes `{:>7.1f}`.",
+          "`std::format` returns a string, so it goes into the `<<` chain: `std::cout << std::format(\"{:<6}{:>7.1f} C\", city, temp) << '\\n';`."
+        ]
+      }
+    }
+  ],
+  "recap": "- `std::println(\"{} and {}\", a, b)` from `<print>` (C++23) fills each `{}` in order and ends the line. `std::print` doesn't end it, and `{{` prints a brace.\n- A spec goes after a colon: `{:.2f}` for 2 decimals, `{:>8}`, `{:<8}`, and `{:^8}` for width and side, `{:*>8}` for a fill, and `{:05}` for zeros.\n- A spec formats only its own value. Nothing stays on for the next one, unlike `std::fixed`.\n- `std::format` from `<format>` (C++20) returns the same text as a `std::string`.\n- `{0}` and `{1}` pick values by position. A `bool` prints as `true` or `false`, and `{:x}` and `{:b}` print hex and binary.\n- C++98 formats with `std::cout` and `<iomanip>`, C++20 adds `std::format`, and C++23 adds `std::println`. A first line of `// -std=c++17` builds a file as that standard.\n\nNext, **Math Operators and Integer Division** computes with those values, starting with the trap in dividing two whole numbers."
+}
