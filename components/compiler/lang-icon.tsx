@@ -1,6 +1,7 @@
 import { Server } from "lucide-react";
 import {
   siCplusplus,
+  siDocker,
   siExpress,
   siFastapi,
   siGit,
@@ -39,6 +40,37 @@ const DATA_TREE = {
   path: "M8.5 2h7v6.5H13V11h6v5h2.5v6h-7v-6H17v-3H7v3h2.5v6h-7v-6H5v-5h6V8.5H8.5z",
 };
 
+// The other subjects with no brand, each one filled shape on the same grid
+// and as heavy as the sum sign: bars being sorted for Algorithms, a check
+// for Testing, a chip for How Computers Work, an up and a down arrow for
+// The Internet, three linked machines for Networks, and stacked tiers for
+// System Design.
+const ALGO_BARS = {
+  path: "M2.5 22v-9h4v9zM7.5 22V2h4v20zM12.5 22V9h4v13zM17.5 22V5h4v17z",
+};
+const TEST_CHECK = {
+  path: "M2.5 12.6l3.2-3.2 4.1 4.1L18.3 5l3.2 3.2L9.8 19.9z",
+};
+const OS_CHIP = {
+  path: "M8 2h3v3h2V2h3v3h3v3h3v3h-3v2h3v3h-3v3h-3v3h-3v-3h-2v3H8v-3H5v-3H2v-3h3v-2H2V8h3V5h3zM9 9v6h6V9z",
+};
+const NET_ARROWS = {
+  path: "M7 2l5 6H9v8H5V8H2zM17 22l-5-6h3V8h4v8h3z",
+};
+const NET_LAN = {
+  path: "M9 2h6v5.5h-2V10h7.5v5H22v7h-5.5v-7H18v-2.5h-5V15h1.75v7h-5.5v-7H11v-2.5H6V15h1.5v7H2v-7h1.5v-5H11V7.5H9z",
+};
+const SYS_STACK = {
+  path: "M2.5 2h19v5.5h-19zM2.5 9.25h19v5.5h-19zM2.5 16.5h19V22h-19z",
+};
+
+// AWS's mark isn't in simple-icons (dropped at Amazon's request), so its
+// course gets a plain cloud: Material Icons' "cloud" (github.com/google/
+// material-design-icons, Apache License 2.0).
+const CLOUD_MARK = {
+  path: "M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z",
+};
+
 // Monochrome brand glyphs (rendered in currentColor) for the compiler rail
 // and the Learn icon rows, by each course's `icon` in content/courses.json.
 const ICONS: Record<string, { path: string; viewBox?: string }> = {
@@ -59,6 +91,14 @@ const ICONS: Record<string, { path: string; viewBox?: string }> = {
   siGit,
   mathSigma: MATH_SIGMA,
   dataTree: DATA_TREE,
+  algoBars: ALGO_BARS,
+  testCheck: TEST_CHECK,
+  osChip: OS_CHIP,
+  netArrows: NET_ARROWS,
+  netLan: NET_LAN,
+  sysStack: SYS_STACK,
+  siDocker,
+  cloudMark: CLOUD_MARK,
 };
 
 export function LangIcon({

@@ -32,7 +32,7 @@ export interface CourseEntry {
   /** The Learn title. */
   title: string;
   /** The Learn icon row (8 to a row). Array order is the position in it. */
-  row: 1 | 2 | 3;
+  row: 1 | 2 | 3 | 4;
   /** A simple-icons export ("siPython"), or one of lang-icon's own glyphs. */
   icon: string;
   /** A small lucide badge on the icon: "server" for Go APIs. */
@@ -105,12 +105,11 @@ export function runtimeKindOf(slug: string): RuntimeKind | null {
 }
 
 /**
- * Courses by Learn row, each row in registry order: row 1, row 2, then
- * row 3. Rows with nothing in them are left out, so the result packs to
- * the top.
+ * Courses by Learn row, each row in registry order, rows 1 to 4. Rows
+ * with nothing in them are left out, so the result packs to the top.
  */
 export function courseRows<T extends Pick<CourseEntry, "row">>(courses: readonly T[]): T[][] {
-  const rows: T[][] = [[], [], []];
+  const rows: T[][] = [[], [], [], []];
   for (const c of courses) rows[c.row - 1]?.push(c);
   return rows.filter((r) => r.length > 0);
 }
