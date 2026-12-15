@@ -1,0 +1,118 @@
+{
+  "id": "print-logging-debugger",
+  "title": "Print, Logging, and the Debugger",
+  "section": "Bisection and Debugging Tools",
+  "summary": "See inside a running program three ways: print the history of a value, keep traces behind logging levels, and read a pdb debugger session.",
+  "intro": "Every debugging question comes down to one thing: what are the variables doing while the code runs? There are three tools for looking. A print shows how a value changed over a whole run. Logging is printing you can leave in the code and turn down. A debugger stops the program so you can ask questions you did not plan. Each one is the right tool for a different question.",
+  "steps": [
+    {
+      "title": "Print the history of a value",
+      "body": "A wrong final answer says that something went wrong. It does not say when. Put one print inside the loop and you get the **history** of a variable: every value it held, in order.\n\n```python\nbalance = 100\nfor payment in [30, 50, 40]:\n    balance -= payment\n    print(\"paid\", payment, \"balance\", balance)\n```\n\nThe last value, -20, is the symptom. The history shows the third payment is the one that took the balance below zero.\n\nThree habits make a trace easy to read:\n\n- Label every value. A column of bare numbers tells you nothing.\n- Print after the line that changes the value, so each line shows the result of one pass.\n- Print one line per pass, with everything you want to compare side by side.\n\nThen read down the lines for the first one that surprises you. The mistake is at or just before that pass. Trace prints are scaffolding: take them out when the bug is fixed.",
+      "example": {
+        "title": "A wrong value on the first line",
+        "prompt": "`running_max` should return the largest number seen so far at each position: `[-5, -2, -2]` for this list. It returns `[0, 0, 0]`. One print inside the loop shows the history of `best`.",
+        "code": "def running_max(numbers):\n    best = 0\n    result = []\n    for number in numbers:\n        if number > best:\n            best = number\n        result.append(best)\n        print(\"number\", number, \"best\", best)\n    return result\n\n\nprint(running_max([-5, -2, -7]))\n",
+        "explanation": "Read the first trace line. After one pass `best` should be -5, the only number seen so far. It is 0, and 0 is not in the list at all.\n\nSo `best` was wrong before the loop compared anything. That points away from the loop body and at the line above it: `best = 0`. No negative number is ever greater than 0, so `best` never moves.\n\nThe fix is to start from the data: `best = numbers[0]`. With that change the trace reads -5, -2, -2 and the function returns `[-5, -2, -2]`.\n\nThe final answer alone, `[0, 0, 0]`, could not tell you which line to look at. The history did, on its first line.",
+        "output": "number -5 best 0\nnumber -2 best 0\nnumber -7 best 0\n[0, 0, 0]"
+      },
+      "practice": {
+        "title": "Trace a streak counter",
+        "prompt": "`longest_run` should return the length of the longest run of the same letter in a row: 3 for `HHTHHH`. It returns 2.\n\n1. Add one print at the end of the loop body that shows the letter and `current` for each pass, in the form `H current 1`.\n2. Run it and read down the history for the first value that surprises you.\n3. Fix the line that causes it. Leave your print in, because the tests check it.\n\nInput:\n\n```text\nHHTHHH\n```\n\nExpected output:\n\n```text\nH current 1\nH current 2\nT current 1\nH current 1\nH current 2\nH current 3\nlongest run: 3\n```",
+        "starter": "def longest_run(flips):\n    longest = 0\n    current = 0\n    previous = \"\"\n    for flip in flips:\n        if flip == previous:\n            current += 1\n        else:\n            current = 0\n        if current > longest:\n            longest = current\n        previous = flip\n    return longest\n\n\nflips = input().strip()\nprint(\"longest run:\", longest_run(flips))\n",
+        "solution": "def longest_run(flips):\n    longest = 0\n    current = 0\n    previous = \"\"\n    for flip in flips:\n        if flip == previous:\n            current += 1\n        else:\n            current = 1\n        if current > longest:\n            longest = current\n        previous = flip\n        print(flip, \"current\", current)\n    return longest\n\n\nflips = input().strip()\nprint(\"longest run:\", longest_run(flips))\n",
+        "tests": [
+          {
+            "stdin": "HHTHHH\n",
+            "output": "H current 1\nH current 2\nT current 1\nH current 1\nH current 2\nH current 3\nlongest run: 3"
+          },
+          {
+            "stdin": "HTHTT\n",
+            "output": "H current 1\nT current 1\nH current 1\nT current 1\nT current 2\nlongest run: 2"
+          },
+          {
+            "stdin": "TTTT\n",
+            "output": "T current 1\nT current 2\nT current 3\nT current 4\nlongest run: 4"
+          }
+        ],
+        "hints": [
+          "The print is `print(flip, \"current\", current)`, as the last line inside the `for` loop.",
+          "With the bug, the first line of the history is `H current 0`. One letter is already a run of 1.",
+          "A new letter starts a new run, and that run already has one letter in it: `current = 1`."
+        ]
+      }
+    },
+    {
+      "title": "Logging: traces you can turn down",
+      "body": "A trace print is all or nothing: there, or deleted. The `logging` module gives each message a **level**, and one setting decides which levels are shown. From quietest to loudest the levels are `DEBUG`, `INFO`, `WARNING`, and `ERROR`.\n\n```python\nimport logging\nimport sys\n\nlogging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(levelname)s %(message)s\")\nlog = logging.getLogger(\"shop\")\n\nlog.debug(\"cart is %s\", [\"pen\", \"ink\"])\nlog.info(\"order placed\")\nlog.warning(\"only %s left of %s\", 2, \"ink\")\n```\n\n`logging.basicConfig` is called once, at the start. `level` is the cutoff: messages below it are dropped, so the `debug` line prints nothing here. `stream=sys.stdout` sends messages where `print` writes. `format` says what each line looks like.\n\n`logging.getLogger(\"shop\")` gives you a logger, and the name says which part of the program is talking. Each `%s` in a message is filled in from the arguments after it.\n\n`level` also takes the name as a string, such as `\"DEBUG\"`, so the level can come from a setting. Without any `basicConfig`, only `WARNING` and above are shown.",
+      "example": {
+        "title": "One function, loud and then quiet",
+        "prompt": "Run the same function twice: once with every message shown, once with the level turned up to `WARNING`. No line of the function changes in between.",
+        "code": "import logging\nimport sys\n\nlogging.basicConfig(stream=sys.stdout, level=logging.DEBUG, format=\"%(levelname)s %(message)s\")\nlog = logging.getLogger(\"stock\")\n\n\ndef reorder_list(stock):\n    needed = []\n    for item, count in stock.items():\n        log.debug(\"checking %s: %s left\", item, count)\n        if count < 0:\n            log.error(\"%s has a negative count: %s\", item, count)\n        elif count == 0:\n            log.warning(\"%s is out of stock\", item)\n            needed.append(item)\n    log.info(\"%s of %s items need a reorder\", len(needed), len(stock))\n    return needed\n\n\nstock = {\"pen\": 3, \"ink\": 0, \"pad\": -2}\nprint(\"reorder:\", reorder_list(stock))\n\nprint(\"-- the same call at level WARNING --\")\nlogging.getLogger().setLevel(logging.WARNING)\nprint(\"reorder:\", reorder_list(stock))\n",
+        "explanation": "The first call shows all six messages, because `DEBUG` is the lowest level. The second shows only the `WARNING` and the `ERROR`. The three `DEBUG` lines and the `INFO` line are still in the code, and they cost nothing to keep.\n\n`logging.getLogger()` with no name is the root logger, the one `basicConfig` set up. Its level is the cutoff for every logger in the program, so one line changes how much the whole program says.\n\nChoose the level by who needs the message. `DEBUG` is the step-by-step trace you want while hunting a bug. `INFO` marks normal progress. `WARNING` is something odd that the program handled. `ERROR` is something it could not do.\n\nThe answer itself still goes through `print`. A log is a commentary on the run, and it must be safe to turn off.",
+        "output": "DEBUG checking pen: 3 left\nDEBUG checking ink: 0 left\nWARNING ink is out of stock\nDEBUG checking pad: -2 left\nERROR pad has a negative count: -2\nINFO 1 of 3 items need a reorder\nreorder: ['ink']\n-- the same call at level WARNING --\nWARNING ink is out of stock\nERROR pad has a negative count: -2\nreorder: ['ink']"
+      },
+      "practice": {
+        "title": "Turn prints into log calls",
+        "prompt": "The three trace prints in `average` help on the day of a bug and are noise every other day. Put them behind levels. The input is the name of the level to show.\n\n1. Call `logging.basicConfig` with `stream=sys.stdout`, `level=level`, and the format `\"%(levelname)s %(message)s\"`. Then get a logger named `sensor`.\n2. Make `reading ...` a `DEBUG` message, `ignored impossible reading ...` a `WARNING`, and `kept ... of ... readings` an `INFO`. Keep the wording.\n3. Leave the last `print` alone. The average is the program's answer.\n\nInput:\n\n```text\nDEBUG\n```\n\nExpected output:\n\n```text\nDEBUG reading 21.0\nDEBUG reading 22.0\nDEBUG reading 999.0\nWARNING ignored impossible reading 999.0\nDEBUG reading 20.0\nINFO kept 3 of 4 readings\naverage: 21.0\n```",
+        "starter": "import logging\nimport sys\n\nlevel = input().strip()\n\n# Set logging up here.\n\n\ndef average(readings):\n    kept = []\n    for value in readings:\n        print(\"reading\", value)\n        if value < -50 or value > 60:\n            print(\"ignored impossible reading\", value)\n        else:\n            kept.append(value)\n    print(\"kept\", len(kept), \"of\", len(readings), \"readings\")\n    return sum(kept) / len(kept)\n\n\nprint(\"average:\", average([21.0, 22.0, 999.0, 20.0]))\n",
+        "solution": "import logging\nimport sys\n\nlevel = input().strip()\n\nlogging.basicConfig(stream=sys.stdout, level=level, format=\"%(levelname)s %(message)s\")\nlog = logging.getLogger(\"sensor\")\n\n\ndef average(readings):\n    kept = []\n    for value in readings:\n        log.debug(\"reading %s\", value)\n        if value < -50 or value > 60:\n            log.warning(\"ignored impossible reading %s\", value)\n        else:\n            kept.append(value)\n    log.info(\"kept %s of %s readings\", len(kept), len(readings))\n    return sum(kept) / len(kept)\n\n\nprint(\"average:\", average([21.0, 22.0, 999.0, 20.0]))\n",
+        "tests": [
+          {
+            "stdin": "DEBUG\n",
+            "output": "DEBUG reading 21.0\nDEBUG reading 22.0\nDEBUG reading 999.0\nWARNING ignored impossible reading 999.0\nDEBUG reading 20.0\nINFO kept 3 of 4 readings\naverage: 21.0"
+          },
+          {
+            "stdin": "INFO\n",
+            "output": "WARNING ignored impossible reading 999.0\nINFO kept 3 of 4 readings\naverage: 21.0"
+          },
+          {
+            "stdin": "WARNING\n",
+            "output": "WARNING ignored impossible reading 999.0\naverage: 21.0"
+          }
+        ],
+        "hints": [
+          "The setup is one `logging.basicConfig(stream=sys.stdout, level=level, format=\"%(levelname)s %(message)s\")` and one `log = logging.getLogger(\"sensor\")`.",
+          "`print(\"reading\", value)` becomes `log.debug(\"reading %s\", value)`.",
+          "The summary has two values, so two `%s`: `log.info(\"kept %s of %s readings\", len(kept), len(readings))`."
+        ]
+      }
+    },
+    {
+      "title": "The debugger: stop and look",
+      "body": "Prints and logs answer questions you thought of before the run. A **debugger** stops the program partway and lets you ask as you go. Put `breakpoint()` on a line and run the file in a terminal. Python pauses there and shows a `(Pdb)` prompt. It needs a keyboard to answer it, so this page shows a session for you to read.\n\n```python norun\ndef discount(price, percent):\n    return price * (1 - percent)\n\n\ndef checkout(prices, percent):\n    total = 0\n    for price in prices:\n        breakpoint()\n        total += discount(price, percent)\n    return round(total, 2)\n\n\nprint(checkout([20.0, 10.0], 10))\n```\n\n```text\n> main.py(9)checkout()\n-> total += discount(price, percent)\n(Pdb) p price, percent\n(20.0, 10)\n(Pdb) s\n--Call--\n> main.py(1)discount()\n-> def discount(price, percent):\n(Pdb) n\n> main.py(2)discount()\n-> return price * (1 - percent)\n(Pdb) p 1 - percent\n-9\n(Pdb) w\n  main.py(13)<module>()\n-> print(checkout([20.0, 10.0], 10))\n  main.py(9)checkout()\n-> total += discount(price, percent)\n> main.py(2)discount()\n-> return price * (1 - percent)\n(Pdb) c\n> main.py(9)checkout()\n-> total += discount(price, percent)\n(Pdb) q\n```\n\nA line starting with `>` gives the file, the line number, and the function. The `->` line under it is the line about to run.\n\n| Command | What it does |\n| --- | --- |\n| `p expression` | print the value of any expression |\n| `n` | run this line and stop at the next one |\n| `s` | step into the function this line calls |\n| `w` | show the calls that led here, newest last |\n| `c` | continue to the next `breakpoint()`, or to the end |\n| `q` | quit the debugger and the program |",
+      "example": {
+        "title": "The fix the session points to",
+        "prompt": "The program above should take 10 percent off 20.00 and 10.00 and print `27.0`. It prints `-270.0`. Read the session, then read the fix and its check.",
+        "code": "def discount(price, percent):\n    return price * (1 - percent / 100)\n\n\ndef checkout(prices, percent):\n    total = 0\n    for price in prices:\n        total += discount(price, percent)\n    return round(total, 2)\n\n\nprint(discount(20.0, 10))\nprint(checkout([20.0, 10.0], 10))\nassert checkout([20.0, 10.0], 10) == 27.0\nprint(\"check passed\")\n",
+        "explanation": "Follow the session. `p price, percent` shows the values at the pause: 20.0 and 10. `s` steps into `discount`, and `n` moves to its `return` line without running it yet.\n\nThen comes a question nobody planned before the run: `p 1 - percent`. The answer is -9. The formula wants a fraction, 0.10, and it was handed the whole number 10. That is the bug, found by trying an expression against the live values.\n\n`w` shows the same chain a traceback would, with `>` marking where you are. `c` ran on until the next pause, which is the same `breakpoint()` on the loop's second pass. `q` stopped everything.\n\nThe fix divides by 100. The `breakpoint()` line is gone too: left in, it would stop the program for every user.",
+        "output": "18.0\n27.0\ncheck passed"
+      },
+      "practice": {
+        "title": "Fix what a session shows",
+        "prompt": "`split_bill` should add the tip to the bill and share the result: 60.00 plus a 10 percent tip, split 3 ways, is `22.0`. It prints `62.0`.\n\nA teammate put `breakpoint()` on the line before the `return`, ran `split_bill(60.0, 3, 10)` in a terminal, and sent you the session:\n\n```text\n> main.py(5)split_bill()\n-> return round(share, 2)\n(Pdb) p total, tip, people\n(60.0, 6.0, 3)\n(Pdb) p share\n62.0\n(Pdb) p total + tip\n66.0\n(Pdb) p (total + tip) / people\n22.0\n(Pdb) c\n62.0\n```\n\nRead it, find the line that is wrong, and fix it. The input is the bill, the number of people, and the tip percent.\n\nInput:\n\n```text\n60 3 10\n```\n\nExpected output:\n\n```text\n22.0\n```",
+        "starter": "def split_bill(total, people, tip_percent):\n    tip = total * tip_percent / 100\n    share = total + tip / people\n    return round(share, 2)\n\n\ntotal, people, tip_percent = input().split()\nprint(split_bill(float(total), int(people), float(tip_percent)))\n",
+        "solution": "def split_bill(total, people, tip_percent):\n    tip = total * tip_percent / 100\n    share = (total + tip) / people\n    return round(share, 2)\n\n\ntotal, people, tip_percent = input().split()\nprint(split_bill(float(total), int(people), float(tip_percent)))\n",
+        "tests": [
+          {
+            "stdin": "60 3 10\n",
+            "output": "22.0"
+          },
+          {
+            "stdin": "90 4 20\n",
+            "output": "27.0"
+          },
+          {
+            "stdin": "45.5 2 0\n",
+            "output": "22.75"
+          }
+        ],
+        "hints": [
+          "The first `p` shows that `total`, `tip`, and `people` are all right. So the mistake comes after them.",
+          "`p share` gives 62.0, and the teammate's last expression gives 22.0. Compare that expression with the line that sets `share`.",
+          "Division happens before addition. Put brackets around `total + tip`."
+        ]
+      }
+    }
+  ],
+  "recap": "Print when you want the history of a value: one labelled line per pass, read down to the first surprise, then deleted. Use `logging` for traces worth keeping, with a level on each message and one setting for how much to show. Use the debugger when you do not yet know what to ask: `breakpoint()`, then `p`, `n`, `s`, `w`, `c`, and `q`. All three only show you what the program is doing. Deciding what to look at is still the method: a hypothesis, a prediction, and one experiment."
+}

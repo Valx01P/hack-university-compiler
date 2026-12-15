@@ -1,0 +1,109 @@
+{
+  "id": "exception-types",
+  "title": "What Each Exception Type Means",
+  "section": "Reading Tracebacks",
+  "summary": "Use the exception's type as the first clue: what the six everyday types mean, how None leaks into a crash, and what a quoted value tells you.",
+  "intro": "The type on a traceback's last line narrows the search before you read any code. A `KeyError` and a `TypeError` send you to different places. This lesson goes through the six types behind most crashes, the stray `None` that causes a large share of them, and the messages that quote the very value that broke.",
+  "steps": [
+    {
+      "title": "Six types, six first guesses",
+      "body": "Each everyday exception type has a usual meaning and a usual place to look first:\n\n| Type | Usually means | Look first for |\n| --- | --- | --- |\n| `NameError` | a name that does not exist | a typo, or a name used before it is assigned |\n| `TypeError` | a value of the wrong type in an operation | text mixed with numbers, or a value that is `None` |\n| `ValueError` | the right type with content that cannot be used | text being converted, such as `int(\"12px\")` |\n| `KeyError` | a dict has no such key | a typo in the key, or data with a field missing |\n| `IndexError` | a position past the end | an off-by-one, or an empty list or string |\n| `AttributeError` | the object has no such attribute or method | a typo, an object of another type, or a `None` |\n\nYou can raise each one on purpose and catch it to see its name:\n\n```python\nattempts = [lambda: int(\"12px\"), lambda: [1, 2][5], lambda: {\"a\": 1}[\"b\"]]\nfor attempt in attempts:\n    try:\n        attempt()\n    except Exception as error:\n        print(type(error).__name__)\n```\n\nEach mistake sits in a `lambda` so it happens inside the `try`, when the loop calls it. Written bare in the list, the first one would crash while the list was being built.\n\n`except Exception` is right for a demonstration like this one. Real code catches only the type it knows how to handle.",
+      "example": {
+        "title": "Six mistakes, caught and named",
+        "prompt": "Make one mistake of each kind, catch it, and print the mistake next to the type of exception it raised.",
+        "code": "attempts = [\n    (\"print(totl)\", lambda: print(totl)),\n    ('\"total: \" + 5', lambda: \"total: \" + 5),\n    ('int(\"12px\")', lambda: int(\"12px\")),\n    ('{\"a\": 1}[\"b\"]', lambda: {\"a\": 1}[\"b\"]),\n    (\"[1, 2][5]\", lambda: [1, 2][5]),\n    ('\"hi\".push(\"!\")', lambda: \"hi\".push(\"!\")),\n]\n\nfor label, attempt in attempts:\n    try:\n        attempt()\n    except Exception as error:\n        print(f\"{label}  ->  {type(error).__name__}\")\n",
+        "explanation": "Read each line against the table. `totl` was never assigned, so the name does not exist. Adding text and a number mixes two types. `\"12px\"` is a string, the right type for `int()`, with content it cannot use. The dict has no key `\"b\"`, the list has no position 5, and strings have no method called `push`.\n\nThe last one is a slip from another language: JavaScript arrays have `push` and Python lists have `append`. A plain typo in a method name raises the same `AttributeError`.\n\nNone of these needed the code to be read. The type alone says what kind of mistake to look for.",
+        "output": "print(totl)  ->  NameError\n\"total: \" + 5  ->  TypeError\nint(\"12px\")  ->  ValueError\n{\"a\": 1}[\"b\"]  ->  KeyError\n[1, 2][5]  ->  IndexError\n\"hi\".push(\"!\")  ->  AttributeError"
+      },
+      "practice": {
+        "title": "Six mistakes on purpose",
+        "prompt": "Each entry in `attempts` describes a mistake. Replace each `lambda: None` with a lambda that makes that mistake, so the program prints the type of exception each one raises.\n\n1. Add a number and a string.\n2. Convert the text `\"abc\"` to a float.\n3. Look up a key that a dict does not have.\n4. Read the fourth item of a three-item list.\n5. Call a method that lists do not have.\n6. Use a name that was never defined.\n\nExpected output:\n\n```text\na number plus text: TypeError\ntext that is not a number: ValueError\na missing key: KeyError\na position past the end: IndexError\na method that does not exist: AttributeError\na name nobody defined: NameError\n```",
+        "starter": "attempts = [\n    (\"a number plus text\", lambda: None),  # TODO: replace each lambda: None\n    (\"text that is not a number\", lambda: None),\n    (\"a missing key\", lambda: None),\n    (\"a position past the end\", lambda: None),\n    (\"a method that does not exist\", lambda: None),\n    (\"a name nobody defined\", lambda: None),\n]\n\nfor label, attempt in attempts:\n    try:\n        attempt()\n    except Exception as error:\n        print(f\"{label}: {type(error).__name__}\")\n    else:\n        print(f\"{label}: no error\")\n",
+        "solution": "attempts = [\n    (\"a number plus text\", lambda: 1 + \"a\"),\n    (\"text that is not a number\", lambda: float(\"abc\")),\n    (\"a missing key\", lambda: {\"a\": 1}[\"z\"]),\n    (\"a position past the end\", lambda: [1, 2, 3][3]),\n    (\"a method that does not exist\", lambda: [1, 2].push(3)),\n    (\"a name nobody defined\", lambda: missing_name),\n]\n\nfor label, attempt in attempts:\n    try:\n        attempt()\n    except Exception as error:\n        print(f\"{label}: {type(error).__name__}\")\n    else:\n        print(f\"{label}: no error\")\n",
+        "tests": [
+          {
+            "output": "a number plus text: TypeError\ntext that is not a number: ValueError\na missing key: KeyError\na position past the end: IndexError\na method that does not exist: AttributeError\na name nobody defined: NameError"
+          }
+        ],
+        "hints": [
+          "A lambda's body is one expression, and it runs only when the loop calls it: `lambda: 1 + \"a\"`.",
+          "The fourth item is at position 3, and a three-item list stops at position 2.",
+          "For the last one, the body can be just a name that does not exist."
+        ]
+      }
+    },
+    {
+      "title": "None in the message",
+      "body": "`NoneType` in a message means a `None` reached code that expected a real value. It usually comes from one of three places:\n\n- A list method that changes the list in place. `sort()`, `append()`, `reverse()`, `extend()`, and `insert()` all return `None`.\n- A function that ends without a `return`, or whose `return` sits in an `if` that did not run.\n- `dict.get(key)` when the key is missing.\n\n```python error\nscores = [70, 95, 88]\nscores = scores.sort()\nprint(scores[0])\n```\n\nThe traceback points at line 3 and says `TypeError: 'NoneType' object is not subscriptable`. Line 3 is innocent. The mistake is the assignment on line 2, which ran without complaint and replaced the list with `None`.\n\nSo with a `None`, the crash line is only where the value was used. Follow the variable back to where it was made.\n\nThe same leak has several messages. Indexing a `None` is *not subscriptable*, looping over one is *not iterable*, and calling a method on one is an `AttributeError`: `'NoneType' object has no attribute 'strip'`.\n\nFix it at the source. Guarding the use with `if value is not None` hides the leak and moves the crash somewhere else.",
+      "example": {
+        "title": "Three leaks, three messages",
+        "prompt": "Run three functions that each let a `None` escape in a different way, and print the exception each one ends in.",
+        "code": "def top_score(scores):\n    ordered = scores.sort(reverse=True)\n    return ordered[0]\n\n\ndef label(score):\n    if score >= 50:\n        return \"pass\"\n\n\ndef city_of(user):\n    return user.get(\"city\")\n\n\nattempts = [\n    (\"top_score\", lambda: top_score([70, 95, 88])),\n    (\"label\", lambda: label(30).upper()),\n    (\"city_of\", lambda: len(city_of({\"name\": \"Ada\"}))),\n]\n\nfor name, attempt in attempts:\n    try:\n        attempt()\n    except Exception as error:\n        print(f\"{name}: {type(error).__name__}: {error}\")\n",
+        "explanation": "All three failures are the same bug in different clothes.\n\n`top_score` keeps what `sort()` returned, which is `None`, and then indexes it. The fix is `sorted(scores, reverse=True)`, which returns a new list. `label` has no `return` for a score under 50, so it returns `None` and `.upper()` fails on it. `city_of` uses `get`, which answers `None` for a missing key, and `len()` cannot measure that.\n\nIn the last two the crash is in the caller, on the line that used the value. The function that made the `None` had already returned, so it is not in the traceback at all.",
+        "output": "top_score: TypeError: 'NoneType' object is not subscriptable\nlabel: AttributeError: 'NoneType' object has no attribute 'upper'\ncity_of: TypeError: object of type 'NoneType' has no len()"
+      },
+      "practice": {
+        "title": "Plug two leaks",
+        "prompt": "This program reads scores from one line and should print the three highest, each with its grade: A from 90, B from 80, and C below that. Two functions let a `None` escape.\n\n1. Run the starter and read the traceback it prints. Find where the `None` was made and fix it there.\n2. Run it again. If the word `None` shows up in the output, find the function that returned it and fix that too.\n\nInput:\n\n```text\n70 95 88 60\n```\n\nExpected output:\n\n```text\n95 A\n88 B\n70 C\n```",
+        "starter": "import traceback\n\n\ndef best_three(scores):\n    ordered = scores.sort(reverse=True)\n    return ordered[:3]\n\n\ndef grade(score):\n    if score >= 90:\n        return \"A\"\n    if score >= 80:\n        return \"B\"\n\n\ndef main():\n    scores = [int(text) for text in input().split()]\n    for score in best_three(scores):\n        print(score, grade(score))\n\n\ntry:\n    main()\nexcept Exception:\n    print(traceback.format_exc())\n",
+        "solution": "import traceback\n\n\ndef best_three(scores):\n    ordered = sorted(scores, reverse=True)\n    return ordered[:3]\n\n\ndef grade(score):\n    if score >= 90:\n        return \"A\"\n    if score >= 80:\n        return \"B\"\n    return \"C\"\n\n\ndef main():\n    scores = [int(text) for text in input().split()]\n    for score in best_three(scores):\n        print(score, grade(score))\n\n\ntry:\n    main()\nexcept Exception:\n    print(traceback.format_exc())\n",
+        "tests": [
+          {
+            "stdin": "70 95 88 60\n",
+            "output": "95 A\n88 B\n70 C"
+          },
+          {
+            "stdin": "55 72\n",
+            "output": "72 C\n55 C"
+          },
+          {
+            "stdin": "91 99 80 85 100\n",
+            "output": "100 A\n99 A\n91 A"
+          }
+        ],
+        "hints": [
+          "The traceback names the line that used the `None`. Look at the line that assigned that variable.",
+          "`sorted(scores, reverse=True)` returns a new list. `scores.sort(reverse=True)` returns `None`.",
+          "A function with no `return` on some path returns `None` on that path. What should `grade(70)` return?"
+        ]
+      }
+    },
+    {
+      "title": "Messages that quote the value",
+      "body": "Some messages hand you the bad value itself, in quotes:\n\n```python error\nwidth = int(\" 42px\")\n```\n\nThat ends with `ValueError: invalid literal for int() with base 10: ' 42px'`. The quoted part is the value's `repr`, so it shows what a plain print would hide: a space at the front and `px` on the end. `int()` ignores spaces around a number, so the space is harmless, and `px` is what it cannot take.\n\n`KeyError: 'cherry'` quotes the missing key the same way. Compare it letter by letter with the keys you expected. A typo, a capital letter, or a space on the end shows up there.\n\nThe quoted value answers what broke. The frames answer who sent it. A value like `' 42px'` came from outside the program: a form, a file, a line of input. Clean it once, at the place where it comes in, and every later use gets a good value.\n\nOne fix to avoid: wrapping the conversion in `try` and falling back to 0. The crash goes away, and a real number has silently become a wrong one.",
+      "example": {
+        "title": "Clean a value where it comes in",
+        "prompt": "Convert widths typed by people, such as ` 42px`, with one function that cleans the text before `int()` sees it, and report the values that still cannot be used.",
+        "code": "def parse_width(text):\n    cleaned = text.strip().lower().removesuffix(\"px\")\n    return int(cleaned)\n\n\nfor raw in [\" 42px\", \"17\", \"8 PX\", \"wide\", \"\"]:\n    try:\n        print(f\"{raw!r} -> {parse_width(raw)}\")\n    except ValueError as error:\n        print(f\"{raw!r} -> ValueError: {error}\")\n",
+        "explanation": "`parse_width` is the one place that knows what people type: spaces, capitals, and a `px` on the end. After `strip()`, `lower()`, and `removesuffix(\"px\")`, the first three values convert. For `\"8 PX\"`, a space is left after the 8, and `int()` ignores it.\n\n`\"wide\"` and the empty string are still errors, and they should be. No width can be read from them, so the honest result is a `ValueError` that quotes what `int()` was given. The caller can then decide what to do, with the bad value in front of it.\n\nPrinting with `!r` uses the same quoting the error message does, which is how the empty string stays visible.",
+        "output": "' 42px' -> 42\n'17' -> 17\n'8 PX' -> 8\n'wide' -> ValueError: invalid literal for int() with base 10: 'wide'\n'' -> ValueError: invalid literal for int() with base 10: ''"
+      },
+      "practice": {
+        "title": "Weights typed by people",
+        "prompt": "Each input line is a weight in whole kilograms, typed by a person. Some have `kg` on the end, some have spaces, and some are not weights at all. Finish `parse_weight` so the ones that can be read are.\n\n1. Strip the spaces from both ends of the text.\n2. Lowercase it, then remove a `kg` from the end if there is one.\n3. Return `int()` of what is left. A value that still cannot be converted should raise `ValueError`, as it does now.\n\nThe loop under it prints each line's `repr` with its weight or its error, then the total.\n\nInput:\n\n```text\n12kg\n 7 kg\n5\nheavy\n```\n\nExpected output:\n\n```text\n'12kg' -> 12\n' 7 kg' -> 7\n'5' -> 5\n'heavy' -> ValueError: invalid literal for int() with base 10: 'heavy'\ntotal: 24\n```",
+        "starter": "import sys\n\n\ndef parse_weight(text):\n    # TODO: clean the text before converting it\n    return int(text)\n\n\ntotal = 0\nfor line in sys.stdin:\n    raw = line.rstrip(\"\\n\")\n    try:\n        weight = parse_weight(raw)\n    except ValueError as error:\n        print(f\"{raw!r} -> ValueError: {error}\")\n    else:\n        print(f\"{raw!r} -> {weight}\")\n        total += weight\nprint(\"total:\", total)\n",
+        "solution": "import sys\n\n\ndef parse_weight(text):\n    cleaned = text.strip().lower().removesuffix(\"kg\")\n    return int(cleaned)\n\n\ntotal = 0\nfor line in sys.stdin:\n    raw = line.rstrip(\"\\n\")\n    try:\n        weight = parse_weight(raw)\n    except ValueError as error:\n        print(f\"{raw!r} -> ValueError: {error}\")\n    else:\n        print(f\"{raw!r} -> {weight}\")\n        total += weight\nprint(\"total:\", total)\n",
+        "tests": [
+          {
+            "stdin": "12kg\n 7 kg\n5\nheavy\n",
+            "output": "'12kg' -> 12\n' 7 kg' -> 7\n'5' -> 5\n'heavy' -> ValueError: invalid literal for int() with base 10: 'heavy'\ntotal: 24"
+          },
+          {
+            "stdin": "3 KG\nkg\n40\n",
+            "output": "'3 KG' -> 3\n'kg' -> ValueError: invalid literal for int() with base 10: ''\n'40' -> 40\ntotal: 43"
+          },
+          {
+            "stdin": "9\n 10 \n",
+            "output": "'9' -> 9\n' 10 ' -> 10\ntotal: 19"
+          }
+        ],
+        "hints": [
+          "`\"12kg\".removesuffix(\"kg\")` is `\"12\"`, and a string with no `kg` on the end comes back unchanged.",
+          "Order matters: strip first, so the `kg` is really at the end, and lowercase before removing it.",
+          "After removing `kg` from `\"7 kg\"`, the text is `\"7 \"`. `int()` ignores that space."
+        ]
+      }
+    }
+  ],
+  "recap": "- The exception's type is the first clue. `NameError`: a name that does not exist. `TypeError`: the wrong type in an operation. `ValueError`: the right type with unusable content.\n- `KeyError`: a missing dict key. `IndexError`: a position past the end. `AttributeError`: no such attribute or method on that object.\n- `NoneType` in a message means a `None` leaked in: from `sort()` or `append()`, from a function with no `return` on some path, or from `dict.get`.\n- A `None` crashes where it is used, not where it was made. Follow the variable back and fix the source.\n- A quoted value in a message is its `repr`, so spaces and stray characters show. Clean outside input once, where it comes in.\n- Do not silence a conversion error with a default. A wrong number is worse than a crash."
+}

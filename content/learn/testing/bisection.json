@@ -1,0 +1,118 @@
+{
+  "id": "bisection",
+  "title": "Bisection: Narrowing by Halves",
+  "section": "Bisection and Debugging Tools",
+  "summary": "Find the first bad commit, or the one bad record, by testing the middle of an ordered range and throwing away half of it each time.",
+  "intro": "A test passed last month and fails today, and two hundred changes went in between. You could read all two hundred. Or you could ask one question about the change in the middle, and never think about half of them again. That move is **bisection**, and it works on anything you can put in order: a history of changes, or the records in a batch.",
+  "steps": [
+    {
+      "title": "A good end and a bad end",
+      "body": "A **commit** is a saved snapshot of a project's code. A team saves one after each finished change, so the commits form a line from oldest to newest. Say your test passes on commit 1 and fails on commit 16. One commit in between broke it, and it has stayed broken since.\n\nKeep two markers. `good` is a commit you know passes. `bad` is one you know fails. Test the commit halfway between them:\n\n```python\ngood, bad = 1, 16\nmiddle = (good + bad) // 2\nprint(middle)  # 8\n```\n\nIf the middle fails, move `bad` to it. If it passes, move `good` to it. Either way, half of the commits in doubt are gone.\n\n```diagram bisection-halving\nEach test rules out half of the commits still in doubt. Four tests settle sixteen commits.\n```\n\nThe first bad commit is always after `good`, and at or before `bad`. So when the two markers are neighbors, `bad` is the answer.",
+      "example": {
+        "title": "Sixteen commits, four tests",
+        "prompt": "Find the first bad commit among 16. `passes(commit)` stands in for getting that commit's code and running your test on it.",
+        "code": "def passes(commit):\n    return commit < 11\n\n\ngood, bad = 1, 16\nwhile bad - good > 1:\n    middle = (good + bad) // 2\n    if passes(middle):\n        good = middle\n        print(f\"commit {middle}: pass   in doubt: {good + 1} to {bad}\")\n    else:\n        bad = middle\n        print(f\"commit {middle}: fail   in doubt: {good + 1} to {bad}\")\nprint(\"first bad commit:\", bad)\n",
+        "explanation": "Each test moves one marker to the middle, never both. `good` only ever lands on a commit that passed, and `bad` only on one that failed, so the first bad commit stays between them the whole time.\n\nThe loop runs while `bad - good > 1`. When the markers are neighbors there is nothing between them to test: commit 10 passes, commit 11 fails, so 11 is where it broke. A loop that waited for the two to meet would never end, because the middle of 10 and 11 is 10 again.\n\nHalving leans on one assumption: once the test breaks, it stays broken. A bug that comes and goes between commits gives answers that send the search into the wrong half.",
+        "output": "commit 8: pass   in doubt: 9 to 16\ncommit 12: fail   in doubt: 9 to 12\ncommit 10: pass   in doubt: 11 to 12\ncommit 11: fail   in doubt: 11 to 11\nfirst bad commit: 11"
+      },
+      "practice": {
+        "title": "Find the first bad commit",
+        "prompt": "The input is two numbers: how many commits there are, and the first bad one. Commit 1 passes and the last commit fails.\n\nWrite the loop. Test the middle commit with `passes(middle)`, print `commit N: pass` or `commit N: fail`, and move one marker. Stop when `good` and `bad` are neighbors. The search must find the answer by asking `passes`, the way you would with real commits.\n\nInput:\n\n```text\n100 37\n```\n\nExpected output:\n\n```text\ncommit 50: fail\ncommit 25: pass\ncommit 37: fail\ncommit 31: pass\ncommit 34: pass\ncommit 35: pass\ncommit 36: pass\nfirst bad commit: 37\n```",
+        "starter": "n, first_bad = [int(text) for text in input().split()]\n\n\ndef passes(commit):\n    return commit < first_bad\n\n\ngood, bad = 1, n\n\n# Your loop goes here.\n\nprint(\"first bad commit:\", bad)\n",
+        "solution": "n, first_bad = [int(text) for text in input().split()]\n\n\ndef passes(commit):\n    return commit < first_bad\n\n\ngood, bad = 1, n\n\nwhile bad - good > 1:\n    middle = (good + bad) // 2\n    if passes(middle):\n        print(f\"commit {middle}: pass\")\n        good = middle\n    else:\n        print(f\"commit {middle}: fail\")\n        bad = middle\n\nprint(\"first bad commit:\", bad)\n",
+        "tests": [
+          {
+            "stdin": "100 37\n",
+            "output": "commit 50: fail\ncommit 25: pass\ncommit 37: fail\ncommit 31: pass\ncommit 34: pass\ncommit 35: pass\ncommit 36: pass\nfirst bad commit: 37"
+          },
+          {
+            "stdin": "8 2\n",
+            "output": "commit 4: fail\ncommit 2: fail\nfirst bad commit: 2"
+          },
+          {
+            "stdin": "1000 1000\n",
+            "output": "commit 500: pass\ncommit 750: pass\ncommit 875: pass\ncommit 937: pass\ncommit 968: pass\ncommit 984: pass\ncommit 992: pass\ncommit 996: pass\ncommit 998: pass\ncommit 999: pass\nfirst bad commit: 1000"
+          }
+        ],
+        "hints": [
+          "The loop condition is `while bad - good > 1:`.",
+          "Inside it, `middle = (good + bad) // 2`. Then one `if passes(middle):` with a branch for each marker.",
+          "A pass moves `good` to `middle`. A fail moves `bad` to `middle`."
+        ]
+      }
+    },
+    {
+      "title": "Count the tests",
+      "body": "Each test halves the commits in doubt, so the number of tests grows very slowly. Double the range and bisection needs about one more test. Checking commits one at a time, oldest first, needs twice as many.\n\n| Commits | Most tests by halves | Most tests one at a time |\n| --- | --- | --- |\n| 16 | 4 | 14 |\n| 1,024 | 10 | 1,022 |\n| 1,000,000 | 20 | 999,998 |\n\nCount the halvings for 1,000 commits in doubt:\n\n```python\nsuspects = 1000\ntests = 0\nwhile suspects > 1:\n    suspects = (suspects + 1) // 2\n    tests += 1\nprint(tests)  # 10\n```\n\nGit, the tool most teams keep their commits in, has this search built in as `git bisect`. You name one good commit and one bad one. Git puts the middle commit's code in your folder, you run your test and answer `git bisect good` or `git bisect bad`, and it repeats until it names the first bad commit. `git bisect run` followed by a test command does the answering for you.\n\nThat is one more reason to have an automated test for the bug: a program can run it twenty times without getting bored.",
+      "example": {
+        "title": "Halves against one at a time",
+        "prompt": "Count the tests each way of searching needs, for three ranges.",
+        "code": "def tests_by_halves(n, first_bad):\n    good, bad = 1, n\n    tests = 0\n    while bad - good > 1:\n        middle = (good + bad) // 2\n        tests += 1\n        if middle < first_bad:\n            good = middle\n        else:\n            bad = middle\n    return tests\n\n\ndef tests_one_at_a_time(n, first_bad):\n    tests = 0\n    for commit in range(2, n):\n        tests += 1\n        if commit >= first_bad:\n            break\n    return tests\n\n\nfor n, first_bad in [(16, 11), (1024, 250), (1000000, 654321)]:\n    halves = tests_by_halves(n, first_bad)\n    single = tests_one_at_a_time(n, first_bad)\n    print(f\"{n} commits, first bad {first_bad}: {halves} by halves, {single} one at a time\")\n",
+        "explanation": "The counter goes up once for each middle commit tested, which is the expensive step in real life: get the code, build it, run the test.\n\nTen tests against 249. At five minutes a test, that is under an hour against almost 21 hours. For a million commits it is 20 tests against more than 650,000.\n\nThe count by halves barely depends on where the bad commit sits. For 1,024 commits it is 9 or 10 wherever the break is. One at a time is only quick when the break happens to be near the end you start from.\n\nPredict the count before you bisect. If you expected 10 tests and you are on test 30, the loop is not halving, or the test's answers are not steady.",
+        "output": "16 commits, first bad 11: 4 by halves, 10 one at a time\n1024 commits, first bad 250: 10 by halves, 249 one at a time\n1000000 commits, first bad 654321: 20 by halves, 654320 one at a time"
+      },
+      "practice": {
+        "title": "Count both searches",
+        "prompt": "The input is two numbers: how many commits there are, and the first bad one. Commit 1 passes and the last commit fails.\n\nWrite `tests_by_halves(n, first_bad)`. It runs the bisection loop and returns how many middle commits it tested. A commit passes when its number is less than `first_bad`. The one-at-a-time counter and the printing are done.\n\nInput:\n\n```text\n100 37\n```\n\nExpected output:\n\n```text\nby halves: 7 tests\none at a time: 36 tests\n```",
+        "starter": "def tests_by_halves(n, first_bad):\n    # Your code here: bisect from good = 1 and bad = n, counting the tests.\n    return 0\n\n\ndef tests_one_at_a_time(n, first_bad):\n    tests = 0\n    for commit in range(2, n):\n        tests += 1\n        if commit >= first_bad:\n            break\n    return tests\n\n\nn, first_bad = [int(text) for text in input().split()]\nprint(\"by halves:\", tests_by_halves(n, first_bad), \"tests\")\nprint(\"one at a time:\", tests_one_at_a_time(n, first_bad), \"tests\")\n",
+        "solution": "def tests_by_halves(n, first_bad):\n    good, bad = 1, n\n    tests = 0\n    while bad - good > 1:\n        middle = (good + bad) // 2\n        tests += 1\n        if middle < first_bad:\n            good = middle\n        else:\n            bad = middle\n    return tests\n\n\ndef tests_one_at_a_time(n, first_bad):\n    tests = 0\n    for commit in range(2, n):\n        tests += 1\n        if commit >= first_bad:\n            break\n    return tests\n\n\nn, first_bad = [int(text) for text in input().split()]\nprint(\"by halves:\", tests_by_halves(n, first_bad), \"tests\")\nprint(\"one at a time:\", tests_one_at_a_time(n, first_bad), \"tests\")\n",
+        "tests": [
+          {
+            "stdin": "100 37\n",
+            "output": "by halves: 7 tests\none at a time: 36 tests"
+          },
+          {
+            "stdin": "5000 4999\n",
+            "output": "by halves: 13 tests\none at a time: 4998 tests"
+          },
+          {
+            "stdin": "1024 3\n",
+            "output": "by halves: 10 tests\none at a time: 2 tests"
+          }
+        ],
+        "hints": [
+          "Start with `good, bad = 1, n` and `tests = 0`, and loop while `bad - good > 1`.",
+          "Add 1 to `tests` each time you work out a `middle`, then move `good` or `bad` to it.",
+          "The middle passes when `middle < first_bad`. A pass moves `good`, a fail moves `bad`."
+        ]
+      }
+    },
+    {
+      "title": "Bisect an input",
+      "body": "The same search finds the one bad record in a batch. The batch fails as a whole. Run the first half alone. If it fails, the bad record is in it. If it passes, the bad record is in the other half.\n\n```python\nrecords = [\"4\", \"8\", \"x\", \"15\"]\nmiddle = len(records) // 2\nprint(records[:middle])  # ['4', '8']\nprint(records[middle:])  # ['x', '15']\n```\n\nKeep two positions, `low` and `high`, so that the bad record is always somewhere in `records[low:high]`. Test `records[low:middle]`, then move `high` down to `middle` or `low` up to it. When the slice holds one record, that is the one.\n\nThis assumes one bad record that fails all by itself. If both halves pass alone and the whole batch still fails, the failure needs records from both halves. That is a clue of its own: look at totals, duplicates, or order, not at a single record.",
+      "example": {
+        "title": "Which record breaks the total",
+        "prompt": "Eight amounts, and the total crashes with a `ValueError`. Find the record to blame without reading them.",
+        "code": "def total(records):\n    result = 0.0\n    for record in records:\n        result += float(record)\n    return result\n\n\ndef fails(records):\n    try:\n        total(records)\n    except ValueError:\n        return True\n    return False\n\n\nrecords = [\"12\", \"7\", \"30\", \"18\", \"2O\", \"44\", \"9\", \"51\"]\nprint(\"whole batch fails:\", fails(records))\n\nlow, high = 0, len(records)\nwhile high - low > 1:\n    middle = (low + high) // 2\n    if fails(records[low:middle]):\n        print(f\"records {low} to {middle - 1}: fail\")\n        high = middle\n    else:\n        print(f\"records {low} to {middle - 1}: pass\")\n        low = middle\nprint(\"bad record:\", repr(records[low]), \"at position\", low)\n",
+        "explanation": "Three tests for eight records. The first four pass, so the search moves to positions 4 to 7. Then 4 and 5 fail together, then 4 fails alone.\n\nThe record is `'2O'`: a two and a capital letter O where a zero should be. Your eye slides straight over that in a list, and in a batch of ten thousand you would never read your way to it. The search does not need to know what is wrong with the record. It only needs a yes or no from `fails`.\n\n`fails` is the whole experiment in one function: run the code on a piece of the input and report whether it broke. With that written, the loop is the same loop that finds a commit.",
+        "output": "whole batch fails: True\nrecords 0 to 3: pass\nrecords 4 to 5: fail\nrecords 4 to 4: fail\nbad record: '2O' at position 4"
+      },
+      "practice": {
+        "title": "Find the price that breaks the total",
+        "prompt": "The input is one line of prices, and exactly one of them makes `total` crash.\n\nWrite the search. Keep `low` and `high` so that the bad record is in `records[low:high]`. Each time around, set `middle = (low + high) // 2`, test the first half with `fails(records[low:middle])`, and count the test. Stop when one record is left, then print the number of tests and the record.\n\nInput:\n\n```text\n3.50 2.25 4.00 0.99 12.00 1,99 7.25 3.10\n```\n\nExpected output:\n\n```text\ntests: 3\nbad record: '1,99' at position 5\n```",
+        "starter": "def total(records):\n    result = 0.0\n    for record in records:\n        result += float(record)\n    return result\n\n\ndef fails(records):\n    try:\n        total(records)\n    except ValueError:\n        return True\n    return False\n\n\nrecords = input().split()\nlow, high = 0, len(records)\ntests = 0\n\n# Your loop goes here.\n\nprint(\"tests:\", tests)\nprint(\"bad record:\", repr(records[low]), \"at position\", low)\n",
+        "solution": "def total(records):\n    result = 0.0\n    for record in records:\n        result += float(record)\n    return result\n\n\ndef fails(records):\n    try:\n        total(records)\n    except ValueError:\n        return True\n    return False\n\n\nrecords = input().split()\nlow, high = 0, len(records)\ntests = 0\n\nwhile high - low > 1:\n    middle = (low + high) // 2\n    tests += 1\n    if fails(records[low:middle]):\n        high = middle\n    else:\n        low = middle\n\nprint(\"tests:\", tests)\nprint(\"bad record:\", repr(records[low]), \"at position\", low)\n",
+        "tests": [
+          {
+            "stdin": "3.50 2.25 4.00 0.99 12.00 1,99 7.25 3.10\n",
+            "output": "tests: 3\nbad record: '1,99' at position 5"
+          },
+          {
+            "stdin": "$4.50 1.20 3.30 0.75 2.00\n",
+            "output": "tests: 2\nbad record: '$4.50' at position 0"
+          },
+          {
+            "stdin": "2.00 1.50 3.25 9.99 0.50 6.00 4.75 1.10 8.80 2.20 7.00 five 3.00\n",
+            "output": "tests: 4\nbad record: 'five' at position 11"
+          }
+        ],
+        "hints": [
+          "The loop runs while `high - low > 1`, which means more than one record is still in doubt.",
+          "If `fails(records[low:middle])` is true, the bad record is in the first half: set `high = middle`.",
+          "Otherwise it is in the second half: set `low = middle`. Add 1 to `tests` either way."
+        ]
+      }
+    }
+  ],
+  "recap": "Bisection needs an ordered range, one end known good, one end known bad, and a test that answers pass or fail. Test the middle, keep the half that still holds the break, and stop when the two markers are neighbors. Twenty tests settle a million commits. `git bisect` runs this search over real history, and the same loop finds the one bad record in a batch."
+}

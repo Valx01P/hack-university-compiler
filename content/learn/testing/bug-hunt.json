@@ -1,0 +1,151 @@
+{
+  "id": "bug-hunt",
+  "title": "Bug Hunt: Four Broken Programs",
+  "section": "Reading Tracebacks",
+  "summary": "Fix four crashing programs by reading their tracebacks: a NameError, an IndexError, a KeyError, and a TypeError caused by None.",
+  "intro": "Four small programs, four crashes. Each part works through one hunt and then hands you one of the same kind. The method never changes: read the last line, let the exception's type say what sort of mistake to look for, find the line, change one thing, and run again. The practice programs print their own traceback and carry on, so you can read the real thing.",
+  "steps": [
+    {
+      "title": "A NameError",
+      "body": "A `NameError` means Python looked a name up and found nothing. The message quotes the name, so compare that spelling, letter by letter, with the `def` or the assignment you meant.\n\n```python error\ndef celsius_to_fahrenheit(celsius):\n    return celsius * 9 / 5 + 32\n\n\nprint(celsius_to_farenheit(100))\n```\n\nPython 3.12 often does the comparing for you. This traceback ends with `Did you mean: 'celsius_to_fahrenheit'?`.\n\nThree causes cover nearly every case:\n\n- A typo, where the name is used or where it is defined.\n- A name used before the line that assigns it has run.\n- A name that exists only inside another function.\n\nNames are looked up when a line runs, not before. A misspelled name inside an `if` sits there quietly until some input takes that branch, so a `NameError` can turn up in code that has worked for months.\n\nFix the spelling that is wrong. When the definition matches the real word and the call does not, fix the call. Renaming the function to match the typo would also run, and would leave the misspelling for every later caller to copy.",
+      "example": {
+        "title": "Hunt 1: a misspelled call",
+        "prompt": "This temperature table crashes. Its last lines catch the crash and print the frames and the last line of the traceback, without file names. Read the report and find the fix.",
+        "code": "import traceback\n\n\ndef celsius_to_fahrenheit(celsius):\n    return celsius * 9 / 5 + 32\n\n\ndef main():\n    for celsius in [0, 100, 37]:\n        print(celsius, \"->\", celsius_to_farenheit(celsius))\n\n\ntry:\n    main()\nexcept Exception as error:\n    for frame in traceback.extract_tb(error.__traceback__):\n        print(f\"line {frame.lineno}, in {frame.name}: {frame.line}\")\n    print(f\"{type(error).__name__}: {error}\")\n",
+        "explanation": "Start at the bottom: a `NameError`, and the name Python could not find is `celsius_to_farenheit`. The frame above it says the lookup failed on line 10, in `main`.\n\nNow compare spellings. The `def` on line 4 says `fahrenheit`, with an `h` after the `a`. The call on line 10 dropped it. The type ruled everything else out: the formula on line 5 never ran, so there is nothing to check there.\n\nThe fix is on line 10: call `celsius_to_fahrenheit`. The program then prints `0 -> 32.0`, `100 -> 212.0`, and `37 -> 98.6`.",
+        "output": "line 14, in <module>: main()\nline 10, in main: print(celsius, \"->\", celsius_to_farenheit(celsius))\nNameError: name 'celsius_to_farenheit' is not defined"
+      },
+      "practice": {
+        "title": "Hunt 1: a name in one branch",
+        "prompt": "This program reads scores from one line and prints a verdict. It works for some inputs and crashes for others.\n\n1. Run the starter and read the traceback it prints, last line first.\n2. Find the line the mistake is on. It may not be the line the traceback ends at.\n3. Change that one thing and run again.\n\nInput:\n\n```text\n70 80 96\n```\n\nExpected output:\n\n```text\n3 scores\npass with an average of 82.0\n```",
+        "starter": "import traceback\n\n\ndef summarize(scores):\n    average = sum(scores) / len(scores)\n    if average >= 50:\n        return f\"pass with an average of {averge:.1f}\"\n    return f\"fail with an average of {average:.1f}\"\n\n\ndef main():\n    scores = [int(text) for text in input().split()]\n    print(len(scores), \"scores\")\n    print(summarize(scores))\n\n\ntry:\n    main()\nexcept Exception:\n    print(traceback.format_exc())\n",
+        "solution": "import traceback\n\n\ndef summarize(scores):\n    average = sum(scores) / len(scores)\n    if average >= 50:\n        return f\"pass with an average of {average:.1f}\"\n    return f\"fail with an average of {average:.1f}\"\n\n\ndef main():\n    scores = [int(text) for text in input().split()]\n    print(len(scores), \"scores\")\n    print(summarize(scores))\n\n\ntry:\n    main()\nexcept Exception:\n    print(traceback.format_exc())\n",
+        "tests": [
+          {
+            "stdin": "70 80 96\n",
+            "output": "3 scores\npass with an average of 82.0"
+          },
+          {
+            "stdin": "30 45\n",
+            "output": "2 scores\nfail with an average of 37.5"
+          },
+          {
+            "stdin": "50\n",
+            "output": "1 scores\npass with an average of 50.0"
+          }
+        ],
+        "hints": [
+          "The last line of the traceback quotes the name Python could not find.",
+          "Compare that name with the assignment on the first line of `summarize`. One letter is missing."
+        ]
+      }
+    },
+    {
+      "title": "An IndexError",
+      "body": "An `IndexError` means a position that does not exist: `list index out of range`, or `string index out of range`. The message quotes no value, so ask two questions yourself. What was the index? How long was the sequence?\n\nA sequence of length n has positions 0 to n - 1, so `items[len(items)]` is always one past the end:\n\n```python error\nword = \"testing\"\nprint(word[len(word)])\n```\n\nThe last item is `word[len(word) - 1]`, or more simply `word[-1]`.\n\nThere are two usual causes:\n\n- An **off-by-one**: a loop that runs one pass too many, or that reaches for position `i + 1` on its last pass.\n- An **empty** list or string, which has no position 0 at all.\n\nWhen the crash happens tells them apart. A crash on the very first pass means the index is wrong for every item, or the sequence is empty. A crash after several good passes means the last pass, or one unusual item, is the problem.",
+      "example": {
+        "title": "Hunt 2: one past the end",
+        "prompt": "This program should print the last letter of each word. Read the report its last lines print and find the fix.",
+        "code": "import traceback\n\n\ndef last_letter(word):\n    return word[len(word)]\n\n\ndef main():\n    for word in [\"testing\", \"is\", \"detective\", \"work\"]:\n        print(word, \"ends in\", last_letter(word))\n\n\ntry:\n    main()\nexcept Exception as error:\n    for frame in traceback.extract_tb(error.__traceback__):\n        print(f\"line {frame.lineno}, in {frame.name}: {frame.line}\")\n    print(f\"{type(error).__name__}: {error}\")\n",
+        "explanation": "The last line is an `IndexError` on a string, and the frame above it is line 5: `word[len(word)]`.\n\nNothing printed before the report, so the crash came on the first word. That points at the index itself, not at one odd word. `\"testing\"` has 7 letters, at positions 0 to 6, and `len(word)` is 7.\n\nThe fix is `word[-1]`, which counts from the end. The program then prints `testing ends in g` and a line for each of the other three words.\n\nAn empty string would still crash, since it has no last letter. Whether that can happen here is a question about the input, and worth a test.",
+        "output": "line 14, in <module>: main()\nline 10, in main: print(word, \"ends in\", last_letter(word))\nline 5, in last_letter: return word[len(word)]\nIndexError: string index out of range"
+      },
+      "practice": {
+        "title": "Hunt 2: the last pass",
+        "prompt": "This program reads heights along a trail from one line and should print the climb from each point to the next: for `3 8 6 10` the climbs are 5, -2, and 4.\n\n1. Run the starter and read the traceback it prints, last line first.\n2. Find the line the mistake is on. It may not be the line the traceback ends at.\n3. Change that one thing and run again.\n\nInput:\n\n```text\n3 8 6 10\n```\n\nExpected output:\n\n```text\nclimbs: [5, -2, 4]\n```",
+        "starter": "import traceback\n\n\ndef climbs(heights):\n    result = []\n    for i in range(len(heights)):\n        result.append(heights[i + 1] - heights[i])\n    return result\n\n\ndef main():\n    heights = [int(text) for text in input().split()]\n    print(\"climbs:\", climbs(heights))\n\n\ntry:\n    main()\nexcept Exception:\n    print(traceback.format_exc())\n",
+        "solution": "import traceback\n\n\ndef climbs(heights):\n    result = []\n    for i in range(len(heights) - 1):\n        result.append(heights[i + 1] - heights[i])\n    return result\n\n\ndef main():\n    heights = [int(text) for text in input().split()]\n    print(\"climbs:\", climbs(heights))\n\n\ntry:\n    main()\nexcept Exception:\n    print(traceback.format_exc())\n",
+        "tests": [
+          {
+            "stdin": "3 8 6 10\n",
+            "output": "climbs: [5, -2, 4]"
+          },
+          {
+            "stdin": "5\n",
+            "output": "climbs: []"
+          },
+          {
+            "stdin": "1 2\n",
+            "output": "climbs: [1]"
+          }
+        ],
+        "hints": [
+          "Four heights have three climbs between them. How many passes does the loop make?",
+          "On the last pass `i` is `len(heights) - 1`, so `heights[i + 1]` is one past the end.",
+          "Stop the loop one pass earlier: `range(len(heights) - 1)`."
+        ]
+      }
+    },
+    {
+      "title": "A KeyError",
+      "body": "A `KeyError` means a dict was asked for a key it does not have. The message is the key, in quotes:\n\n```python error\nstock = {\"apple\": 4, \"banana\": 2}\nprint(stock[\"cherry\"])\n```\n\nThat ends with `KeyError: 'cherry'`. What to do about it depends on a question the traceback cannot answer: should the key have been there?\n\n- **Yes.** Then something is misspelled, or the data is missing a field. Compare the quoted key with the keys the dict really has, and fix the key or the data.\n- **No, a missing key is normal.** Then square brackets are the wrong tool. `stock.get(\"cherry\", 0)` returns a default, and `\"cherry\" in stock` checks first.\n\nThe program's requirements decide between them, not convenience. Reaching for `get` every time turns a misspelled key into a quiet 0, and that is harder to find than a crash.\n\nSquare brackets also fail when they are used to update a key that is not there yet: `counts[word] += 1` reads the old count before it can add to it.",
+      "example": {
+        "title": "Hunt 3: an item not in stock",
+        "prompt": "This program prints how many of each ordered item are in stock. An item the shop does not stock should print 0. Read the report its last lines print and find the fix.",
+        "code": "import traceback\n\nSTOCK = {\"apple\": 4, \"banana\": 2}\n\n\ndef in_stock(item):\n    return STOCK[item]\n\n\ndef main():\n    for item in [\"apple\", \"cherry\", \"banana\"]:\n        print(item, in_stock(item))\n\n\ntry:\n    main()\nexcept Exception as error:\n    for frame in traceback.extract_tb(error.__traceback__):\n        print(f\"line {frame.lineno}, in {frame.name}: {frame.line}\")\n    print(f\"{type(error).__name__}: {error}\")\n",
+        "explanation": "`apple 4` printed, so the loop was on its second item when it stopped. The last line confirms it: `KeyError: 'cherry'`, raised on line 7 by `STOCK[item]`.\n\nShould `cherry` have been in the dict? The requirement says no: an item the shop does not stock counts as 0. So nothing is misspelled. The code used the wrong tool for a case that is normal.\n\nThe fix is `return STOCK.get(item, 0)`. The program then prints `apple 4`, `cherry 0`, and `banana 2`. Before the fix nobody could say whether `banana` worked, because the loop never reached it.",
+        "output": "apple 4\nline 16, in <module>: main()\nline 12, in main: print(item, in_stock(item))\nline 7, in in_stock: return STOCK[item]\nKeyError: 'cherry'"
+      },
+      "practice": {
+        "title": "Hunt 3: counting votes",
+        "prompt": "This program reads names from one line and should print each name with the number of times it appears, in alphabetical order.\n\n1. Run the starter and read the traceback it prints, last line first.\n2. Find the line the mistake is on. It may not be the line the traceback ends at.\n3. Change that one thing and run again.\n\nInput:\n\n```text\nbo ada bo\n```\n\nExpected output:\n\n```text\nada 1\nbo 2\n```",
+        "starter": "import traceback\n\n\ndef tally(names):\n    counts = {}\n    for name in names:\n        counts[name] += 1\n    return counts\n\n\ndef main():\n    names = input().split()\n    for name, count in sorted(tally(names).items()):\n        print(name, count)\n\n\ntry:\n    main()\nexcept Exception:\n    print(traceback.format_exc())\n",
+        "solution": "import traceback\n\n\ndef tally(names):\n    counts = {}\n    for name in names:\n        counts[name] = counts.get(name, 0) + 1\n    return counts\n\n\ndef main():\n    names = input().split()\n    for name, count in sorted(tally(names).items()):\n        print(name, count)\n\n\ntry:\n    main()\nexcept Exception:\n    print(traceback.format_exc())\n",
+        "tests": [
+          {
+            "stdin": "bo ada bo\n",
+            "output": "ada 1\nbo 2"
+          },
+          {
+            "stdin": "cy\n",
+            "output": "cy 1"
+          },
+          {
+            "stdin": "ada bo ada ada cy bo\n",
+            "output": "ada 3\nbo 2\ncy 1"
+          }
+        ],
+        "hints": [
+          "`counts[name] += 1` means `counts[name] = counts[name] + 1`, and the right side runs first.",
+          "The first time a name is seen, its count so far is 0. `counts.get(name, 0)` says so without raising."
+        ]
+      }
+    },
+    {
+      "title": "A TypeError from None",
+      "body": "When a `TypeError` or an `AttributeError` mentions `NoneType`, the line it points at only used a `None`. The mistake is wherever that `None` was made, and that line ran without any complaint.\n\n```python error\nscores = [88, 95, 70]\nscores = scores.append(60)\nprint(sorted(scores))\n```\n\nThe traceback ends on line 3 with `'NoneType' object is not iterable`. So `sorted()` was given `None`, and the question is which line turned `scores` into `None`. It is line 2: `append` changes the list in place and returns `None`, and the assignment stored that over the list.\n\nThe hunt has two steps:\n\n1. From the crash line, name the variable that holds the `None`.\n2. Go back to where that variable got its value. It is an in-place method whose result was kept, or a function that returned nothing.\n\n`append`, `sort`, `reverse`, `extend`, `insert`, and `clear` change a list and return `None`. `sorted`, `reversed`, and a slice return something new. Keeping the result of anything in the first group is nearly always a bug.",
+      "example": {
+        "title": "Hunt 4: a list that vanished",
+        "prompt": "This program adds a score to a list and should print the scores in order. Read the report its last lines print and find the fix.",
+        "code": "import traceback\n\n\ndef add_score(scores, new):\n    scores = scores.append(new)\n    return scores\n\n\ndef main():\n    scores = add_score([88, 95, 70], 60)\n    print(sorted(scores))\n\n\ntry:\n    main()\nexcept Exception as error:\n    for frame in traceback.extract_tb(error.__traceback__):\n        print(f\"line {frame.lineno}, in {frame.name}: {frame.line}\")\n    print(f\"{type(error).__name__}: {error}\")\n",
+        "explanation": "The last line says a `NoneType` was iterated, and the bottom frame is line 11 in `main`: `sorted(scores)`. So `scores` is `None` there.\n\nWhere did `scores` get its value? One line up, from `add_score`. That function is not in the report, because it had already returned when the crash happened. Read it anyway: line 5 keeps what `append` returned, which is `None`, and line 6 returns it.\n\nThe fix is in `add_score`: write `scores.append(new)` on a line of its own, then `return scores`. The program then prints `[60, 70, 88, 95]`. A reader who trusted the crash line would have gone looking for a problem in `sorted`.",
+        "output": "line 15, in <module>: main()\nline 11, in main: print(sorted(scores))\nTypeError: 'NoneType' object is not iterable"
+      },
+      "practice": {
+        "title": "Hunt 4: a function with no answer",
+        "prompt": "This program reads words separated by commas and should print them cleaned up, in alphabetical order: ` Pear,apple , FIG` becomes `apple, fig, pear`.\n\n1. Run the starter and read the traceback it prints, last line first.\n2. Find the line the mistake is on. It may not be the line the traceback ends at.\n3. Change that one thing and run again.\n\nInput:\n\n```text\n Pear,apple , FIG\n```\n\nExpected output:\n\n```text\napple, fig, pear\n```",
+        "starter": "import traceback\n\n\ndef clean(words):\n    result = []\n    for word in words:\n        result.append(word.strip().lower())\n\n\ndef main():\n    words = clean(input().split(\",\"))\n    print(\", \".join(sorted(words)))\n\n\ntry:\n    main()\nexcept Exception:\n    print(traceback.format_exc())\n",
+        "solution": "import traceback\n\n\ndef clean(words):\n    result = []\n    for word in words:\n        result.append(word.strip().lower())\n    return result\n\n\ndef main():\n    words = clean(input().split(\",\"))\n    print(\", \".join(sorted(words)))\n\n\ntry:\n    main()\nexcept Exception:\n    print(traceback.format_exc())\n",
+        "tests": [
+          {
+            "stdin": " Pear,apple , FIG\n",
+            "output": "apple, fig, pear"
+          },
+          {
+            "stdin": "kiwi\n",
+            "output": "kiwi"
+          },
+          {
+            "stdin": "b, a ,C,d\n",
+            "output": "a, b, c, d"
+          }
+        ],
+        "hints": [
+          "The crash line used a variable that holds `None`. Which line gave that variable its value?",
+          "`clean` builds a list and never hands it back. A function that ends without `return` returns `None`."
+        ]
+      }
+    }
+  ],
+  "recap": "- Every hunt runs the same way: the last line, the type, the line, one change, run again.\n- `NameError`: compare the quoted name with the definition, letter by letter. It appears only when the line runs.\n- `IndexError`: ask what the index was and how long the sequence was. Positions stop at `len - 1`, and an empty sequence has none.\n- `KeyError`: decide whether the key should have been there. Fix the key or the data if so, and use `get` or `in` if a missing key is normal.\n- `NoneType` in the message: the crash line is innocent. Go back to where the variable got its value.\n- The traceback is where the search starts. In three of these hunts the fix was on the line it named, and in the fourth it was in a function that had already returned."
+}

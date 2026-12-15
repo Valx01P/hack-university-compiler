@@ -1,0 +1,62 @@
+{
+  "id": "doctest",
+  "title": "Examples That Check Themselves",
+  "section": "The unittest Framework",
+  "summary": "Write examples in a docstring as >>> lines and let doctest run them, so the documentation cannot drift away from the code.",
+  "intro": "A docstring often shows how to call a function and what comes back. Examples like that go stale: the code changes and the doc still shows the old answer. `doctest`, from the standard library, reads the examples out of your docstrings, runs them, and compares what they produce with what the doc says. The examples become small tests, and the documentation stays true.",
+  "steps": [
+    {
+      "title": "Examples in a docstring",
+      "body": "A doctest example copies the look of Python's interactive prompt, where you type a line after `>>>` and Python answers with its value on the next line:\n\n```python\nimport doctest\n\n\ndef add(a, b):\n    \"\"\"Return the sum of a and b.\n\n    >>> add(2, 3)\n    5\n    >>> add(-1, 1)\n    0\n    \"\"\"\n    return a + b\n\n\nresults = doctest.testmod()\nprint(results.attempted, \"examples,\", results.failed, \"failed\")  # 2 examples, 0 failed\n```\n\n`doctest.testmod()` finds every docstring in the file, runs each `>>>` line, and compares the result with the text under it. When everything matches it prints nothing. It returns two counts, `attempted` and `failed`.\n\nThe expected text is what the prompt would show, which is the value's `repr`:\n\n- A string keeps its quotes: `'AL'`, not `AL`.\n- A list or dict is written exactly as Python prints it, spaces included.\n- A line that produces `None`, such as an assignment or a call to `append`, has nothing under it.\n- For a line that calls `print`, write the printed text.\n\nFrom a terminal, `python -m doctest file.py` runs a file's examples with no extra code in the file.",
+      "example": {
+        "title": "Docstrings with examples",
+        "prompt": "Give `initials` and `add_item` docstrings whose examples doctest can run, and print how many it tried and how many failed.",
+        "code": "import doctest\n\n\ndef initials(name):\n    \"\"\"Return the first letter of each word, in capitals.\n\n    >>> initials(\"Ada Lovelace\")\n    'AL'\n    >>> initials(\"grace  hopper\")\n    'GH'\n    \"\"\"\n    return \"\".join(part[0].upper() for part in name.split())\n\n\ndef add_item(cart, name):\n    \"\"\"Add a name to the cart, once.\n\n    >>> cart = [\"pen\"]\n    >>> add_item(cart, \"book\")\n    >>> add_item(cart, \"pen\")\n    >>> cart\n    ['pen', 'book']\n    >>> print(len(cart))\n    2\n    \"\"\"\n    if name not in cart:\n        cart.append(name)\n\n\nresults = doctest.testmod()\nprint(results.attempted, \"examples,\", results.failed, \"failed\")\n",
+        "explanation": "`initials` returns a string, so each expected line is the string with its quotes. Leave them off and the example fails, because doctest compares text.\n\nThe examples in one docstring run in order and share their variables, like one session at the prompt. `cart = [\"pen\"]` and the two `add_item` calls produce `None`, so nothing is written under them. `cart` on a line by itself shows the list, and that is the line that checks the work.\n\nEvery `>>>` line counts as an example, which is how two docstrings add up to seven.",
+        "output": "7 examples, 0 failed"
+      },
+      "practice": {
+        "title": "Add examples to a docstring",
+        "prompt": "Add three examples to the docstring of `slugify`, under the one that is there.\n\n1. `slugify(\"  Spaces  \")` gives `'spaces'`.\n2. `slugify(\"One Two Three\")` gives `'one-two-three'`.\n3. `slugify(\"\")` gives `''`.\n\nLeave the lines under the function as they are.\n\nExpected output:\n\n```text\n4 examples, 0 failed\n```",
+        "starter": "import doctest\n\n\ndef slugify(title):\n    \"\"\"Return the title in lower case with dashes between its words.\n\n    >>> slugify(\"Hello World\")\n    'hello-world'\n    \"\"\"\n    return \"-\".join(title.lower().split())\n\n\nresults = doctest.testmod()\nprint(results.attempted, \"examples,\", results.failed, \"failed\")\n",
+        "solution": "import doctest\n\n\ndef slugify(title):\n    \"\"\"Return the title in lower case with dashes between its words.\n\n    >>> slugify(\"Hello World\")\n    'hello-world'\n    >>> slugify(\"  Spaces  \")\n    'spaces'\n    >>> slugify(\"One Two Three\")\n    'one-two-three'\n    >>> slugify(\"\")\n    ''\n    \"\"\"\n    return \"-\".join(title.lower().split())\n\n\nresults = doctest.testmod()\nprint(results.attempted, \"examples,\", results.failed, \"failed\")\n",
+        "tests": [
+          {
+            "output": "4 examples, 0 failed"
+          }
+        ],
+        "hints": [
+          "Each example is two lines inside the docstring, indented like the one already there: the `>>>` call, then its result.",
+          "The results are strings, so they need their quotes. An empty string is written `''`."
+        ]
+      }
+    },
+    {
+      "title": "When the doc and the code disagree",
+      "body": "A failing example prints a report: the example, what the doc expected, and what the code produced.\n\n```python\nimport doctest\n\n\ndef area(width, height):\n    \"\"\"Return the area of a rectangle.\n\n    >>> area(3, 4)\n    7\n    \"\"\"\n    return width * height\n\n\ndoctest.testmod()\n```\n\nThe report says `Expected: 7` and `Got: 12`. One of the two is wrong, and doctest cannot know which. Decide the same way as for any red test: here 3 by 4 is 12, so the doc is the stale one.\n\nThe comparison is on text, so results must print the same way every time:\n\n- Round a computed float in the example: `round(average([1, 2, 2]), 2)` shows `1.67`.\n- Sort anything whose order is not fixed, such as a set.\n- Never show an address or a time.\n\nKeep doctests few and simple. They are documentation that happens to be checked: one or two typical calls a reader learns from. Edge cases and error cases belong in a test case, where a long list of them does not bury the explanation.",
+      "example": {
+        "title": "Examples that print the same every time",
+        "prompt": "Write doctest examples for a function that returns a float and one that returns a set, so the expected text never changes.",
+        "code": "import doctest\n\n\ndef average(nums):\n    \"\"\"Return the mean of a list of numbers.\n\n    >>> average([2, 4, 6])\n    4.0\n    >>> round(average([1, 2, 2]), 2)\n    1.67\n    \"\"\"\n    return sum(nums) / len(nums)\n\n\ndef shared_tags(first, second):\n    \"\"\"Return the tags that two posts have in common.\n\n    >>> sorted(shared_tags([\"red\", \"blue\", \"green\"], [\"green\", \"red\"]))\n    ['green', 'red']\n    >>> shared_tags([\"red\"], [\"blue\"])\n    set()\n    \"\"\"\n    return set(first) & set(second)\n\n\nresults = doctest.testmod()\nprint(results.attempted, \"examples,\", results.failed, \"failed\")\n",
+        "explanation": "`average([2, 4, 6])` is exactly `4.0`, and the doc shows it with the `.0` because that is how a float prints. `average([1, 2, 2])` is 1.6666666666666667, so the example rounds it and expects `1.67`.\n\n`shared_tags` returns a set of strings, and Python does not promise the order a set prints in. Wrapping the call in `sorted` turns it into a list with a fixed order. An empty set has only one way to print, `set()`, so that example needs no help.",
+        "output": "4 examples, 0 failed"
+      },
+      "practice": {
+        "title": "Fix the stale examples",
+        "prompt": "Two functions were changed on purpose: `price_label` now always shows two decimal places, and `initials` now returns capital letters. Their docstrings still show the old results, so doctest reports failures.\n\n1. Run the starter and read the report.\n2. Update the stale examples in the docstrings to match what the code does now.\n3. Do not change the code.\n\nExpected output:\n\n```text\n4 examples, 0 failed\n```",
+        "starter": "import doctest\n\n\ndef price_label(amount):\n    \"\"\"Return an amount of money as text.\n\n    >>> price_label(5)\n    '$5'\n    >>> price_label(2.5)\n    '$2.5'\n    \"\"\"\n    return f\"${amount:.2f}\"\n\n\ndef initials(name):\n    \"\"\"Return the first letter of each word.\n\n    >>> initials(\"ada lovelace\")\n    'al'\n    >>> initials(\"Bo\")\n    'B'\n    \"\"\"\n    return \"\".join(part[0].upper() for part in name.split())\n\n\nresults = doctest.testmod()\nprint(results.attempted, \"examples,\", results.failed, \"failed\")\n",
+        "solution": "import doctest\n\n\ndef price_label(amount):\n    \"\"\"Return an amount of money as text.\n\n    >>> price_label(5)\n    '$5.00'\n    >>> price_label(2.5)\n    '$2.50'\n    \"\"\"\n    return f\"${amount:.2f}\"\n\n\ndef initials(name):\n    \"\"\"Return the first letter of each word.\n\n    >>> initials(\"ada lovelace\")\n    'AL'\n    >>> initials(\"Bo\")\n    'B'\n    \"\"\"\n    return \"\".join(part[0].upper() for part in name.split())\n\n\nresults = doctest.testmod()\nprint(results.attempted, \"examples,\", results.failed, \"failed\")\n",
+        "tests": [
+          {
+            "output": "4 examples, 0 failed"
+          }
+        ],
+        "hints": [
+          "The report shows each failing example with `Expected:` and `Got:`. The `Got:` text is what the code produces now.",
+          "Three examples are stale: both `price_label` results and the first `initials` result."
+        ]
+      }
+    }
+  ],
+  "recap": "- A doctest example is a `>>>` line in a docstring with its expected result on the line under it.\n- `doctest.testmod()` runs every example in the file. It is silent when all match, and returns `attempted` and `failed`.\n- The expected text is the value's `repr`: strings keep their quotes, and a line that gives `None` has nothing under it.\n- A mismatch prints `Expected:` and `Got:`. Decide which of the doc and the code is wrong before changing either.\n- Make results print the same every time: round floats, sort sets.\n- Doctests keep documentation honest. Thorough testing still belongs in test cases."
+}

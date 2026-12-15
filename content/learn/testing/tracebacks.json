@@ -1,0 +1,155 @@
+{
+  "id": "tracebacks",
+  "title": "Reading a Traceback",
+  "section": "Reading Tracebacks",
+  "summary": "Read a traceback from the bottom up, follow its frames to the cause, keep one as text, and untangle a chained exception.",
+  "intro": "When a Python program crashes it prints a **traceback**: every call that was in progress, then the error itself. It is easy to scroll past as noise. It is also the cheapest and most exact evidence a bug will ever hand you. This lesson is how to read one: the last line first, then the frames above it, then the two-part reports that chained exceptions produce.",
+  "steps": [
+    {
+      "title": "Start at the last line",
+      "body": "Here is a crash, and under it what Python prints. This course writes the file's name as `main.py`. On your screen it is the path of whatever file ran.\n\n```python error\ndef to_cents(text):\n    return int(float(text) * 100)\n\n\ndef total_cents(prices):\n    total = 0\n    for price in prices:\n        total += to_cents(price)\n    return total\n\n\nprint(total_cents([\"4.20\", \"banana\"]))\n```\n\n```text\nTraceback (most recent call last):\n  File \"main.py\", line 12, in <module>\n    print(total_cents([\"4.20\", \"banana\"]))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"main.py\", line 8, in total_cents\n    total += to_cents(price)\n             ^^^^^^^^^^^^^^^\n  File \"main.py\", line 2, in to_cents\n    return int(float(text) * 100)\n               ^^^^^^^^^^^\nValueError: could not convert string to float: 'banana'\n```\n\nRead it from the bottom:\n\n1. The **last line** says what went wrong: the exception's type, then its message. This message even quotes the guilty value.\n2. The **entry above it** says where: the file, the line number, the function, and the code on that line, with `^` marks under the part that was running.\n3. The **entries above that** say how the program got there. Each one called the one below it, and `<module>` means the top level of the file.\n\n```diagram traceback-anatomy\nRead a traceback upward: what went wrong, where it crashed, then how the program got there.\n```\n\nEach entry is called a **frame**: one call that had started and not yet finished.",
+      "example": {
+        "title": "The last line, caught",
+        "prompt": "Catch the crash from `total_cents` and print the two things a traceback's last line holds: the exception's type and its message.",
+        "code": "def to_cents(text):\n    return int(float(text) * 100)\n\n\ndef total_cents(prices):\n    total = 0\n    for price in prices:\n        total += to_cents(price)\n    return total\n\n\ntry:\n    print(total_cents([\"4.20\", \"banana\"]))\nexcept ValueError as error:\n    print(\"type:\", type(error).__name__)\n    print(\"message:\", error)\n    print(f\"{type(error).__name__}: {error}\")\n",
+        "explanation": "The exception object carries exactly what the last line shows. `type(error).__name__` is the name before the colon and `str(error)`, which `print` and an f-string use, is the message after it. Put together they rebuild the line.\n\nThe type already narrows the search: a `ValueError` means a value of the right kind with unacceptable content. The message finishes the job by quoting it: the string `'banana'` reached `float()`.\n\nCatching the error here is for study. While you are debugging, let the program crash, so you get the frames too.",
+        "output": "type: ValueError\nmessage: could not convert string to float: 'banana'\nValueError: could not convert string to float: 'banana'"
+      },
+      "practice": {
+        "title": "Rebuild the last line",
+        "prompt": "A price list comes in one price per line, and some lines are not numbers. Report each bad line the way a traceback's last line would.\n\n1. Finish `last_line(error)` so it returns the exception's type name, a colon, a space, and its message.\n2. Leave the loop as it is. It prints `line N: ` and your text for every line that fails, then the total of the rest.\n\nInput:\n\n```text\n4.20\nbanana\n1.50\n```\n\nExpected output:\n\n```text\nline 2: ValueError: could not convert string to float: 'banana'\ntotal cents: 570\n```",
+        "starter": "import sys\n\n\ndef to_cents(text):\n    return int(float(text) * 100)\n\n\ndef last_line(error):\n    # TODO: the type name, a colon, a space, and the message\n    return \"error\"\n\n\ntotal = 0\nfor number, line in enumerate(sys.stdin, start=1):\n    try:\n        total += to_cents(line.strip())\n    except Exception as error:\n        print(f\"line {number}: {last_line(error)}\")\nprint(\"total cents:\", total)\n",
+        "solution": "import sys\n\n\ndef to_cents(text):\n    return int(float(text) * 100)\n\n\ndef last_line(error):\n    return f\"{type(error).__name__}: {error}\"\n\n\ntotal = 0\nfor number, line in enumerate(sys.stdin, start=1):\n    try:\n        total += to_cents(line.strip())\n    except Exception as error:\n        print(f\"line {number}: {last_line(error)}\")\nprint(\"total cents:\", total)\n",
+        "tests": [
+          {
+            "stdin": "4.20\nbanana\n1.50\n",
+            "output": "line 2: ValueError: could not convert string to float: 'banana'\ntotal cents: 570"
+          },
+          {
+            "stdin": "2.00\n3.00\n",
+            "output": "total cents: 500"
+          },
+          {
+            "stdin": "ten\n\n0.50\n",
+            "output": "line 1: ValueError: could not convert string to float: 'ten'\nline 2: ValueError: could not convert string to float: ''\ntotal cents: 50"
+          }
+        ],
+        "hints": [
+          "`type(error).__name__` is the type's name as a string.",
+          "An f-string turns the exception into its message: `f\"{type(error).__name__}: {error}\"`."
+        ]
+      }
+    },
+    {
+      "title": "Follow the frames to the cause",
+      "body": "The bottom frame is where the problem became fatal. That is not always where the mistake is. When `to_cents` crashes on `'banana'`, its code is fine: a caller handed it a bad value. So walk up from the bottom frame and ask at each one: is this function wrong, or was it given something wrong?\n\nPython hands you the same frames as data. Catch the exception and pass `error.__traceback__` to `traceback.extract_tb`:\n\n```python\nimport traceback\n\n\ndef half(n):\n    return n / 0\n\n\ndef start():\n    return half(8)\n\n\ntry:\n    start()\nexcept ZeroDivisionError as error:\n    for frame in traceback.extract_tb(error.__traceback__):\n        print(frame.lineno, frame.name, \"|\", frame.line)\n```\n\nIt prints three lines, in the order a traceback shows them, outermost call first:\n\n```text\n13 <module> | start()\n9 start | return half(8)\n5 half | return n / 0\n```\n\nEach entry has `.lineno`, `.name` (the function, or `<module>`), and `.line` (the code). The last entry is the crash site.\n\nA traceback holds only the calls still in progress at the crash. A function that returned a bad value earlier, and then finished, is not in it. You find that one by asking where the bad value came from.",
+      "example": {
+        "title": "The crash site is innocent",
+        "prompt": "Catch a crash in an order total, print the chain of calls and the line that crashed, and work out which function is really at fault.",
+        "code": "import traceback\n\n\ndef parse_line(line):\n    name, quantity, price = line.split(\",\")\n    return {\"name\": name, \"quantity\": quantity, \"price\": float(price)}\n\n\ndef line_total(item):\n    return item[\"quantity\"] * item[\"price\"]\n\n\ndef order_total(lines):\n    total = 0\n    for line in lines:\n        total += line_total(parse_line(line))\n    return total\n\n\ntry:\n    print(order_total([\"pen,3,1.50\", \"book,1,12.00\"]))\nexcept TypeError as error:\n    frames = traceback.extract_tb(error.__traceback__)\n    print(\"type:\", type(error).__name__)\n    print(\"chain:\", \" -> \".join(frame.name for frame in frames))\n    print(\"crashed in:\", frames[-1].name)\n    print(\"on the line:\", frames[-1].line)\n",
+        "explanation": "The crash is in `line_total`, on a multiplication. A `TypeError` there means one of the two values has the wrong type, and `item[\"price\"]` was made by `float()`, so the suspect is `item[\"quantity\"]`.\n\n`line_total` is innocent: quantity times price is the right formula. The quantity is still the string `\"3\"`, because `parse_line` never converted it. The fix is `int(quantity)` in `parse_line`.\n\n`parse_line` is not in the chain. It had already returned its bad dictionary when the crash happened. The frames told you where to start, and following the bad value back did the rest.",
+        "output": "type: TypeError\nchain: <module> -> order_total -> line_total\ncrashed in: line_total\non the line: return item[\"quantity\"] * item[\"price\"]"
+      },
+      "practice": {
+        "title": "Print the call chain",
+        "prompt": "A checkout reads lines such as `pen 3` and adds up the order. Some orders crash it. Finish `report(error)` so a crash prints a short report instead.\n\n1. Get the frames with `traceback.extract_tb(error.__traceback__)`.\n2. Print the exception's type name, ` in `, and the name of the function that crashed.\n3. Print `chain: ` and the names of all the frames joined with ` -> `.\n4. Print `line: ` and the code of the line that crashed.\n\nInput:\n\n```text\npen 3\nmug 1\n```\n\nExpected output:\n\n```text\nKeyError in find_price\nchain: <module> -> checkout -> line_total -> find_price\nline: return PRICES[name]\n```",
+        "starter": "import sys\nimport traceback\n\nPRICES = {\"pen\": 2, \"book\": 12}\n\n\ndef find_price(name):\n    return PRICES[name]\n\n\ndef parse_quantity(text):\n    return int(text)\n\n\ndef line_total(line):\n    name, quantity = line.split()\n    return find_price(name) * parse_quantity(quantity)\n\n\ndef checkout(lines):\n    total = 0\n    for line in lines:\n        total += line_total(line)\n    return total\n\n\ndef report(error):\n    # TODO: print the type and crash function, the chain, and the crashing line\n    print(\"something went wrong\")\n\n\nlines = [line.strip() for line in sys.stdin if line.strip()]\ntry:\n    print(\"total:\", checkout(lines))\nexcept Exception as error:\n    report(error)\n",
+        "solution": "import sys\nimport traceback\n\nPRICES = {\"pen\": 2, \"book\": 12}\n\n\ndef find_price(name):\n    return PRICES[name]\n\n\ndef parse_quantity(text):\n    return int(text)\n\n\ndef line_total(line):\n    name, quantity = line.split()\n    return find_price(name) * parse_quantity(quantity)\n\n\ndef checkout(lines):\n    total = 0\n    for line in lines:\n        total += line_total(line)\n    return total\n\n\ndef report(error):\n    frames = traceback.extract_tb(error.__traceback__)\n    print(f\"{type(error).__name__} in {frames[-1].name}\")\n    print(\"chain:\", \" -> \".join(frame.name for frame in frames))\n    print(\"line:\", frames[-1].line)\n\n\nlines = [line.strip() for line in sys.stdin if line.strip()]\ntry:\n    print(\"total:\", checkout(lines))\nexcept Exception as error:\n    report(error)\n",
+        "tests": [
+          {
+            "stdin": "pen 3\nmug 1\n",
+            "output": "KeyError in find_price\nchain: <module> -> checkout -> line_total -> find_price\nline: return PRICES[name]"
+          },
+          {
+            "stdin": "pen 3\nbook two\n",
+            "output": "ValueError in parse_quantity\nchain: <module> -> checkout -> line_total -> parse_quantity\nline: return int(text)"
+          },
+          {
+            "stdin": "pen 3\nbook 1\n",
+            "output": "total: 18"
+          },
+          {
+            "stdin": "book\n",
+            "output": "ValueError in line_total\nchain: <module> -> checkout -> line_total\nline: name, quantity = line.split()"
+          }
+        ],
+        "hints": [
+          "The crash site is the last frame: `frames[-1]`.",
+          "`\" -> \".join(frame.name for frame in frames)` builds the chain.",
+          "`frames[-1].line` is the text of the line that crashed."
+        ]
+      }
+    },
+    {
+      "title": "Keep the traceback as text",
+      "body": "An uncaught exception prints its traceback and ends the program. Sometimes the program should carry on: a job working through a thousand records should not die on the first bad one. You still want the full report for each failure.\n\nInside an `except` block, `traceback.format_exc()` returns the traceback of the exception being handled as one string, the same text Python would have printed:\n\n```python\nimport traceback\n\ntry:\n    int(\"12px\")\nexcept ValueError:\n    text = traceback.format_exc()\n\nlines = text.strip().splitlines()\nprint(lines[0])   # Traceback (most recent call last):\nprint(lines[-1])  # ValueError: invalid literal for int() with base 10: '12px'\n```\n\nThe first line is always the header and the last is always the type and message, with the frames in between. Once it is a string you can print it, save it to a file, or pick lines out of it.\n\nThis is how a test runner reports a crash without crashing. unittest stores this text for every test that fails, and the `run` helper in this course's unittest programs prints one line of it.\n\nPrinting the whole string is also the simplest way to see a traceback from a program that must keep running.",
+      "example": {
+        "title": "A job that survives bad records",
+        "prompt": "Work out a price per item for four records, keep going past the ones that fail, and print the last line of each failure's traceback at the end.",
+        "code": "import traceback\n\n\ndef unit_price(record):\n    name, total, count = record.split(\",\")\n    count = int(count)\n    if count <= 0:\n        raise ValueError(f\"{name} has a count of {count}\")\n    return float(total) / count\n\n\nrecords = [\"pens,6.00,3\", \"mugs,9.00,0\", \"books,24.00,2\", \"bags,5.00,two\"]\nfailures = []\nfor record in records:\n    try:\n        print(record, \"->\", unit_price(record))\n    except Exception:\n        failures.append((record, traceback.format_exc()))\n\nprint(len(failures), \"of\", len(records), \"records failed\")\nfor record, text in failures:\n    print(record, \"->\", text.strip().splitlines()[-1])\n",
+        "explanation": "The loop reaches all four records. Two fail, and for each one `format_exc()` captures the whole traceback as a string before the loop moves on, so nothing is lost and nothing stops.\n\nAt the end the program prints only the last line of each, which is enough here: one count is zero and one is the word `two`. The full text is still in `failures` for anyone who needs the frames.\n\n`except Exception` is right for this job. It has to survive whatever a record throws at it, and it reports every failure instead of hiding it.",
+        "output": "pens,6.00,3 -> 2.0\nbooks,24.00,2 -> 12.0\n2 of 4 records failed\nmugs,9.00,0 -> ValueError: mugs has a count of 0\nbags,5.00,two -> ValueError: invalid literal for int() with base 10: 'two'"
+      },
+      "practice": {
+        "title": "Skip the bad lines and say why",
+        "prompt": "A ledger reads lines such as `deposit 50` and `withdraw 20`, and `apply` raises on any line it cannot use. The loop already survives a bad line. Make it report each one.\n\n1. In the `except` block, add 1 to `failed`.\n2. Get the traceback text with `traceback.format_exc()` and take its last line.\n3. Print `skipped ` and the input line, a colon and a space, and that last line.\n\nInput:\n\n```text\ndeposit 50\nwithdraw 80\nrefund 5\nwithdraw 20\n```\n\nExpected output:\n\n```text\nskipped withdraw 80: ValueError: cannot withdraw 80 from 50\nskipped refund 5: KeyError: 'refund'\nbalance: 30, skipped: 2\n```",
+        "starter": "import sys\nimport traceback\n\n\ndef apply(balance, line):\n    kind, amount = line.split()\n    amount = int(amount)\n    if kind == \"deposit\":\n        return balance + amount\n    if kind == \"withdraw\":\n        if amount > balance:\n            raise ValueError(f\"cannot withdraw {amount} from {balance}\")\n        return balance - amount\n    raise KeyError(kind)\n\n\nbalance = 0\nfailed = 0\nfor line in sys.stdin:\n    line = line.strip()\n\n    try:\n        balance = apply(balance, line)\n    except Exception:\n        # TODO: count the failure and print the last line of its traceback\n        pass\n\nprint(f\"balance: {balance}, skipped: {failed}\")\n",
+        "solution": "import sys\nimport traceback\n\n\ndef apply(balance, line):\n    kind, amount = line.split()\n    amount = int(amount)\n    if kind == \"deposit\":\n        return balance + amount\n    if kind == \"withdraw\":\n        if amount > balance:\n            raise ValueError(f\"cannot withdraw {amount} from {balance}\")\n        return balance - amount\n    raise KeyError(kind)\n\n\nbalance = 0\nfailed = 0\nfor line in sys.stdin:\n    line = line.strip()\n\n    try:\n        balance = apply(balance, line)\n    except Exception:\n        failed += 1\n        reason = traceback.format_exc().strip().splitlines()[-1]\n        print(f\"skipped {line}: {reason}\")\n\nprint(f\"balance: {balance}, skipped: {failed}\")\n",
+        "tests": [
+          {
+            "stdin": "deposit 50\nwithdraw 80\nrefund 5\nwithdraw 20\n",
+            "output": "skipped withdraw 80: ValueError: cannot withdraw 80 from 50\nskipped refund 5: KeyError: 'refund'\nbalance: 30, skipped: 2"
+          },
+          {
+            "stdin": "deposit 10\ndeposit ten\ndeposit 5\n",
+            "output": "skipped deposit ten: ValueError: invalid literal for int() with base 10: 'ten'\nbalance: 15, skipped: 1"
+          },
+          {
+            "stdin": "deposit 7\nwithdraw 7\n",
+            "output": "balance: 0, skipped: 0"
+          }
+        ],
+        "hints": [
+          "`traceback.format_exc()` takes no arguments. It reads the exception being handled.",
+          "The last line is `traceback.format_exc().strip().splitlines()[-1]`."
+        ]
+      }
+    },
+    {
+      "title": "Chained exceptions",
+      "body": "Some reports hold two tracebacks with a sentence between them. An exception was raised while another was being handled, and Python shows both, oldest first:\n\n```python error\nSETTINGS = {\"host\": \"example.com\"}\n\n\nclass ConfigError(Exception):\n    pass\n\n\ndef port():\n    try:\n        return int(SETTINGS[\"port\"])\n    except KeyError as error:\n        raise ConfigError(\"no port in the settings\") from error\n\n\nport()\n```\n\n```text\nTraceback (most recent call last):\n  File \"main.py\", line 10, in port\n    return int(SETTINGS[\"port\"])\n               ~~~~~~~~^^^^^^^^\nKeyError: 'port'\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"main.py\", line 15, in <module>\n    port()\n  File \"main.py\", line 12, in port\n    raise ConfigError(\"no port in the settings\") from error\nConfigError: no port in the settings\n```\n\nStill start at the very last line: `ConfigError` is what ended the program. Then read the first traceback, which is the root cause. The `~` marks cover the whole expression and the `^` marks the part that failed, here the lookup of `\"port\"`.\n\nThe sentence between them says how the two are linked:\n\n- **The direct cause** means the code said `raise ... from error`, a deliberate translation. The original is kept in `error.__cause__`.\n- **During handling of the above exception, another exception occurred** means there was no `from`. Often that second exception is a new bug inside the `except` block. Then `__cause__` is `None`.",
+      "example": {
+        "title": "Walking the chain",
+        "prompt": "Translate a missing setting into a `ConfigError` with `from`, catch it at the top, and print each exception in the chain from the newest to the oldest.",
+        "code": "SETTINGS = {\"host\": \"example.com\", \"retries\": \"three\"}\n\n\nclass ConfigError(Exception):\n    pass\n\n\ndef number(key):\n    try:\n        return int(SETTINGS[key])\n    except (KeyError, ValueError) as error:\n        raise ConfigError(f\"bad setting {key}\") from error\n\n\nfor key in [\"port\", \"retries\"]:\n    try:\n        print(key, \"=\", number(key))\n    except ConfigError as error:\n        print(f\"{type(error).__name__}: {error}\")\n        cause = error.__cause__\n        while cause is not None:\n            print(\"  caused by\", type(cause).__name__)\n            cause = cause.__cause__\n",
+        "explanation": "Both settings fail, for different reasons, and both arrive as a `ConfigError`, the one type the rest of the program has to know about. The `from error` keeps the reason attached: `__cause__` is the `KeyError` for the missing `port` and the `ValueError` for `retries`, whose value is the word `three`.\n\nThe loop follows `__cause__` until it runs out. A printed traceback walks the same chain, which is why it shows two tracebacks for one crash.\n\nWithout `from`, a reader of the report would have to guess whether the second exception was meant or was a slip in the handler.",
+        "output": "ConfigError: bad setting port\n  caused by KeyError\nConfigError: bad setting retries\n  caused by ValueError"
+      },
+      "practice": {
+        "title": "Translate an error and keep its cause",
+        "prompt": "Each input line is a record of `key=value` pairs. Finish `load_age` so that every way a record can be bad becomes a `RecordError` that remembers its cause.\n\n1. In a `try`, return `int(record[\"age\"])`.\n2. Catch `KeyError` and raise `RecordError(\"no age\")` from it.\n3. Catch `ValueError` and raise `RecordError(\"age is not a number\")` from it.\n\nThe loop under it prints the age, or the error and the type of its cause.\n\nInput:\n\n```text\nname=Ada age=36\nname=Bo\nname=Cy age=old\n```\n\nExpected output:\n\n```text\nage: 36\nRecordError: no age (cause: KeyError)\nRecordError: age is not a number (cause: ValueError)\n```",
+        "starter": "import sys\n\n\nclass RecordError(Exception):\n    pass\n\n\ndef load_age(record):\n    # TODO: return int(record[\"age\"]), turning KeyError and ValueError\n    # into a RecordError raised from the original\n    raise RecordError(\"not written yet\")\n\n\nfor line in sys.stdin:\n    record = dict(pair.split(\"=\") for pair in line.split())\n    try:\n        print(\"age:\", load_age(record))\n    except RecordError as error:\n        cause = error.__cause__\n        print(f\"RecordError: {error} (cause: {type(cause).__name__})\")\n",
+        "solution": "import sys\n\n\nclass RecordError(Exception):\n    pass\n\n\ndef load_age(record):\n    try:\n        return int(record[\"age\"])\n    except KeyError as error:\n        raise RecordError(\"no age\") from error\n    except ValueError as error:\n        raise RecordError(\"age is not a number\") from error\n\n\nfor line in sys.stdin:\n    record = dict(pair.split(\"=\") for pair in line.split())\n    try:\n        print(\"age:\", load_age(record))\n    except RecordError as error:\n        cause = error.__cause__\n        print(f\"RecordError: {error} (cause: {type(cause).__name__})\")\n",
+        "tests": [
+          {
+            "stdin": "name=Ada age=36\nname=Bo\nname=Cy age=old\n",
+            "output": "age: 36\nRecordError: no age (cause: KeyError)\nRecordError: age is not a number (cause: ValueError)"
+          },
+          {
+            "stdin": "age=7\nage=7.5\n",
+            "output": "age: 7\nRecordError: age is not a number (cause: ValueError)"
+          },
+          {
+            "stdin": "name=Di city=Lima\n",
+            "output": "RecordError: no age (cause: KeyError)"
+          }
+        ],
+        "hints": [
+          "Name the caught exception with `as error`, so you can write `from error`.",
+          "Each clause is two lines: `except KeyError as error:` and `raise RecordError(\"no age\") from error`."
+        ]
+      }
+    }
+  ],
+  "recap": "- Read a traceback from the bottom. The last line is the exception's type and message.\n- The frame above the last line is the crash site: file, line number, function, and code, with marks under the part that was running.\n- The frames above it are the chain of calls, outermost first. Walk up it and ask who supplied the bad value. A function that already returned is not in the chain.\n- `traceback.extract_tb(error.__traceback__)` gives the frames as data, each with `.name`, `.lineno`, and `.line`.\n- `traceback.format_exc()` returns the whole traceback as a string inside an `except` block, so a program can report a crash and keep going.\n- Two tracebacks in one report are a chain. \"The direct cause\" means `raise ... from error`, and the original is in `__cause__`. \"During handling\" means a second exception with no `from`."
+}

@@ -1,0 +1,99 @@
+{
+  "id": "reproduce-and-minimize",
+  "title": "Reproduce, Then Minimize",
+  "section": "Debugging with a Method",
+  "summary": "Make a bug happen on demand with a failing test, then shrink the input until what is left points at the cause, by hand and with a loop.",
+  "intro": "You cannot run experiments on a bug you cannot trigger. Before any hypothesis, you need a few lines that make the failure happen every time, and then you need those lines to be as small as they can be. A bug buried in a list of 500 items could be anything. The same bug in a list of 2 items often explains itself. This lesson covers both steps: reproduce, then minimize.",
+  "steps": [
+    {
+      "title": "Reproduce it on demand",
+      "body": "A bug report often reads like *the recent items list sometimes shows everything*. You cannot debug *sometimes*. The first job is a **reproduction**: one exact call, the value you expected, and the value you got, failing on every run.\n\n```python\ndef last_n(items, n):\n    return items[-n:]\n\n\nprint(last_n([\"a\", \"b\", \"c\"], 2))  # ['b', 'c']\nprint(last_n([\"a\", \"b\", \"c\"], 0))  # ['a', 'b', 'c'], should be []\n```\n\nNow *sometimes* has a meaning: it happens when `n` is 0.\n\nWrite the reproduction as a test. That gives you two proofs for the price of one:\n\n- It **fails now**, which proves you have caught the real bug and not something that looks like it.\n- It **passes after the fix**, which proves the fix works.\n\nA reproduction test that passes on the broken code has reproduced nothing. Always watch it fail first.\n\nWhen a bug depends on something that changes, such as the time or a random number, pin that value down first by passing it in as an argument. A reproduction has to give the same result on every run.",
+      "example": {
+        "title": "A reproduction that fails, then passes",
+        "prompt": "Write the report about `last_n` as a test. Run it against the reported code and against a fixed version.",
+        "code": "def last_n_reported(items, n):\n    return items[-n:]\n\n\ndef last_n_fixed(items, n):\n    if n == 0:\n        return []\n    return items[-n:]\n\n\ndef test_zero_items_gives_an_empty_list(last_n):\n    assert last_n([\"a\", \"b\", \"c\"], 0) == []\n\n\ndef check(label, test, version):\n    try:\n        test(version)\n        print(f\"{label}: PASS {test.__name__}\")\n    except AssertionError:\n        print(f\"{label}: FAIL {test.__name__}\")\n\n\ncheck(\"reported code\", test_zero_items_gives_an_empty_list, last_n_reported)\ncheck(\"fixed code\", test_zero_items_gives_an_empty_list, last_n_fixed)\n",
+        "explanation": "The test takes the function as a parameter so that one test can run against both versions. `check` runs it and prints `PASS` or `FAIL`.\n\nThe first line is the reproduction doing its job: the reported code fails, on demand, with no *sometimes* about it. The cause is that `-0` is `0`, so `items[-0:]` is the whole list. The second line is the proof that the fix works.\n\nThe test then stays in the suite, where it keeps this bug from coming back.",
+        "output": "reported code: FAIL test_zero_items_gives_an_empty_list\nfixed code: PASS test_zero_items_gives_an_empty_list"
+      },
+      "practice": {
+        "title": "Turn a report into a failing test",
+        "prompt": "The report says: *`shorten(\"Hello\", 10)` comes back as `Hello...`, but the text is already short enough and should come back unchanged.* Turn the report into a test.\n\n1. Fill in `test_short_text_is_unchanged`. It receives the function to test as `shorten`.\n2. Assert that `shorten(\"Hello\", 10)` equals `\"Hello\"`.\n3. The test must fail on the reported code and pass on the fixed code.\n\nExpected output:\n\n```text\nreported code: FAIL test_short_text_is_unchanged\nfixed code: PASS test_short_text_is_unchanged\n```",
+        "starter": "def shorten_reported(text, limit):\n    return text[:limit] + \"...\"\n\n\ndef shorten_fixed(text, limit):\n    if len(text) <= limit:\n        return text\n    return text[:limit] + \"...\"\n\n\ndef test_short_text_is_unchanged(shorten):\n    # TODO: assert what the report says should happen\n    pass\n\n\ndef check(label, test, version):\n    try:\n        test(version)\n        print(f\"{label}: PASS {test.__name__}\")\n    except AssertionError:\n        print(f\"{label}: FAIL {test.__name__}\")\n\n\ncheck(\"reported code\", test_short_text_is_unchanged, shorten_reported)\ncheck(\"fixed code\", test_short_text_is_unchanged, shorten_fixed)\n",
+        "solution": "def shorten_reported(text, limit):\n    return text[:limit] + \"...\"\n\n\ndef shorten_fixed(text, limit):\n    if len(text) <= limit:\n        return text\n    return text[:limit] + \"...\"\n\n\ndef test_short_text_is_unchanged(shorten):\n    assert shorten(\"Hello\", 10) == \"Hello\"\n\n\ndef check(label, test, version):\n    try:\n        test(version)\n        print(f\"{label}: PASS {test.__name__}\")\n    except AssertionError:\n        print(f\"{label}: FAIL {test.__name__}\")\n\n\ncheck(\"reported code\", test_short_text_is_unchanged, shorten_reported)\ncheck(\"fixed code\", test_short_text_is_unchanged, shorten_fixed)\n",
+        "tests": [
+          {
+            "output": "reported code: FAIL test_short_text_is_unchanged\nfixed code: PASS test_short_text_is_unchanged"
+          }
+        ],
+        "hints": [
+          "Use the exact call from the report: `shorten(\"Hello\", 10)`.",
+          "The expected value is the text unchanged, `\"Hello\"`, with no dots."
+        ]
+      }
+    },
+    {
+      "title": "Shrink the input",
+      "body": "A reproduction with a big input still hides the cause. So **minimize** it: make the input smaller, and after each cut run it again. If it still fails, keep the smaller input. If it passes, undo that cut and try a different one.\n\n```python\ndef median(nums):\n    nums = sorted(nums)\n    return nums[len(nums) // 2]\n\n\nprint(median([7, 1, 9, 4, 4, 8, 2, 6]))  # 6, should be 5.0\nprint(median([7, 1, 9, 4]))              # 7, should be 5.5\nprint(median([4, 8, 2, 6]))              # 6, should be 5.0\n```\n\nThe 8 numbers sorted are `[1, 2, 4, 4, 6, 7, 8, 9]`, and the median is halfway between the middle two, 4 and 6. Both halves of the list still fail, so either one can replace the original.\n\nCutting in half is a fast first move. Near the end you remove one item at a time. Stop when nothing more can go without the failure disappearing.\n\nEach smaller input needs its own expected value, worked out by hand. That is why small inputs are worth the effort: with 2 numbers you can do it in your head.",
+      "example": {
+        "title": "Shrinking until it passes",
+        "prompt": "Keep cutting the `median` input, from 8 numbers down to 1, and report the smallest one that still fails.",
+        "code": "def median(nums):\n    nums = sorted(nums)\n    return nums[len(nums) // 2]\n\n\ntries = [\n    ([7, 1, 9, 4, 4, 8, 2, 6], 5.0),\n    ([7, 1, 9, 4], 5.5),\n    ([7, 1], 4.0),\n    ([7], 7),\n]\nfailing = []\nfor nums, expected in tries:\n    got = median(nums)\n    if got == expected:\n        print(f\"median({nums}): got {got}, expected {expected}, passes\")\n    else:\n        failing.append(nums)\n        print(f\"median({nums}): got {got}, expected {expected}, still fails\")\nprint(\"smallest failing input:\", min(failing, key=len))\n",
+        "explanation": "Each try pairs an input with the median worked out by hand. Two numbers still fail and one number passes, so `[7, 1]` is as small as it gets.\n\nNow the input names the bug. The only difference between a list that works and a list that fails is one more item, which made the length **even**. `len(nums) // 2` picks one middle item, and an even list has two middles that must be averaged.\n\nWith 8 numbers that was hard to see. With 2 it is hard to miss.",
+        "output": "median([7, 1, 9, 4, 4, 8, 2, 6]): got 6, expected 5.0, still fails\nmedian([7, 1, 9, 4]): got 7, expected 5.5, still fails\nmedian([7, 1]): got 7, expected 4.0, still fails\nmedian([7]): got 7, expected 7, passes\nsmallest failing input: [7, 1]"
+      },
+      "practice": {
+        "title": "Find the smallest failing input",
+        "prompt": "`is_sorted([1, 2, 2, 5, 8])` gives `False` for a list that is sorted. `fails` tells you whether `is_sorted` gets a list wrong. Shrink the report by hand.\n\n1. Delete one item from `smallest` and run. If `your input fails` is still `True`, keep the deletion. If it turns `False`, put the item back and delete a different one.\n2. Repeat until the last line prints `True`.\n3. Leave `report` as it is.\n\nLook at what is left. It names the bug.\n\nExpected output:\n\n```text\nthe report fails: True\nmade by deleting items from the report: True\nyour input fails: True\nyour input has 2 items\nevery shorter version passes: True\n```",
+        "starter": "def is_sorted(nums):\n    return all(a < b for a, b in zip(nums, nums[1:]))\n\n\ndef fails(nums):\n    return is_sorted(nums) != (nums == sorted(nums))\n\n\ndef made_by_deleting(small, big):\n    rest = iter(big)\n    return all(item in rest for item in small)\n\n\nreport = [1, 2, 2, 5, 8]\nsmallest = [1, 2, 2, 5, 8]  # TODO: delete items while it still fails\n\nshorter = [smallest[:i] + smallest[i + 1:] for i in range(len(smallest))]\nprint(\"the report fails:\", fails(report))\nprint(\"made by deleting items from the report:\", made_by_deleting(smallest, report))\nprint(\"your input fails:\", fails(smallest))\nprint(\"your input has\", len(smallest), \"items\")\nprint(\"every shorter version passes:\", not any(fails(nums) for nums in shorter))\n",
+        "solution": "def is_sorted(nums):\n    return all(a < b for a, b in zip(nums, nums[1:]))\n\n\ndef fails(nums):\n    return is_sorted(nums) != (nums == sorted(nums))\n\n\ndef made_by_deleting(small, big):\n    rest = iter(big)\n    return all(item in rest for item in small)\n\n\nreport = [1, 2, 2, 5, 8]\nsmallest = [2, 2]\n\nshorter = [smallest[:i] + smallest[i + 1:] for i in range(len(smallest))]\nprint(\"the report fails:\", fails(report))\nprint(\"made by deleting items from the report:\", made_by_deleting(smallest, report))\nprint(\"your input fails:\", fails(smallest))\nprint(\"your input has\", len(smallest), \"items\")\nprint(\"every shorter version passes:\", not any(fails(nums) for nums in shorter))\n",
+        "tests": [
+          {
+            "output": "the report fails: True\nmade by deleting items from the report: True\nyour input fails: True\nyour input has 2 items\nevery shorter version passes: True"
+          }
+        ],
+        "hints": [
+          "Deleting the 1, the 5, or the 8 keeps the failure. Deleting a 2 makes it pass.",
+          "What is left is two equal numbers. `a < b` is false for equal neighbors, so the fix is `a <= b`."
+        ]
+      }
+    },
+    {
+      "title": "Let a loop do the shrinking",
+      "body": "Shrinking by hand is a loop, so a program can run it. Two pieces are needed.\n\nThe first is a function that says whether an input **still fails**, with no person checking. Compare with a trusted answer, such as `sorted`, or check a property that every correct result has:\n\n```python\ndef dedupe(items):\n    result = []\n    for item in items:\n        if not result or item != result[-1]:\n            result.append(item)\n    return result\n\n\ndef fails(items):\n    result = dedupe(items)\n    return len(result) != len(set(result))  # a repeat is left\n\n\nprint(fails([3, 5, 3]))  # True\nprint(fails([3, 3, 5]))  # False\n```\n\nThe second is the loop. Start at position 0 and build the list without the item there. If that shorter list still fails, keep it and stay at the same position, because a new item has moved into it. Otherwise that item is needed, so move to the next position.\n\nWhat comes out is a small failing input. Keep it as a test with a name that says what it is, such as `test_repeats_that_are_not_neighbors`.",
+      "example": {
+        "title": "A loop that shrinks a list",
+        "prompt": "Read a list of numbers that makes `dedupe` leave a repeat behind, and shrink it one item at a time, printing each decision.",
+        "stdin": "3 5 3 8 8 1 9 5\n",
+        "code": "def dedupe(items):\n    result = []\n    for item in items:\n        if not result or item != result[-1]:\n            result.append(item)\n    return result\n\n\ndef fails(items):\n    result = dedupe(items)\n    return len(result) != len(set(result))\n\n\ndef shrink(items):\n    i = 0\n    while i < len(items):\n        shorter = items[:i] + items[i + 1:]\n        if fails(shorter):\n            print(f\"without {items[i]}: {shorter} still fails, so drop it\")\n            items = shorter\n        else:\n            print(f\"without {items[i]}: {shorter} passes, so keep it\")\n            i += 1\n    return items\n\n\nitems = [int(word) for word in input().split()]\nprint(\"smallest failing input:\", shrink(items))\n",
+        "explanation": "`items[:i] + items[i + 1:]` is the list without the item at position `i`. Eight numbers go in and `[5, 9, 5]` comes out, after eight runs that nobody had to judge by eye.\n\nRead the result the way you read `[7, 1]` for the median. Two equal numbers with one other number between them: `dedupe` only compares an item with the one just before it, so it misses repeats that are apart. The pair `8 8` in the input was never the problem, and the loop dropped both.",
+        "output": "without 3: [5, 3, 8, 8, 1, 9, 5] still fails, so drop it\nwithout 5: [3, 8, 8, 1, 9, 5] passes, so keep it\nwithout 3: [5, 8, 8, 1, 9, 5] still fails, so drop it\nwithout 8: [5, 8, 1, 9, 5] still fails, so drop it\nwithout 8: [5, 1, 9, 5] still fails, so drop it\nwithout 1: [5, 9, 5] still fails, so drop it\nwithout 9: [5, 5] passes, so keep it\nwithout 5: [5, 9] passes, so keep it\nsmallest failing input: [5, 9, 5]"
+      },
+      "practice": {
+        "title": "Write the shrinking loop",
+        "prompt": "`sort_once` gets some lists wrong, and `fails` says which. Write `shrink(items)`, which returns a list made by deleting items, that still fails, and that passes as soon as any one more item is removed. The first line of input is a failing list of whole numbers separated by spaces.\n\n1. Start at position 0.\n2. Build the list without the item at that position. If `fails` says it still fails, keep the shorter list and stay at the same position.\n3. Otherwise move to the next position.\n4. Return the list when the position reaches the end. Print nothing inside `shrink`.\n\nThe program checks only the list you return, so a loop that tries the items in another order is fine too.\n\nInput:\n\n```text\n4 1 7 3 2 9\n```\n\nExpected output:\n\n```text\n6 items shrunk to 3\nmade by deleting items from the input: True\nstill fails: True\nevery shorter version passes: True\n```",
+        "starter": "def sort_once(items):\n    items = list(items)\n    for i in range(len(items) - 1):\n        if items[i] > items[i + 1]:\n            items[i], items[i + 1] = items[i + 1], items[i]\n    return items\n\n\ndef fails(items):\n    return sort_once(items) != sorted(items)\n\n\ndef shrink(items):\n    # TODO: drop every item the failure does not need\n    return items\n\n\ndef made_by_deleting(small, big):\n    rest = iter(big)\n    return all(item in rest for item in small)\n\n\nitems = [int(word) for word in input().split()]\nsmallest = shrink(list(items))\nshorter = [smallest[:i] + smallest[i + 1:] for i in range(len(smallest))]\nprint(f\"{len(items)} items shrunk to {len(smallest)}\")\nprint(\"made by deleting items from the input:\", made_by_deleting(smallest, items))\nprint(\"still fails:\", fails(smallest))\nprint(\"every shorter version passes:\", not any(fails(nums) for nums in shorter))\n",
+        "solution": "def sort_once(items):\n    items = list(items)\n    for i in range(len(items) - 1):\n        if items[i] > items[i + 1]:\n            items[i], items[i + 1] = items[i + 1], items[i]\n    return items\n\n\ndef fails(items):\n    return sort_once(items) != sorted(items)\n\n\ndef shrink(items):\n    i = 0\n    while i < len(items):\n        shorter = items[:i] + items[i + 1:]\n        if fails(shorter):\n            items = shorter\n        else:\n            i += 1\n    return items\n\n\ndef made_by_deleting(small, big):\n    rest = iter(big)\n    return all(item in rest for item in small)\n\n\nitems = [int(word) for word in input().split()]\nsmallest = shrink(list(items))\nshorter = [smallest[:i] + smallest[i + 1:] for i in range(len(smallest))]\nprint(f\"{len(items)} items shrunk to {len(smallest)}\")\nprint(\"made by deleting items from the input:\", made_by_deleting(smallest, items))\nprint(\"still fails:\", fails(smallest))\nprint(\"every shorter version passes:\", not any(fails(nums) for nums in shorter))\n",
+        "tests": [
+          {
+            "stdin": "4 1 7 3 2 9\n",
+            "output": "6 items shrunk to 3\nmade by deleting items from the input: True\nstill fails: True\nevery shorter version passes: True"
+          },
+          {
+            "stdin": "5 4 3 2 1\n",
+            "output": "5 items shrunk to 3\nmade by deleting items from the input: True\nstill fails: True\nevery shorter version passes: True"
+          },
+          {
+            "stdin": "2 9 8 1 6 6\n",
+            "output": "6 items shrunk to 3\nmade by deleting items from the input: True\nstill fails: True\nevery shorter version passes: True"
+          }
+        ],
+        "hints": [
+          "The list without position `i` is `items[:i] + items[i + 1:]`.",
+          "Use a `while i < len(items)` loop. Add 1 to `i` only when the shorter list passes.",
+          "When the shorter list still fails, assign it to `items` and leave `i` alone."
+        ]
+      }
+    }
+  ],
+  "recap": "- A reproduction is one exact call with its expected and actual value, and it fails on every run.\n- Write it as a test. It must fail before the fix and pass after it.\n- Minimize the input: cut, run again, keep the cut if it still fails, undo it if it passes.\n- Stop when nothing more can be removed. The smallest failing input usually names the bug.\n- A loop can do the shrinking once a function can say whether an input still fails.\n- Keep the smallest failing input in the suite as a named test."
+}

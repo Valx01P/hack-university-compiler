@@ -1,0 +1,113 @@
+{
+  "id": "checkpoints",
+  "title": "Isolate with Checkpoints",
+  "section": "Debugging with a Method",
+  "summary": "Find the stage that breaks a pipeline: print a labeled value between stages, use repr to show hidden characters, and keep an assert as a permanent checkpoint.",
+  "intro": "Most programs are pipelines. Data goes through one step after another, and when the final result is wrong, every step is a suspect. Reading all of them is slow. Looking at the value between each pair of steps is fast: the data is right up to some point and wrong after it, and that point is where the bug is. This lesson shows how to find it with a few prints, and how to leave a guard behind.",
+  "steps": [
+    {
+      "title": "Print between the stages",
+      "body": "This order should cost 14.58: prices 3.00 and 12.00, a 10 percent coupon, then 8 percent tax. It prints 5.4.\n\n```python\ndef parse(text):\n    return [float(part) for part in text.split(\",\")]\n\n\ndef subtotal(prices):\n    return sum(prices)\n\n\ndef coupon(amount, percent):\n    return amount - percent\n\n\ndef add_tax(amount, rate):\n    return round(amount * (1 + rate), 2)\n\n\nprint(add_tax(coupon(subtotal(parse(\"3.00,12.00\")), 10), 0.08))  # 5.4\n```\n\nFour stages, one wrong number, and nothing says which stage did it. So print a **checkpoint** after every stage: the value that stage produced, with a label such as `after parse:`. Without labels you are counting lines to know which value is which.\n\nBefore you read the output, work out what each checkpoint should show. Then read from the top. The **first** checkpoint that differs from what you expected names the guilty stage: the one just before it.\n\n```diagram pipeline-checkpoints\nThe first wrong checkpoint comes right after the guilty stage. Later values are wrong only because their input was.\n```\n\nStages before that point are cleared. Stages after it received bad input, so their output tells you nothing yet.",
+      "example": {
+        "title": "Four stages, four checkpoints",
+        "prompt": "Store the result of each stage in a variable, print a labeled checkpoint after each one, and find the first value that is wrong.",
+        "code": "def parse(text):\n    return [float(part) for part in text.split(\",\")]\n\n\ndef subtotal(prices):\n    return sum(prices)\n\n\ndef coupon(amount, percent):\n    return amount - percent\n\n\ndef add_tax(amount, rate):\n    return round(amount * (1 + rate), 2)\n\n\nprices = parse(\"3.00,12.00\")\nprint(\"after parse:\", prices)\namount = subtotal(prices)\nprint(\"after subtotal:\", amount)\nreduced = coupon(amount, 10)\nprint(\"after coupon:\", reduced)\ntotal = add_tax(reduced, 0.08)\nprint(\"after add_tax:\", total)\n",
+        "explanation": "The nested call became four lines, each stage saving its result so it can be printed. Compare each checkpoint with what you expect:\n\n- `after parse` should be `[3.0, 12.0]`, and it is.\n- `after subtotal` should be `15.0`, and it is.\n- `after coupon` should be `13.5`, which is 15.0 less 10 percent. It is `5.0`.\n\nThat is the first wrong value, so `coupon` is the guilty stage. It subtracts the percent as if it were an amount. `add_tax` is not a suspect: 5.4 is the right tax on 5.0. One run turned four suspects into one.",
+        "output": "after parse: [3.0, 12.0]\nafter subtotal: 15.0\nafter coupon: 5.0\nafter add_tax: 5.4"
+      },
+      "practice": {
+        "title": "Find the guilty stage",
+        "prompt": "A judge's final score should drop the lowest score and average the rest. For `7 3 9 8` it should be 8.0, and the program prints 6.0. Find the guilty stage with checkpoints, then fix it.\n\n1. After the `parse` line, print `after parse:` and the scores.\n2. After the `drop_lowest` line, print `after drop_lowest:` and the kept scores.\n3. Run it, find the first checkpoint that is wrong, and fix that stage. Change one stage only.\n\nThe first line of input is the scores, separated by spaces.\n\nInput:\n\n```text\n7 3 9 8\n```\n\nExpected output:\n\n```text\nafter parse: [7, 3, 9, 8]\nafter drop_lowest: [7, 8, 9]\nfinal score: 8.0\n```",
+        "starter": "def parse(text):\n    return [int(word) for word in text.split()]\n\n\ndef drop_lowest(scores):\n    return sorted(scores)[:-1]\n\n\ndef average(scores):\n    return round(sum(scores) / len(scores), 1)\n\n\nscores = parse(input())\n# TODO: checkpoint\nkept = drop_lowest(scores)\n# TODO: checkpoint\nprint(\"final score:\", average(kept))\n",
+        "solution": "def parse(text):\n    return [int(word) for word in text.split()]\n\n\ndef drop_lowest(scores):\n    return sorted(scores)[1:]\n\n\ndef average(scores):\n    return round(sum(scores) / len(scores), 1)\n\n\nscores = parse(input())\nprint(\"after parse:\", scores)\nkept = drop_lowest(scores)\nprint(\"after drop_lowest:\", kept)\nprint(\"final score:\", average(kept))\n",
+        "tests": [
+          {
+            "stdin": "7 3 9 8\n",
+            "output": "after parse: [7, 3, 9, 8]\nafter drop_lowest: [7, 8, 9]\nfinal score: 8.0"
+          },
+          {
+            "stdin": "10 4 10\n",
+            "output": "after parse: [10, 4, 10]\nafter drop_lowest: [10, 10]\nfinal score: 10.0"
+          },
+          {
+            "stdin": "5 6\n",
+            "output": "after parse: [5, 6]\nafter drop_lowest: [6]\nfinal score: 6.0"
+          }
+        ],
+        "hints": [
+          "A checkpoint is one line: `print(\"after parse:\", scores)`.",
+          "`after parse` is right. `after drop_lowest` shows `[3, 7, 8]`: the 9 is gone and the 3 is still there.",
+          "`sorted(scores)[:-1]` drops the last item, the highest. `sorted(scores)[1:]` drops the first, the lowest."
+        ]
+      }
+    },
+    {
+      "title": "repr shows what print hides",
+      "body": "A checkpoint can lie by leaving things out. `print` shows a string without its quotes, so a trailing space is invisible, and the text `\"5\"` looks the same as the number `5`.\n\n```python\ncity = \"lima \"\ncount = \"5\"\nprint(\"city:\", city, \"count:\", count)\nprint(\"city:\", repr(city), \"count:\", repr(count))\n```\n\n```text\ncity: lima  count: 5\ncity: 'lima ' count: '5'\n```\n\n`repr(value)` gives the value the way you would type it in code: strings get quotes, so every space is inside them, and a number has none. In an f-string, `{value!r}` does the same thing.\n\nUse it in every checkpoint that prints a string, and in any checkpoint where the type matters. Bugs that hide this way are common:\n\n- a space or a newline left on the end of input\n- a number that is still text, so `\"5\" == 5` is `False`\n- an empty string where you expected a value\n\nEach one looks correct in a plain `print` and wrong the moment the quotes appear.",
+      "example": {
+        "title": "A checkpoint that looks fine",
+        "prompt": "A temperature lookup answers `unknown` for a city that is in the table. Print the checkpoint after `clean` twice, once plain and once with `!r`.",
+        "code": "TEMPS = {\"lima\": 19, \"oslo\": 4}\n\n\ndef clean(name):\n    return name.lower()\n\n\ndef lookup(name):\n    return TEMPS.get(name, \"unknown\")\n\n\nraw = \"Lima \"\nname = clean(raw)\nprint(\"after clean:\", name)\nprint(f\"after clean: {name!r}\")\nprint(\"temperature:\", lookup(name))\n",
+        "explanation": "The plain checkpoint prints `lima`, which looks like a key in the table, so `clean` seems innocent and `lookup` gets the blame. The second checkpoint shows `'lima '` with a space before the closing quote. That is not a key, and the lookup was right to say `unknown`.\n\n`clean` is the guilty stage: it lowers the case and forgets to strip the ends. The first checkpoint was not wrong. It left out the one detail that mattered.",
+        "output": "after clean: lima\nafter clean: 'lima '\ntemperature: unknown"
+      },
+      "practice": {
+        "title": "Make the checkpoints honest",
+        "prompt": "The program reads a line such as `Book : 3`, a name and a count, and prints the cost. For that line it prints `cost: 0` where 36 is right, and both checkpoints look fine.\n\n1. Change the first checkpoint to print `name` and `count` with `!r`, separated by one space.\n2. Change the second checkpoint to print `key` with `!r`.\n3. Run it, see which stage leaves something behind, and fix that stage.\n\nInput:\n\n```text\nBook : 3\n```\n\nExpected output:\n\n```text\nafter split: 'Book ' ' 3'\nafter clean_name: 'book'\ncost: 36\n```",
+        "starter": "PRICES = {\"book\": 12, \"pen\": 2}\n\n\ndef split_line(line):\n    name, count = line.split(\":\")\n    return name, count\n\n\ndef clean_name(name):\n    return name.lower()\n\n\nname, count = split_line(input())\nprint(f\"after split: {name} {count}\")  # TODO: use !r\nkey = clean_name(name)\nprint(f\"after clean_name: {key}\")  # TODO: use !r\nprint(\"cost:\", PRICES.get(key, 0) * int(count))\n",
+        "solution": "PRICES = {\"book\": 12, \"pen\": 2}\n\n\ndef split_line(line):\n    name, count = line.split(\":\")\n    return name, count\n\n\ndef clean_name(name):\n    return name.strip().lower()\n\n\nname, count = split_line(input())\nprint(f\"after split: {name!r} {count!r}\")\nkey = clean_name(name)\nprint(f\"after clean_name: {key!r}\")\nprint(\"cost:\", PRICES.get(key, 0) * int(count))\n",
+        "tests": [
+          {
+            "stdin": "Book : 3\n",
+            "output": "after split: 'Book ' ' 3'\nafter clean_name: 'book'\ncost: 36"
+          },
+          {
+            "stdin": "pen:10\n",
+            "output": "after split: 'pen' '10'\nafter clean_name: 'pen'\ncost: 20"
+          },
+          {
+            "stdin": " PEN :2\n",
+            "output": "after split: ' PEN ' '2'\nafter clean_name: 'pen'\ncost: 4"
+          }
+        ],
+        "hints": [
+          "Inside an f-string, write `{name!r}` where it says `{name}`.",
+          "With `!r` the second checkpoint shows `'book '`. The space is still there after `clean_name`.",
+          "Fix `clean_name` with `name.strip().lower()`."
+        ]
+      }
+    },
+    {
+      "title": "An assert as a permanent checkpoint",
+      "body": "You delete checkpoint prints once the bug is fixed. Some checkpoints are worth keeping: a fact that must hold between two stages, whatever the input. Write that fact as an `assert` with a labeled message.\n\n```python error\ndef coupon(amount, off):\n    return amount - off\n\n\nsubtotal = 8.0\nafter = coupon(subtotal, 10)\nassert 0 <= after <= subtotal, f\"after coupon: {after!r} from {subtotal!r}\"\n```\n\n```text\nAssertionError: after coupon: -2.0 from 8.0\n```\n\nWhile the fact holds, the assert prints nothing and costs almost nothing. When it breaks, the program stops at that stage with the label and the values, so the bad value never reaches the stages after it.\n\nAn assert catches **impossible** values, not every wrong one. A coupon that takes off too little passes this check, and that is a job for tests.\n\nUse asserts only for facts about your own code. Python removes every `assert` when it is started with the `-O` option, so bad input from users must be rejected with `if` and `raise`.",
+      "example": {
+        "title": "A checkpoint that stays in the code",
+        "prompt": "Put an assert after the coupon stage of `total`, then run `total` with a coupon stage that works and one that does not.",
+        "code": "def coupon_percent(amount, percent):\n    return amount * (1 - percent / 100)\n\n\ndef coupon_flat(amount, percent):\n    return amount - percent\n\n\ndef total(prices, coupon):\n    subtotal = sum(prices)\n    after = coupon(subtotal, 10)\n    assert 0 <= after <= subtotal, f\"after coupon: {after!r} from {subtotal!r}\"\n    return round(after * 1.08, 2)\n\n\nfor label, coupon in [(\"percent coupon\", coupon_percent), (\"flat coupon\", coupon_flat)]:\n    try:\n        print(f\"{label}: total {total([3.0, 5.0], coupon)}\")\n    except AssertionError as error:\n        print(f\"{label}: checkpoint failed: {error}\")\n",
+        "explanation": "With the working stage the assert is silent and the total comes out. With the broken stage, 10 comes off a subtotal of 8.0, the result is negative, and the assert stops `total` before the tax line runs.\n\nThe message does the work of a labeled checkpoint: it says where (`after coupon`) and shows the values with `!r`. Nobody had to add a print, run again, and read the output. The loop catches the `AssertionError` here only so that both runs fit in one program.",
+        "output": "percent coupon: total 7.78\nflat coupon: checkpoint failed: after coupon: -2.0 from 8.0"
+      },
+      "practice": {
+        "title": "Guard a stage with an assert",
+        "prompt": "`final_score` drops the lowest score with the `drop` stage it is given, then averages the rest. One of the two stages drops two scores, and the average hides it. Add a permanent checkpoint.\n\n1. In `final_score`, after `kept = drop(scores)`, assert that `kept` has exactly one item fewer than `scores`.\n2. Give the assert this message: `after drop_lowest: 2 of 4 left`, with the two lengths in place of 2 and 4.\n\nThe first line of input is the scores, separated by spaces.\n\nInput:\n\n```text\n7 3 9 8\n```\n\nExpected output:\n\n```text\ncorrect stage: final score 8.0\nstage that drops two: checkpoint failed: after drop_lowest: 2 of 4 left\n```",
+        "starter": "def drop_lowest(scores):\n    return sorted(scores)[1:]\n\n\ndef drop_two(scores):\n    return sorted(scores)[1:-1]\n\n\ndef final_score(scores, drop):\n    kept = drop(scores)\n    # TODO: assert that exactly one score was dropped\n    return round(sum(kept) / len(kept), 1)\n\n\nscores = [int(word) for word in input().split()]\nfor label, drop in [(\"correct stage\", drop_lowest), (\"stage that drops two\", drop_two)]:\n    try:\n        print(f\"{label}: final score {final_score(scores, drop)}\")\n    except AssertionError as error:\n        print(f\"{label}: checkpoint failed: {error}\")\n",
+        "solution": "def drop_lowest(scores):\n    return sorted(scores)[1:]\n\n\ndef drop_two(scores):\n    return sorted(scores)[1:-1]\n\n\ndef final_score(scores, drop):\n    kept = drop(scores)\n    assert len(kept) == len(scores) - 1, f\"after drop_lowest: {len(kept)} of {len(scores)} left\"\n    return round(sum(kept) / len(kept), 1)\n\n\nscores = [int(word) for word in input().split()]\nfor label, drop in [(\"correct stage\", drop_lowest), (\"stage that drops two\", drop_two)]:\n    try:\n        print(f\"{label}: final score {final_score(scores, drop)}\")\n    except AssertionError as error:\n        print(f\"{label}: checkpoint failed: {error}\")\n",
+        "tests": [
+          {
+            "stdin": "7 3 9 8\n",
+            "output": "correct stage: final score 8.0\nstage that drops two: checkpoint failed: after drop_lowest: 2 of 4 left"
+          },
+          {
+            "stdin": "10 4 6\n",
+            "output": "correct stage: final score 8.0\nstage that drops two: checkpoint failed: after drop_lowest: 1 of 3 left"
+          }
+        ],
+        "hints": [
+          "The fact to assert is `len(kept) == len(scores) - 1`.",
+          "Put the message after a comma: `assert fact, f\"after drop_lowest: {len(kept)} of {len(scores)} left\"`."
+        ]
+      }
+    }
+  ],
+  "recap": "- Print a labeled checkpoint after every stage, and decide what each should show before you read the output.\n- The first wrong checkpoint names the guilty stage: the one just before it. Later stages only had bad input.\n- Print strings with `repr` or `{value!r}` so spaces, empty strings, and numbers stored as text show up.\n- Fix one stage, then run again, because a second stage can be broken too.\n- Keep a fact that must always hold as an `assert` with a labeled message.\n- `python -O` removes asserts, so reject bad input with `raise`."
+}
