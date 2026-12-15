@@ -114,38 +114,61 @@ inspect format (`[ 1, 2, 3 ]`, `{ a: 1 }`) and wraps arrays longer than 6 items
 across several lines, so for checked output prefer `arr.join(", ")`,
 `JSON.stringify(...)`, or template strings.
 
-**C++, g++ 10.2 in C++17 mode** (`__cplusplus == 201703`) by default. A lesson about
-C++20 turns it on with the first-line flags below, and g++ 10.2's C++20
-(`__cplusplus == 201709`) has concepts, ranges, `<=>`, `std::span`, `map::contains`,
-`std::jthread`, and coroutines, but not `<format>` or `<expected>`. Every other
-lesson stays C++17: no `map::contains`, `<ranges>`, concepts, or `<=>`. A body
-snippet that needs C++20 must be a whole program (its own `main`) with the flag
-line first, since the snippet harness puts includes above a fragment. Include the real
-headers you use (`<iostream>`, `<vector>`, `<string>`, ...), not
-`<bits/stdc++.h>`. `std::cout` prints doubles with 6 significant digits by
-default: use `std::fixed << std::setprecision(n)` from `<iomanip>` when decimals
-matter. Never print pointer values (addresses change every run). `sizeof` results
-are stable here (x86-64 Linux: `int` 4, `long` 8, `long long` 8, pointers 8).
-Programs link with `-pthread`, `-lrt`, and `-ldl` (scripts/piston-extras/gcc/compile), so
-`shm_open` and `dlopen` link too, and
-`std::thread`, `std::mutex`, `std::condition_variable`, and `std::atomic` all work
-(14 hardware threads). They compile as C++17 at `-O0`, unless the file's first
-line lists flags from a short set: `-O1`, `-O2`, `-O3`, `-Os`, `-std=c++20`, and
-`-fcoroutines` (for example `// -O2` or `// -O2 -std=c++20`). That builds it with
-them, the way `g++` would in a terminal. g++ 10.2's C++20 has concepts, ranges,
-`<=>`, `std::span`, and coroutines (with `-fcoroutines`), but not `std::format` or
-`std::expected`: show those from a Mac's clang 21, labeled. A lesson about speed uses that line and says
-so. (`#pragma GCC optimize("O2")` isn't the same: in a build at `-O0`, nothing gets
-inlined.) The sandbox here is x86-64 emulated on an Apple Silicon Mac, so its cache
+**C++, g++ 15.2 in C++23 mode** (`__cplusplus == 202302`) by default, strict
+(`-std=c++23`, not `gnu++23`). The course is written in C++23, and every
+lesson says which standard a feature came from the first time it shows it
+(`std::println` is C++23, `auto` is C++11, a structured binding is C++17), so
+a learner can tell what an older codebase or compiler would refuse. g++ 15.2
+has all of C++20 the course uses (concepts, ranges, `<=>`, `std::span`,
+`std::format`, `std::jthread`, coroutines, `map::contains`, designated
+initializers) and of C++23: `<print>`, `<expected>`, `<generator>`,
+`<flat_map>` and `<flat_set>`, `<stacktrace>`, `std::ranges::to`,
+`views::zip`, `enumerate`, `chunk`, and `slide`, `fold_left`, deducing
+`this`, `if consteval`, `std::unreachable`, `std::to_underlying`,
+`std::byteswap`, and the `uz` literal. Not there: `<mdspan>`,
+`std::inplace_vector`, and `import std;` (modules aren't on in the sandbox),
+so show those in a `norun` block or from a Mac's clang 21, labeled.
+
+A program's first line can list flags from a short set: `-O1`, `-O2`, `-O3`,
+`-Os`, and a standard, `-std=c++98`, `c++03`, `c++11`, `c++14`, `c++17`,
+`c++20`, `c++23`, or `c++26` (for example `// -O2` or `// -O2 -std=c++17`).
+That builds it with them, the way `g++` would in a terminal
+(scripts/piston-extras/gcc/compile). `-fcoroutines` is accepted too, since
+files from when the sandbox was g++ 10.2 list it: C++20 and later need no
+flag. Use a standard line only where the standard is the point: a lesson on
+the versions builds the same program as `// -std=c++17` to show the error an
+older standard gives (a `cpp error` block), and every other program takes the
+default. A body snippet with a flag line must be a whole program (its own
+`main`), since the snippet harness puts includes above a fragment. A lesson
+about speed uses `// -O2` and says so. (`#pragma GCC optimize("O2")` isn't
+the same: in a build at `-O0`, nothing gets inlined.)
+
+Include the real headers you use (`<print>`, `<vector>`, `<string>`, ...), not
+`<bits/stdc++.h>`: g++ 15's headers include far less of each other than
+older ones did, so a missing `<cstdint>` or `<algorithm>` is an error here.
+Print with `std::println` and `std::print` (`<print>`, C++23) and format
+with `std::format` (C++20): `{}` takes any value, `{:.2f}` fixes decimals,
+`{:>8}` pads. `std::cout` and `<iomanip>` are taught too, since most
+existing C++ uses them, and they're what lessons from before the move to
+C++23 print with: `std::cout` prints doubles with 6 significant digits by
+default, so use `std::fixed << std::setprecision(n)` when decimals matter.
+Never print pointer values (addresses change every run). `sizeof` results
+are stable here (x86-64 Linux: `int` 4, `long` 8, `long long` 8, pointers
+8, `std::string` 32). Programs link with `-pthread`, `-lrt`, and `-ldl`,
+so `shm_open` and `dlopen` link too, and `std::thread`, `std::jthread`,
+`std::mutex`, `std::condition_variable`, and `std::atomic` all work (14
+hardware threads).
+
+The sandbox here is x86-64 emulated on an Apple Silicon Mac, so its cache
 line acts like 128 bytes and every time measured in it is rough. Times and
 thread interleavings change every run, so checked output never prints a time or
 anything a race decides: join the threads, then print totals, counts, or
 checksums, and give measured times in prose as rough numbers. Counting work
 (copies, moves, allocations through a global `operator new`) is exact and makes
-a good checked output. To show the assembly g++ 10.2 makes, run
+a good checked output. To show the assembly g++ 15.2 makes, run
 `scripts/cpp-asm.sh file.cpp` (the sandbox's own compiler at `-O2`, Intel syntax,
 other flags after the file) and quote it in a `text` block. Next to it, a Mac's
-ARM64 comes from `clang++ -std=c++17 -O2 -S -o - file.cpp`, labeled as such.
+ARM64 comes from `clang++ -std=c++23 -O2 -S -o - file.cpp`, labeled as such.
 
 **Java 15.0.2, one file run directly.** The FIRST top-level class in the file
 must be `public class Main` with `public static void main(String[] args)`. Put any
@@ -399,6 +422,13 @@ both times, with nothing on stderr), runs each solution twice against every test
 and runs each starter (it must compile, exit 0, and not pass). It checks the
 diagrams a part shows by the [Diagrams](#diagrams) rules, and in the Math
 course that every bit of TeX parses.
+
+A program that already ran in this sandbox isn't run again: the verifiers
+keep what it printed (both of its two runs), so the next check only runs what
+you changed. `--no-cache` runs everything for real. To see what one C++
+program prints while you write it, `node scripts/try-cpp.mjs file.cpp` runs
+it the way the app does, never from the cache (`--stdin input.txt` feeds it
+input).
 
 ## Math course
 

@@ -4,10 +4,11 @@ A learner's C++ workspace from Hack University, a coding-practice app
 that runs on their own computer. Its compiler page shows this folder: main.cpp
 in the editor, the files here in its Explorer, and a terminal here.
 
-- Run on the page runs main.cpp with GCC 10 (C++17) in a sandbox (Piston).
+- Run on the page runs main.cpp with GCC 15 (C++23) in a sandbox (Piston).
+  A first line like // -std=c++17 or // -O2 builds it with those flags.
   The page's stdin box is its input.
   Only main.cpp goes to the sandbox (it builds every file it's given as C++),
-  so the other files here are for the terminal: g++ -std=c++17 *.cpp builds them all.
+  so the other files here are for the terminal: g++ -std=c++23 *.cpp builds them all.
 - What the learner has open in the page's editor (the file, or a challenge's
   code and what it asks, their cursor, and what they've selected) is in
   .hu/editor.md, kept up to date as they work. Start there: "my code" and

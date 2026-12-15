@@ -145,12 +145,22 @@ before committing it.
   top-level await runs as a module, and ES modules (those, and TypeScript)
   get `require()`. C and C++ link with `-pthread` (C++ also with `-lrt` and
   `-ldl`, `scripts/piston-extras/gcc/compile`), so `std::thread`, mutexes,
-  atomics, `shm_open`, and `dlopen` run. C++ builds as C++17 at `-O0` unless its first line lists flags from a
-  short set (`-O1`, `-O2`, `-O3`, `-Os`, `-std=c++20`, `-fcoroutines`, like
-  `// -O2` or `// -O2 -std=c++20`), which builds it with them. That's how the
-  C++ course's speed lessons get a real optimized build and its C++20 lessons a
-  real C++20 one. `#pragma GCC optimize` isn't the same: a `-O0` build inlines
-  nothing. The project courses (web, React, Next.js, Express,
+  atomics, `shm_open`, and `dlopen` run. C++ is GCC 15.2, not Piston's gcc
+  10.2 (which has no C++23 and stays for C): `scripts/setup-piston.mjs`
+  unpacks xPack's build, pinned by checksum, into the gcc package's folder
+  (`hu-gcc15`), and the compile script uses it when it's there. C++ builds
+  as C++23 at `-O0` unless its first line lists flags from a short set
+  (`-O1`, `-O2`, `-O3`, `-Os`, a standard from `-std=c++98` to `-std=c++26`,
+  and `-fcoroutines` for older files, like `// -O2` or `// -O2 -std=c++17`),
+  which builds it with them. That's how the C++ course's speed lessons get a
+  real optimized build, and how its lessons on the standards show what an
+  older one refuses. `#pragma GCC optimize` isn't the same: a `-O0` build
+  inlines nothing. A GCC 15 build takes 200 to 300 MB of the sandbox's 2 GB,
+  so the verifiers run C++ five at a time (`HEAVY_SLOTS` in
+  `scripts/lib/verify-kit.mjs`: twelve ran it out of memory), keep what each
+  program printed (`.generated/verify-cache`, `--no-cache` to run for real),
+  and the installer precompiles `<bits/stdc++.h>` for the default flags, the
+  header every wrapped code example is built under. The project courses (web, React, Next.js, Express,
   FastAPI, Spring Boot, Go APIs) are read courses in Learn, with no compiler
   page (runtime `none` in `content/courses.json`), written to the rules in
   `content/learn/AUTHORING.md` (Read courses) and checked by

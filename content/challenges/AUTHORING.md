@@ -106,7 +106,7 @@ Follow each language's runtime facts and conventions in
 - Python 3.12: `input()` or `sys.stdin`. PEP 8.
 - JavaScript (Node 20, CommonJS): read everything with
   `require("fs").readFileSync(0, "utf8")`. `const` and `let`.
-- C++17 (g++ 10.2): include the real headers you use, no `bits/stdc++.h`, never
+- C++23 (g++ 15.2): include the real headers you use, no `bits/stdc++.h`, never
   `using namespace std`. Read with `std::cin`.
 - Java 15: `public class Main` is the first class, explicit single-type
   imports, read with `Scanner` or `BufferedReader`. No records.

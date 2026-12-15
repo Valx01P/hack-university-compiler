@@ -77,7 +77,7 @@ structures.
 ## Correct and idiomatic
 
 - Write for the exact runtime versions in `content/learn/AUTHORING.md`
-  ("Runtime facts"): Python 3.12, Node 20 as CommonJS, C++17 on g++ 10.2,
+  ("Runtime facts"): Python 3.12, Node 20 as CommonJS, C++23 on g++ 15.2,
   Java 15, Go 1.16, and PostgreSQL 18 for SQL. Never show a feature newer
   than that (no `std::format`, records, generics in Go, `Object.groupBy`). If
   a newer feature is the modern way, you may mention it in one line as "not

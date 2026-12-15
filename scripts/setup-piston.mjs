@@ -11,10 +11,14 @@
 // After the runtimes it adds the libraries data structures and algorithms
 // practice reaches for (see EXTRAS), also safe to re-run.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createWriteStream, readFileSync, rmSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
+import os from "node:os";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 
 const PISTON_URL = (process.env.PISTON_URL ?? "http://127.0.0.1:2000/api/v2").replace(/\/+$/, "");
 
@@ -92,7 +96,16 @@ function compareVersions(a, b) {
 function printStatus(runtimes) {
   for (const [id, { runtime }] of Object.entries(RUNTIMES)) {
     const rt = runtimes.find((r) => r.language === runtime);
-    const status = rt ? `${rt.runtime ?? rt.language} ${rt.version}` : "not installed";
+    let status = rt ? `${rt.runtime ?? rt.language} ${rt.version}` : "not installed";
+    // C++ builds with the GCC 15 added beside Piston's gcc package, when it's there.
+    if (rt && id === "cpp") {
+      try {
+        const added = execFileSync("docker", ["exec", "hu-piston", "cat", `/piston/packages/gcc/${rt.version}/hu-gcc15/.hu-version`], { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+        status = `g++ ${added.split("-")[0]}, C++23 (beside ${status})`;
+      } catch {
+        /* not added, or docker isn't reachable */
+      }
+    }
     console.log(`  ${id.padEnd(11)} ${status}`);
   }
 }
@@ -183,8 +196,9 @@ for (const pkg of packages) {
 // sortedcontainers for Python, and priority queues, queues, and deques for
 // JavaScript, which has no built-in heap. Pinned, and installed into the
 // sandbox's own runtimes inside the container, so runs stay offline. Java's
-// and Go's run scripts get small fixes too (see piston-extras/*/run), and C
-// and C++ link with -pthread (piston-extras/gcc/compile).
+// and Go's run scripts get small fixes too (see piston-extras/*/run), C and
+// C++ link with -pthread, and C++ builds as C++23 with GCC 15
+// (piston-extras/gcc/compile, and GCC15 below).
 const CONTAINER = "hu-piston";
 const EXTRAS_DIR = path.join(import.meta.dirname, "piston-extras");
 // Replaces a runtime's run (or compile) script with ours from
@@ -193,9 +207,86 @@ const runScript = (pkg, dir, script = "run") => [
   ["cp", path.join(EXTRAS_DIR, pkg, script), `${CONTAINER}:${dir}/${script}`],
   ["exec", CONTAINER, "sh", "-c", `chown root:root ${dir}/${script} && chmod 755 ${dir}/${script}`],
 ];
+// Piston's newest gcc package is 10.2, which has no C++23 and only part of
+// C++20. So C++ gets GCC 15 beside it: xPack's build, which runs on this
+// image's glibc 2.28 with the libc headers the image already has. It's pinned
+// by version and checksum, downloaded once on this computer, and unpacked
+// into the gcc package's own folder (so the sandbox sees it, and removing C++
+// removes it). The compile script uses it when it's there.
+const GCC15 = {
+  version: "15.2.0-1",
+  url: "https://github.com/xpack-dev-tools/gcc-xpack/releases/download/v15.2.0-1/xpack-gcc-15.2.0-1-linux-x64.tar.gz",
+  sha256: "f6dcc3815299a23b2b4372223c4ca5f1b5a0543ed097d57eb67e0753b7c484e0",
+  // Left out when unpacking: Fortran, Objective-C, the LTO dump tool, gdb,
+  // the 32-bit libraries, and the manuals. About 290 MB stays.
+  skip: ["*/f951", "*/cc1obj", "*/cc1objplus", "*/bin/lto-dump", "*/bin/gdb", "*/bin/gfortran", "*/lib32", "*/32", "*/share/doc", "*/share/man", "*/share/info"],
+};
+const inContainer = (...cmd) => execFileSync("docker", ["exec", CONTAINER, ...cmd], { stdio: ["ignore", "pipe", "pipe"] }).toString();
+async function addGcc15(dir) {
+  const home = `${dir}/hu-gcc15`;
+  try {
+    if (inContainer("cat", `${home}/.hu-version`).trim() === GCC15.version) return;
+  } catch {
+    /* not there yet */
+  }
+  process.stdout.write(`GCC 15 for C++23 (172 MB) … `);
+  const file = path.join(os.tmpdir(), `hu-gcc-${GCC15.version}-${process.pid}.tar.gz`);
+  try {
+    const res = await fetch(GCC15.url);
+    if (!res.ok || !res.body) throw new Error(`couldn't download GCC 15 (HTTP ${res.status})`);
+    const hash = createHash("sha256");
+    await pipeline(
+      Readable.fromWeb(res.body),
+      async function* (chunks) {
+        for await (const chunk of chunks) {
+          hash.update(chunk);
+          yield chunk;
+        }
+      },
+      createWriteStream(file)
+    );
+    if (hash.digest("hex") !== GCC15.sha256) throw new Error("the GCC 15 download doesn't match its checksum");
+    execFileSync("docker", ["cp", file, `${CONTAINER}:${dir}/hu-gcc15.tar.gz`], { stdio: ["ignore", "ignore", "pipe"] });
+    inContainer(
+      "sh", "-c",
+      `cd ${dir} && rm -rf hu-gcc15 && mkdir hu-gcc15 && ` +
+        `tar xzf hu-gcc15.tar.gz -C hu-gcc15 --strip-components=1 ${GCC15.skip.map((s) => `--exclude='${s}'`).join(" ")} && ` +
+        `rm hu-gcc15.tar.gz && chown -R root:root hu-gcc15 && hu-gcc15/bin/g++ --version > /dev/null && ` +
+        `echo ${GCC15.version} > hu-gcc15/.hu-version`
+    );
+  } finally {
+    rmSync(file, { force: true });
+  }
+}
+// <bits/stdc++.h> is every standard header at once, and the app puts it over
+// each code example that isn't a whole program (lib/snippet-harness.mjs), so
+// it's parsed on every Run of one: 3.3 seconds and 380 MB as C++23. Parsed
+// once here into a precompiled header (158 MB), an example builds in 1.9
+// seconds and 300 MB. g++ uses it only for a build with these exact flags,
+// the compile script's defaults, and reads the header itself for any other
+// (a first line of -O2 or another standard).
+const PCH_FLAGS = "-std=c++23 -pthread";
+function addPch(dir) {
+  const home = `${dir}/hu-gcc15`;
+  const stamp = `${GCC15.version} ${PCH_FLAGS}`;
+  try {
+    if (inContainer("cat", `${home}/hu-pch/.hu-pch`).trim() === stamp) return;
+  } catch {
+    /* not there yet */
+  }
+  const header = `include/c++/${GCC15.version.split("-")[0]}/x86_64-pc-linux-gnu/bits/stdc++.h`;
+  inContainer(
+    "sh", "-c",
+    `cd ${home} && rm -rf hu-pch && mkdir -p hu-pch/bits && ` +
+      `env -u LD_LIBRARY_PATH bin/g++ ${PCH_FLAGS} -x c++-header ${header} -o hu-pch/bits/stdc++.h.gch && ` +
+      `chown -R root:root hu-pch && echo '${stamp}' > hu-pch/.hu-pch`
+  );
+}
+// A step is docker's arguments, or a function to await.
 const EXTRAS = {
-  // C and C++ link with -pthread, so std::thread works.
-  gcc: (dir) => runScript("gcc", dir, "compile"),
+  // C and C++ link with -pthread, so std::thread works, and C++ builds as
+  // C++23 with GCC 15.
+  gcc: (dir) => [() => addGcc15(dir), () => addPch(dir), ...runScript("gcc", dir, "compile")],
   // Records and the other Java 15 preview features, minus javac's notes.
   java: (dir) => runScript("java", dir),
   // Steadier under emulation.
@@ -222,8 +313,9 @@ for (const [pkg, steps] of Object.entries(EXTRAS)) {
   if (!rt) continue;
   process.stdout.write(`→ adding ${pkg} extras … `);
   try {
-    for (const args of steps(`/piston/packages/${pkg}/${rt.version}`)) {
-      execFileSync("docker", args, { stdio: ["ignore", "ignore", "pipe"] });
+    for (const step of steps(`/piston/packages/${pkg}/${rt.version}`)) {
+      if (typeof step === "function") await step();
+      else execFileSync("docker", step, { stdio: ["ignore", "ignore", "pipe"] });
     }
     console.log("done");
   } catch (err) {

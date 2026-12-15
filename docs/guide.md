@@ -121,6 +121,7 @@ rest do the same.
 | `npm run reference:verify` | Lint the cheatsheets (`-- <language> [categories]`) |
 | `npm run snippets:verify` | Run every code example in the lessons and cheatsheets the way the app does (`-- <languages>`, `--source=learn` or `reference`, `--pages=<ids>`) |
 | `npm run sql:try -- <file.sql>` | Run SQL on a fresh PostgreSQL and print what psql would (`--setup <file.sql>`, `--sample` for the playground's tables) |
+| `npm run cpp:try -- <file.cpp>` | Run one C++ file in the sandbox the way the app does and print what came back (`--stdin <file>`, `--json`) |
 | `npm run runner` | The workspace runner alone, on `127.0.0.1:3100` ([runner/README.md](../runner/README.md)) |
 | `npm run images` | Build the TypeScript and Bash images when they're missing or changed (`npm run add` does this for you: `-- bash` for one, `--force` to rebuild) |
 | `npm run images:status` | Show the TypeScript and Bash images and whether they're built |
@@ -134,15 +135,21 @@ rest do the same.
 | --- | --- | --- |
 | `/python` | Python 3 | Python 3.12.0 |
 | `/javascript` | JavaScript | Node 20.11.1 |
-| `/cpp` | C++ | GCC 10.2.0 |
+| `/cpp` | C++ | GCC 15.2.0, C++23 |
 | `/java` | Java | Java 15.0.2 |
 | `/go` | Go | Go 1.16.2 |
 | `/sql` | SQL | PostgreSQL 18.6 ([PGlite](https://pglite.dev), in the browser) |
 | `/typescript` | TypeScript | TypeScript 7.0.2 checks, then Node 26.12.0 runs it (the local runner) |
 | `/bash` | Bash | Bash 5.3 (the local runner) |
 
-Python, JavaScript, C++, Java, and Go are the newest versions in Piston's
-package index (Go's is 1.16, from before generics). Java runs the class with
+Python, JavaScript, Java, and Go are the newest versions in Piston's
+package index (Go's is 1.16, from before generics). Its newest gcc is 10.2,
+which has no C++23, so C++ builds with GCC 15.2 instead: the installer adds
+it to the gcc package's folder (xPack's build, pinned by checksum in
+`scripts/setup-piston.mjs`), and C still builds with 10.2. It also
+precompiles `<bits/stdc++.h>` for the default flags (158 MB), which a code
+example that isn't a whole program is built under, so pressing Run on one
+takes about 2 seconds instead of 3.5. Java runs the class with
 `main` wherever it is in the file, so a helper class, an interface, an enum,
 or a record can come first, and JavaScript that awaits at its top level runs
 as a module, with `require()` still there (TypeScript has `require()` too).
@@ -184,14 +191,16 @@ and algorithms practice reaches for:
 | --- | --- |
 | Python | `sortedcontainers` (SortedList, SortedDict, SortedSet), and `numpy`, `pandas`, `scipy`, `sympy` |
 | JavaScript | `@datastructures-js/priority-queue` (with Min/MaxPriorityQueue), `/queue`, and `/deque`, the ones LeetCode ships |
-| C++ | C++17, `bits/stdc++.h`, GNU's policy-based `tree` (an order-statistics `ordered_set`), and threads (`std::thread`, mutexes, atomics: it links with `-pthread`) |
+| C++ | C++23 (`std::print`, `std::expected`, ranges, `std::flat_map`, `std::generator`), `bits/stdc++.h`, GNU's policy-based `tree` (an order-statistics `ordered_set`), and threads (`std::thread`, mutexes, atomics: it links with `-pthread`) |
 | Java | `java.util` collections, streams, `BigInteger` and `BigDecimal`, and Java 15's preview features (records, sealed classes, `instanceof` patterns) |
 | Go | `container/heap`, `container/list`, `sort`, `math/big` (Go 1.16, so no generics) |
 
-C++ builds as C++17 at `-O0`, so a crash or a print shows exactly what you wrote.
+C++ builds as C++23 at `-O0`, so a crash or a print shows exactly what you wrote.
 Make the first line `// -O2` (or `// -O1`, `// -O3`, `// -Os`) to build optimized
-instead, the way `g++ -O2` would in a terminal, or `// -std=c++20` (add
-`-fcoroutines` for coroutines) for C++20. The flags combine: `// -O2 -std=c++20`.
+instead, the way `g++ -O2` would in a terminal, or name a standard to build as
+that one: `// -std=c++17` (or `c++98`, `c++03`, `c++11`, `c++14`, `c++20`,
+`c++23`, `c++26`), which is how you see what an older standard refuses. The
+flags combine: `// -O2 -std=c++17`.
 
 JavaScript runs as CommonJS (`require`) unless the program uses `import` or
 `export`, then as an ES module, so both styles work, extras included. Programs
@@ -303,7 +312,14 @@ Lessons live in `content/learn/<language>/` as JSON, one file per lesson.
 [`content/learn/AUTHORING.md`](../content/learn/AUTHORING.md) is the guide for
 writing them, and `npm run lessons:verify` checks every lesson (Piston must be
 running, except for SQL): it runs each example and reference solution and makes
-sure every practice starter runs but doesn't already pass. A read course
+sure every practice starter runs but doesn't already pass. The verifiers
+remember what each program printed in this exact sandbox
+(`.generated/verify-cache`, keyed by the program, its stdin, Piston's
+runtimes, and the files that set the sandbox up), so checking again after an
+edit only runs what changed. `--no-cache` runs everything for real: use it
+for the last check before a release. C++ runs at most five at a time across
+every verifier, since a GCC 15 build takes 200 to 300 MB of the sandbox's
+2 GB. A read course
 needs no sandbox: `npm run lessons:verify -- web` checks its shape, prose,
 code, and diagrams (`content/learn/<course>/diagrams/*.svg`), and
 `npm run build` stops on a diagram the parser refuses. Math is checked the
@@ -800,6 +816,7 @@ scripts/verify-challenges.mjs runs every challenge in every language
 scripts/verify-reference.mjs lints the cheatsheets
 scripts/verify-snippets.mjs  runs every code example in the lessons and cheatsheets
 scripts/try-sql.mjs          runs SQL on a fresh PostgreSQL, printed like psql
+scripts/try-cpp.mjs          runs one C++ file in the sandbox, as the app would
 scripts/up.mjs, dev.mjs      npm run up and npm run dev
 scripts/components.mjs       npm run status, add, remove, choose, clean, and uninstall
 scripts/lib/components.mjs   what's installed, and installing and removing it

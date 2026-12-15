@@ -2,6 +2,7 @@
 // reference): running programs in the local Piston sandbox, comparing their
 // output, and linting prose against the house style and the Markdown subset
 // the app renders.
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { mathSpans, stripMath } from "../../lib/lesson-math.mjs";
 import { normalizeOutput } from "../../lib/single-checks.mjs";
@@ -76,6 +77,14 @@ export async function runnerUp() {
 // never exists without its owner, and it is released or reclaimed by renaming
 // it away first, so nobody ever deletes a slot that someone else now holds.
 const SLOTS = Math.max(1, Math.floor(Number(process.env.VERIFY_SLOTS ?? 12)) || 12);
+// A C++ build is the heavy one: GCC 15 takes about 200 MB for a C++23
+// program and 300 MB for a snippet under <bits/stdc++.h> (precompiled, see
+// setup-piston.mjs), and the sandbox has 2 GB in all (docker-compose.yml).
+// Twelve at once ran it out of memory, and its builds were killed or timed
+// out. So C++ runs only take the first few slots, which caps them across
+// every verifier running.
+const HEAVY_SLOTS = Math.min(SLOTS, 5);
+const HEAVY = new Set(["cpp"]);
 const SLOT_DIR = path.join(os.tmpdir(), "hu-verify-slots");
 const ME = `${process.pid}-${Math.random().toString(36).slice(2, 10)}`;
 let serial = 0;
@@ -146,10 +155,10 @@ function sweepLeftovers() {
   }
 }
 
-async function acquireSlot() {
+async function acquireSlot(slots) {
   mkdirSync(SLOT_DIR, { recursive: true });
   for (let attempt = 0; ; attempt++) {
-    for (let i = 0; i < SLOTS; i++) {
+    for (let i = 0; i < slots; i++) {
       const dir = path.join(SLOT_DIR, `slot-${i}`);
       if (existsSync(dir)) {
         reclaimIfStale(dir);
@@ -194,10 +203,11 @@ function limiter(limit) {
 // files every few hundred milliseconds kept node busy for nothing. A slot
 // freed here also goes straight to the next run, without a poll's delay.
 const local = limiter(SLOTS);
+const localHeavy = limiter(HEAVY_SLOTS);
 
-async function inSlot(fn) {
-  return local(async () => {
-    const slot = await acquireSlot();
+async function inSlot(fn, heavy = false) {
+  return (heavy ? localHeavy : local)(async () => {
+    const slot = await acquireSlot(heavy ? HEAVY_SLOTS : SLOTS);
     try {
       return await fn();
     } finally {
@@ -217,14 +227,18 @@ function piston(language, code, stdin) {
     const data = await res.json();
     if (!res.ok) throw new Error(data?.message ?? `HTTP ${res.status}`);
     const compileFailed = data.compile && data.compile.code !== 0;
+    // Killed or timed out by the sandbox, which a busy sandbox does to a
+    // program that's fine: never remembered (see the cache below).
+    const cut = (stage) => stage && (stage.signal === "SIGKILL" || stage.status === "TO" || stage.status === "XX");
     return {
+      transient: Boolean(cut(data.compile) || cut(data.run)),
       compileError: compileFailed ? (data.compile.output ?? "").replace(/^chmod: cannot access .*$/gm, "").trim() || "compile failed" : "",
       stdout: data.run?.stdout ?? "",
       stderr: (data.run?.stderr ?? "").replace(/^chmod: cannot access .*\n?/gm, ""),
       code: data.run?.code ?? null,
       status: data.run?.status ?? null,
     };
-  });
+  }, HEAVY.has(language));
 }
 
 // TypeScript and Bash run on the local runner, a fresh container per run,
@@ -298,11 +312,84 @@ async function runSqlOnce(code, setup) {
   }
 }
 
+// ---------------------------------------------------------------- cache
+
+// A program that already ran in this exact sandbox doesn't run again: what
+// came back is kept in .generated/verify-cache, under a hash of the program,
+// its stdin, and the sandbox (Piston's runtimes and the files that set it
+// up). So checking a lesson again after an edit only runs what changed, and
+// a whole course that passed is checked again in seconds. A verifier asks
+// for most programs twice, to see the same output both times, and both
+// answers are kept, in order, so that check is the one made when they ran.
+// Nothing killed or timed out is kept, since a busy sandbox does that to a
+// good program. --no-cache (or VERIFY_CACHE=0) runs everything for real:
+// use it for the last check before a release.
+const CACHE_ON = process.env.VERIFY_CACHE !== "0" && !process.argv.includes("--no-cache");
+const CACHE_DIR = path.join(ROOT, ".generated", "verify-cache");
+const sha = (text) => createHash("sha256").update(text).digest("hex");
+
+function filesUnder(dir) {
+  return readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => (a.name < b.name ? -1 : 1))
+    .flatMap((e) => (e.isDirectory() ? filesUnder(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+}
+
+let stamp;
+/** What the sandbox is, as a hash, or null when it can't be asked. */
+function sandboxStamp() {
+  stamp ??= (async () => {
+    try {
+      const runtimes = await (await fetch(`${PISTON_URL}/runtimes`, { signal: AbortSignal.timeout(5000) })).text();
+      const setup = [path.join(ROOT, "scripts", "setup-piston.mjs"), path.join(ROOT, "lib", "source-file.mjs"), ...filesUnder(path.join(ROOT, "scripts", "piston-extras"))];
+      return sha(runtimes + setup.map((f) => sha(readFileSync(f))).join(""));
+    } catch {
+      return null;
+    }
+  })();
+  return stamp;
+}
+
+const asked = new Map(); // a program's key to how many times this verifier asked for it
+
+async function remembered(language, code, stdin, real) {
+  const sandbox = CACHE_ON ? await sandboxStamp() : null;
+  if (!sandbox) return real();
+  const key = sha(JSON.stringify([sandbox, language, code, stdin ?? ""]));
+  const nth = asked.get(key) ?? 0;
+  asked.set(key, nth + 1);
+  const file = path.join(CACHE_DIR, key.slice(0, 2), `${key}.json`);
+  const read = () => {
+    try {
+      return JSON.parse(readFileSync(file, "utf8"));
+    } catch {
+      return [];
+    }
+  };
+  const kept = read()[nth];
+  if (kept) return kept;
+  const result = await real();
+  if (!result.transient && result.status !== "TO" && result.status !== "XX") {
+    const all = read(); // another run of the same program may have finished meanwhile
+    all[nth] = result;
+    mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${ME}-${serial++}`;
+    writeFileSync(tmp, JSON.stringify(all));
+    renameSync(tmp, file);
+  }
+  return result;
+}
+
 /** Run with retries: a timeout under heavy load is retried before it counts.
-    A course that runs in another's compiler runs as that one (runsAs). */
+    A course that runs in another's compiler runs as that one (runsAs).
+    Piston's runs are remembered (the cache above). */
 export async function run(course, code, stdin) {
   const language = runsAs(course);
   if (language === "sql") return runSqlHere(code, stdin);
+  if (!Object.hasOwn(RUNNER_COURSES, language)) return remembered(language, code, stdin, () => runFresh(language, code, stdin));
+  return runFresh(language, code, stdin);
+}
+
+async function runFresh(language, code, stdin) {
   let last;
   for (let i = 0; i < 3; i++) {
     try {
