@@ -1,0 +1,117 @@
+{
+  "id": "search-on-the-answer",
+  "title": "Searching for an Answer",
+  "section": "Searching",
+  "summary": "Binary search a range of possible answers: check that a yes or no test flips once, find the smallest or largest value that passes, and home in on a decimal.",
+  "intro": "Binary search does not need a list. It needs a row of candidates and a yes or no test whose answers flip exactly once along the row. Learn Python used that to find a shipping capacity. This lesson looks at the condition that makes it legal, the two directions a search can run in, and what to do when the answer is not a whole number.",
+  "steps": [
+    {
+      "title": "A test that flips once",
+      "body": "Some problems ask for the smallest number that is big enough: the least time, the lowest speed, the smallest size. Often the answer is hard to compute directly but easy to **test**: \"would 30 minutes be enough?\" is a short loop.\n\nLine the candidates up in order and write each test result under its candidate. If the results are a run of no followed by a run of yes, the test is **monotonic**, and the answer is the first yes. That row is as good as a sorted list, so binary search finds the flip:\n\n```python\nrow = \"\".join(\"Y\" if x * x >= 50 else \"n\" for x in range(1, 13))\nprint(row)  # nnnnnnnYYYYY\n```\n\nMonotonic means that once a value passes, every larger value passes too. Say why before you search. More time never makes fewer copies. A bigger truck never carries less.\n\nA test that flips twice breaks the search without any error. \"Is the oven hot enough to bake but not burn?\" is no, then yes, then no again, and a search can halve its way into the wrong run.",
+      "example": {
+        "title": "Twenty copies on three machines",
+        "prompt": "Three copy machines take 3, 5, and 8 minutes per copy and run at the same time. Print the test results for 1 to 40 minutes, then binary search for the fewest minutes that give 20 copies.",
+        "code": "def copies_by(minutes, machines):\n    return sum(minutes // m for m in machines)\n\n\nmachines = [3, 5, 8]\nneed = 20\n\nrow = \"\".join(\"Y\" if copies_by(t, machines) >= need else \"n\" for t in range(1, 41))\nprint(row)\n\nlo, hi = 1, need * min(machines)\ntests = 0\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    tests += 1\n    if copies_by(mid, machines) >= need:\n        hi = mid\n    else:\n        lo = mid + 1\n\nprint(f\"{need} copies take {lo} minutes ({tests} tests, range 1 to {need * min(machines)})\")\n",
+        "output": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnYYYYYYYYY\n20 copies take 32 minutes (6 tests, range 1 to 60)",
+        "explanation": "`copies_by` counts whole copies: a machine that takes 5 minutes has made `minutes // 5` of them. The row shows the flip. Every time up to 31 minutes fails and every time from 32 on passes, because more minutes can only add copies.\n\nThe search starts with `lo` at the smallest time worth asking about and `hi` at a time that surely passes: the fastest machine alone makes 20 copies in 60 minutes. A passing `mid` may be the answer, so it stays in the range with `hi = mid`. A failing one is dropped with `lo = mid + 1`.\n\nSix tests settle a range of 60 candidates. With a range of a billion it would take 30."
+      },
+      "practice": {
+        "title": "Pages per hour",
+        "prompt": "A reader has a list of chapters and reads at a steady number of pages per hour. An hour is spent on one chapter only, so a chapter of `p` pages takes `p / speed` hours rounded up. Find the lowest speed that finishes within each time budget.\n\nThe first input line holds the page count of each chapter and the second holds the budgets in hours. Every budget is at least the number of chapters.\n\n1. Finish `hours_at(speed)`. It returns the total hours: the sum of `math.ceil(p / speed)` over the chapters.\n2. Finish `lowest_speed(budget)`. Search speeds from 1 to the longest chapter. A speed passes when `hours_at(speed) <= budget`. Add 1 to `tests` for every speed you test.\n3. Return the speed and the tests.\n\nInput:\n\n```text\n3 6 7 11\n8 4 27\n```\n\nExpected output:\n\n```text\n8 hours: 4 pages an hour (4 tests)\n4 hours: 11 pages an hour (3 tests)\n27 hours: 1 pages an hour (4 tests)\n```",
+        "starter": "import math\n\nchapters = [int(x) for x in input().split()]\n\n\ndef hours_at(speed):\n    # TODO: total hours at this speed\n    return 0\n\n\ndef lowest_speed(budget):\n    lo, hi = 1, max(chapters)\n    tests = 0\n    # TODO: binary search for the lowest speed that passes\n    return hi, tests\n\n\nfor budget in [int(x) for x in input().split()]:\n    speed, tests = lowest_speed(budget)\n    print(f\"{budget} hours: {speed} pages an hour ({tests} tests)\")\n",
+        "solution": "import math\n\nchapters = [int(x) for x in input().split()]\n\n\ndef hours_at(speed):\n    return sum(math.ceil(p / speed) for p in chapters)\n\n\ndef lowest_speed(budget):\n    lo, hi = 1, max(chapters)\n    tests = 0\n    while lo < hi:\n        mid = (lo + hi) // 2\n        tests += 1\n        if hours_at(mid) <= budget:\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo, tests\n\n\nfor budget in [int(x) for x in input().split()]:\n    speed, tests = lowest_speed(budget)\n    print(f\"{budget} hours: {speed} pages an hour ({tests} tests)\")\n",
+        "tests": [
+          {
+            "stdin": "3 6 7 11\n8 4 27\n",
+            "output": "8 hours: 4 pages an hour (4 tests)\n4 hours: 11 pages an hour (3 tests)\n27 hours: 1 pages an hour (4 tests)"
+          },
+          {
+            "stdin": "30 11 23 4 20\n5 6 10\n",
+            "output": "5 hours: 30 pages an hour (4 tests)\n6 hours: 23 pages an hour (5 tests)\n10 hours: 11 pages an hour (5 tests)"
+          },
+          {
+            "stdin": "250 400 120 365 90 610\n40 12 6 1000\n",
+            "output": "40 hours: 50 pages an hour (10 tests)\n12 hours: 200 pages an hour (9 tests)\n6 hours: 610 pages an hour (9 tests)\n1000 hours: 2 pages an hour (10 tests)"
+          }
+        ],
+        "hints": [
+          "A faster reader never needs more hours, so the results over the speeds are a run of no and then a run of yes.",
+          "The loop is the example's: `while lo < hi:`, a passing `mid` kept with `hi = mid`, a failing one dropped with `lo = mid + 1`.",
+          "Return `lo`. When the loop ends `lo` and `hi` are the same speed."
+        ]
+      }
+    },
+    {
+      "title": "The largest value that passes",
+      "body": "Other problems run the opposite way. They ask for the largest value that still passes, and the test results are a run of yes followed by a run of no. The answer is the last yes.\n\nTwo fences make this search hard to get wrong. Keep `lo` at a value known to pass and `hi` at a value known to fail, and move them together until they are neighbors:\n\n```python\ndef last_true(lo, hi, test):\n    while hi - lo > 1:\n        mid = (lo + hi) // 2\n        if test(mid):\n            lo = mid\n        else:\n            hi = mid\n    return lo\n\n\nprint(last_true(0, 100, lambda x: x * x <= 50))  # 7\n```\n\nThe invariant is \"`lo` passes and `hi` fails\". Each pass tests a value strictly between them and moves one fence onto it, so the invariant survives and the gap shrinks. When the gap is 1, `lo` is the last yes and `hi` is the first no.\n\nThere is no `+ 1` or `- 1` to remember. The cost is that you must start with a real pass and a real fail, so check the two ends before you trust them.",
+      "example": {
+        "title": "Integer square root",
+        "prompt": "Find the largest whole number whose square is at most n, count the tests, and check the result against a brute force on every n below 2,000.",
+        "code": "def isqrt_slow(n):\n    x = 0\n    while (x + 1) * (x + 1) <= n:\n        x += 1\n    return x\n\n\ndef isqrt_fast(n):\n    lo, hi = 0, n + 1\n    tests = 0\n    while hi - lo > 1:\n        mid = (lo + hi) // 2\n        tests += 1\n        if mid * mid <= n:\n            lo = mid\n        else:\n            hi = mid\n    return lo, tests\n\n\nfor n in [36, 37, 10**6, 10**12, 2 * 10**18]:\n    root, tests = isqrt_fast(n)\n    print(f\"isqrt({n}) = {root} in {tests} tests\")\n\nwrong = [n for n in range(2000) if isqrt_fast(n)[0] != isqrt_slow(n)]\nprint(\"disagreements:\", wrong)\n",
+        "output": "isqrt(36) = 6 in 5 tests\nisqrt(37) = 6 in 5 tests\nisqrt(1000000) = 1000 in 20 tests\nisqrt(1000000000000) = 1000000 in 40 tests\nisqrt(2000000000000000000) = 1414213562 in 61 tests\ndisagreements: []",
+        "explanation": "The fences start at 0, whose square is at most any n, and at n + 1, whose square is always more than n. So the invariant is true before the first pass, even for n = 0 and n = 1.\n\n36 and 37 both give 6, since 7 × 7 is 49. The count of tests follows log₂ of n: 20 for a million, 40 for 10^12, and 61 for 2 × 10^18, whose root has ten digits. The brute force would count up to 1,414,213,562 one step at a time.\n\nThe check over every n below 2,000 comes back empty. It covers the perfect squares and the numbers just before and after them, which is where a wrong comparison would show."
+      },
+      "practice": {
+        "title": "Rows of a staircase",
+        "prompt": "A staircase of blocks has 1 block in its first row, 2 in the second, 3 in the third, and so on. A staircase with `k` full rows uses `k * (k + 1) // 2` blocks. Find the most full rows you can build from `n` blocks.\n\nThe input is one line of block counts.\n\n1. Finish `full_rows(n)`. Keep `lo` at a row count that fits and `hi` at one that does not. 0 rows always fit and `n + 1` rows never do.\n2. While the two are not neighbors, test the middle: `mid` rows fit when `mid * (mid + 1) // 2 <= n`. Add 1 to `tests` for each test.\n3. Return `lo` and the tests.\n\nInput:\n\n```text\n5 8 10\n```\n\nExpected output:\n\n```text\n5 blocks: 2 full rows (3 tests)\n8 blocks: 3 full rows (3 tests)\n10 blocks: 4 full rows (4 tests)\n```",
+        "starter": "def full_rows(n):\n    lo, hi = 0, n + 1\n    tests = 0\n    # TODO: move the two fences together\n    return lo, tests\n\n\nfor n in [int(x) for x in input().split()]:\n    rows, tests = full_rows(n)\n    print(f\"{n} blocks: {rows} full rows ({tests} tests)\")\n",
+        "solution": "def full_rows(n):\n    lo, hi = 0, n + 1\n    tests = 0\n    while hi - lo > 1:\n        mid = (lo + hi) // 2\n        tests += 1\n        if mid * (mid + 1) // 2 <= n:\n            lo = mid\n        else:\n            hi = mid\n    return lo, tests\n\n\nfor n in [int(x) for x in input().split()]:\n    rows, tests = full_rows(n)\n    print(f\"{n} blocks: {rows} full rows ({tests} tests)\")\n",
+        "tests": [
+          {
+            "stdin": "5 8 10\n",
+            "output": "5 blocks: 2 full rows (3 tests)\n8 blocks: 3 full rows (3 tests)\n10 blocks: 4 full rows (4 tests)"
+          },
+          {
+            "stdin": "1 2 3 1000000\n",
+            "output": "1 blocks: 1 full rows (1 tests)\n2 blocks: 1 full rows (2 tests)\n3 blocks: 2 full rows (2 tests)\n1000000 blocks: 1413 full rows (20 tests)"
+          },
+          {
+            "stdin": "55 54 1000000000000\n",
+            "output": "55 blocks: 10 full rows (6 tests)\n54 blocks: 9 full rows (6 tests)\n1000000000000 blocks: 1414213 full rows (40 tests)"
+          }
+        ],
+        "hints": [
+          "The loop condition is `while hi - lo > 1:`. It stops when the fences are neighbors.",
+          "A middle that fits becomes the new `lo`. A middle that does not becomes the new `hi`. Neither gets a `+ 1` or `- 1`."
+        ]
+      }
+    },
+    {
+      "title": "Answers that are not whole numbers",
+      "body": "When the answer is a decimal, the two fences can never become neighbors. Between any two floats there is another one. So the loop needs a different stop.\n\nEach pass halves the gap between `lo` and `hi`. Ten passes shrink it about a thousand times, and 50 passes shrink it by a factor of 2^50, which is about 10^15. So run a fixed number of passes and stop. This is **bisection**:\n\n```python\nlo, hi = 0.0, 2.0\nfor _ in range(50):\n    mid = (lo + hi) / 2\n    if mid * mid <= 2:\n        lo = mid\n    else:\n        hi = mid\nprint(f\"{lo:.6f}\")  # 1.414214\n```\n\nThe invariant is the same as for whole numbers: `lo` passes and `hi` fails. Only the stop changed, and `/` replaced `//`.\n\nA `for` loop with a fixed count cannot run forever. A loop written as `while hi - lo > 0.000001` can, when the numbers are so large that floats that close together do not exist. The result is an approximation, so print it rounded to the digits you can trust.",
+      "example": {
+        "title": "Square roots by bisection",
+        "prompt": "Find square roots to six decimals with 50 passes of bisection, show how fast the gap closes, and print math.sqrt beside each result.",
+        "code": "import math\n\n\ndef sqrt_bisect(x, passes=50):\n    lo, hi = 0.0, max(1.0, x)\n    for _ in range(passes):\n        mid = (lo + hi) / 2\n        if mid * mid <= x:\n            lo = mid\n        else:\n            hi = mid\n    return lo\n\n\nfor passes in [5, 10, 20, 50]:\n    print(f\"{passes} passes: sqrt(2) is about {sqrt_bisect(2, passes):.6f}\")\n\nfor x in [10, 0.25, 12345.678]:\n    print(f\"sqrt({x}) = {sqrt_bisect(x):.6f}, math.sqrt gives {math.sqrt(x):.6f}\")\n",
+        "output": "5 passes: sqrt(2) is about 1.375000\n10 passes: sqrt(2) is about 1.414062\n20 passes: sqrt(2) is about 1.414213\n50 passes: sqrt(2) is about 1.414214\nsqrt(10) = 3.162278, math.sqrt gives 3.162278\nsqrt(0.25) = 0.500000, math.sqrt gives 0.500000\nsqrt(12345.678) = 111.111107, math.sqrt gives 111.111107",
+        "explanation": "After 5 passes the gap is still 2 / 32, and the result, 1.375, is wrong in its first decimal. After 10 passes it is right to three decimals, after 20 to five, and by 50 it matches `math.sqrt` in every digit printed.\n\nThe upper fence is `max(1.0, x)` for a reason. For numbers below 1 the square root is larger than the number: the root of 0.25 is 0.5. Starting `hi` at 0.25 would put the answer outside the fences, the invariant would be false from the first pass, and the search would return 0.25. Checking the two ends is the part of this method that needs thought.\n\nThe same loop solves any equation where one side only grows: put the test in the `if`."
+      },
+      "practice": {
+        "title": "Cutting ribbon",
+        "prompt": "A shop has ribbons of several lengths and needs a number of pieces that are all the same length. Find the longest piece length that gives enough pieces.\n\nThe first input line holds the ribbon lengths in meters and the second holds the numbers of pieces wanted.\n\n1. Finish `pieces(length)`. A ribbon of `r` meters gives `int(r // length)` whole pieces. Return the total over all ribbons.\n2. Finish `longest_piece(k)`. Keep `lo` at a length that gives at least `k` pieces and `hi` at one that does not. Start with `lo = 0.0` and `hi = max(ribbons) + 1`.\n3. Run 60 passes: test the middle, move `lo` to it when `pieces(mid) >= k`, and `hi` otherwise. Return `lo`.\n\nThe starter prints each length with 2 decimals.\n\nInput:\n\n```text\n8.02 7.43 4.57 5.39\n9 4 1\n```\n\nExpected output:\n\n```text\n9 pieces: 2.48 m each\n4 pieces: 4.57 m each\n1 pieces: 8.02 m each\n```",
+        "starter": "ribbons = [float(x) for x in input().split()]\n\n\ndef pieces(length):\n    # TODO: how many whole pieces of this length the ribbons give\n    return 0\n\n\ndef longest_piece(k):\n    lo, hi = 0.0, max(ribbons) + 1\n    # TODO: 60 passes of bisection\n    return lo\n\n\nfor k in [int(x) for x in input().split()]:\n    print(f\"{k} pieces: {longest_piece(k):.2f} m each\")\n",
+        "solution": "ribbons = [float(x) for x in input().split()]\n\n\ndef pieces(length):\n    return sum(int(r // length) for r in ribbons)\n\n\ndef longest_piece(k):\n    lo, hi = 0.0, max(ribbons) + 1\n    for _ in range(60):\n        mid = (lo + hi) / 2\n        if pieces(mid) >= k:\n            lo = mid\n        else:\n            hi = mid\n    return lo\n\n\nfor k in [int(x) for x in input().split()]:\n    print(f\"{k} pieces: {longest_piece(k):.2f} m each\")\n",
+        "tests": [
+          {
+            "stdin": "8.02 7.43 4.57 5.39\n9 4 1\n",
+            "output": "9 pieces: 2.48 m each\n4 pieces: 4.57 m each\n1 pieces: 8.02 m each"
+          },
+          {
+            "stdin": "10 10 10\n3 4 7\n",
+            "output": "3 pieces: 10.00 m each\n4 pieces: 5.00 m each\n7 pieces: 3.33 m each"
+          },
+          {
+            "stdin": "2.5 9.75 6.1 3.3 12.4\n6 12 30 50\n",
+            "output": "6 pieces: 4.13 m each\n12 pieces: 2.48 m each\n30 pieces: 1.08 m each\n50 pieces: 0.65 m each"
+          }
+        ],
+        "hints": [
+          "Longer pieces can only mean fewer of them, so the test results are a run of yes and then a run of no.",
+          "The loop is `for _ in range(60):` with `mid = (lo + hi) / 2`, a real division.",
+          "`mid` is never 0 inside the loop, because `hi` starts above 0, so `r // mid` is safe."
+        ]
+      }
+    }
+  ],
+  "recap": "- Binary search works on any row of candidates whose yes or no test flips once. Say why the test is monotonic before you search.\n- Smallest value that passes: `lo` at the smallest candidate, `hi` at one that surely passes, `while lo < hi`, `hi = mid` on a pass and `lo = mid + 1` on a fail.\n- Largest value that passes: keep `lo` passing and `hi` failing, loop `while hi - lo > 1`, and move a fence onto `mid`. The answer is `lo`.\n- Check both ends before trusting them. A fence on the wrong side makes the invariant false from the start.\n- A range of n candidates costs about log₂ n tests, so the total is the cost of one test times that.\n- For a decimal answer run a fixed number of passes, 50 or 60, and print the result rounded."
+}

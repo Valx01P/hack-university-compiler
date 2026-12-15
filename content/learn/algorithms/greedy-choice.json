@@ -1,0 +1,117 @@
+{
+  "id": "greedy-choice",
+  "title": "The Greedy Choice",
+  "section": "Greedy Algorithms",
+  "summary": "Build an answer one choice at a time with a rule that never looks back, and learn the argument that shows a rule is safe.",
+  "intro": "A **greedy algorithm** builds its answer one choice at a time. At every step it takes whatever looks best right now, by one fixed rule, and it never takes a choice back. That makes greedy code short and fast: usually a sort and a single pass. It also makes it risky, because a rule that sounds sensible can be wrong. This lesson writes two greedy algorithms, shows the argument that proves a rule safe, and then puts three rules for the same problem in front of a brute force judge.",
+  "steps": [
+    {
+      "title": "One rule, never undone",
+      "body": "A cashier giving change does not search through combinations of coins. They follow one rule: hand over the largest coin that still fits, and repeat with what is left.\n\n```python\ncents = 68\nfor coin in [25, 10, 5, 1]:\n    while cents >= coin:\n        cents -= coin\n        print(\"hand over\", coin)\n```\n\nThat loop has the three marks of a greedy algorithm:\n\n- **A rule** that ranks the options: the biggest coin first.\n- **A commitment**: a coin handed over is never taken back.\n- **A smaller problem** left behind: the same question for fewer cents.\n\nBecause nothing is undone, the cost is tiny. `divmod(cents, coin)` gives the number of coins of one size and the cents left over in one step, so the work is one division for each kind of coin, however large the amount.\n\nWhat the rule does not come with is a promise that its answer is the best one. With these four coins it happens to use the fewest coins every time. That is a fact about 25, 10, 5, and 1, not about greedy rules.",
+      "example": {
+        "title": "Change with the fewest coins",
+        "prompt": "Make change for four amounts with the largest coin first, and print the coins handed over.",
+        "code": "COINS = [25, 10, 5, 1]\n\n\ndef make_change(cents):\n    used = []\n    for coin in COINS:\n        count, cents = divmod(cents, coin)\n        used += [coin] * count\n    return used\n\n\nfor cents in [68, 41, 30, 99]:\n    used = make_change(cents)\n    print(f\"{cents}: {len(used)} coins:\", *used)\n",
+        "output": "68: 7 coins: 25 25 10 5 1 1 1\n41: 4 coins: 25 10 5 1\n30: 2 coins: 25 5\n99: 9 coins: 25 25 25 10 10 1 1 1 1",
+        "explanation": "For 68 cents, `divmod(68, 25)` is 2 quarters with 18 left, then 1 dime with 8 left, 1 nickel with 3 left, and 3 pennies. Seven coins, and no other way to make 68 uses fewer.\n\nThe order of `COINS` is the whole rule. Listed smallest first, the same loop would pay 68 cents in 68 pennies. The function never compares two answers. It makes four decisions, one for each kind of coin, and each one is final."
+      },
+      "practice": {
+        "title": "Notes from a cash machine",
+        "prompt": "A cash machine pays out with the largest notes first. Work out the notes for each amount.\n\nThe first input line holds the notes the machine is loaded with, in any order. The second holds the amounts to pay.\n\n1. Finish `pay_out(notes, amount)`. Go through the notes from the largest to the smallest.\n2. For each note, use `divmod` to find how many fit and what is left, and add that many copies of the note to `used`.\n3. Return `used` and the amount left over that the notes could not cover.\n\nThe starter prints one line per amount.\n\nInput:\n\n```text\n20 100 10 50\n380 70 45\n```\n\nExpected output:\n\n```text\n380: 6 used, 0 left over: 100 100 100 50 20 10\n70: 2 used, 0 left over: 50 20\n45: 2 used, 5 left over: 20 20\n```",
+        "starter": "def pay_out(notes, amount):\n    used = []\n    # TODO: largest note first, as many of each as fit\n    return used, amount\n\n\nnotes = [int(x) for x in input().split()]\nfor amount in [int(x) for x in input().split()]:\n    used, left = pay_out(notes, amount)\n    print(f\"{amount}: {len(used)} used, {left} left over:\", *used)\n",
+        "solution": "def pay_out(notes, amount):\n    used = []\n    for note in sorted(notes, reverse=True):\n        count, amount = divmod(amount, note)\n        used += [note] * count\n    return used, amount\n\n\nnotes = [int(x) for x in input().split()]\nfor amount in [int(x) for x in input().split()]:\n    used, left = pay_out(notes, amount)\n    print(f\"{amount}: {len(used)} used, {left} left over:\", *used)\n",
+        "tests": [
+          {
+            "stdin": "20 100 10 50\n380 70 45\n",
+            "output": "380: 6 used, 0 left over: 100 100 100 50 20 10\n70: 2 used, 0 left over: 50 20\n45: 2 used, 5 left over: 20 20"
+          },
+          {
+            "stdin": "1 5 2\n9 4 13\n",
+            "output": "9: 3 used, 0 left over: 5 2 2\n4: 2 used, 0 left over: 2 2\n13: 4 used, 0 left over: 5 5 2 1"
+          },
+          {
+            "stdin": "500 200 100\n1300 250\n",
+            "output": "1300: 4 used, 0 left over: 500 500 200 100\n250: 1 used, 50 left over: 200"
+          }
+        ],
+        "hints": [
+          "The notes arrive in any order, and the rule needs the largest first: loop over `sorted(notes, reverse=True)`.",
+          "`count, amount = divmod(amount, note)` updates what is left as it counts, and `used += [note] * count` adds the notes."
+        ]
+      }
+    },
+    {
+      "title": "The most meetings in one room",
+      "body": "One room, a list of meetings with a start and an end, and no two may overlap. How many can you host? Trying every subset of n meetings is 2^n candidates. A greedy rule does it with a sort:\n\n1. Sort the meetings by **end time**.\n2. Take each meeting that starts at or after the moment the room is free.\n\n```diagram meetings-timeline\nEight meetings sorted by end time. The three taken are the ones that start once the room is free.\n```\n\nWhy is the earliest end safe? Call the meeting that ends first E. Take any best schedule, and call its first meeting F. E ends no later than F, so if you swap F out and E in, E cannot run into the rest of the schedule. The schedule is still valid and just as large. So some best schedule starts with E, and the same reasoning applies again to the meetings that start after E ends.\n\nThat is an **exchange argument**: swap the greedy choice into a best answer and show that nothing gets worse. A greedy rule with an exchange argument is proved. A rule without one is a guess.",
+      "example": {
+        "title": "Booking the room",
+        "prompt": "Sort eight meetings by end time, take each one that starts once the room is free, and print the decision made for every meeting.",
+        "code": "def most_meetings(meetings):\n    chosen = []\n    free_at = 0\n    for start, end in sorted(meetings, key=lambda m: m[1]):\n        if start >= free_at:\n            chosen.append((start, end))\n            free_at = end\n            print(f\"({start}, {end}) taken, room free at {free_at}\")\n        else:\n            print(f\"({start}, {end}) skipped\")\n    return chosen\n\n\nschedule = [(3, 9), (1, 4), (5, 9), (0, 6), (8, 11), (3, 5), (6, 10), (5, 7)]\nchosen = most_meetings(schedule)\nprint(len(chosen), \"meetings:\", chosen)\n",
+        "output": "(1, 4) taken, room free at 4\n(3, 5) skipped\n(0, 6) skipped\n(5, 7) taken, room free at 7\n(3, 9) skipped\n(5, 9) skipped\n(6, 10) skipped\n(8, 11) taken, room free at 11\n3 meetings: [(1, 4), (5, 7), (8, 11)]",
+        "explanation": "Sorted by end time, the first meeting is (1, 4), and it is taken. (3, 5) and (0, 6) both start before hour 4, so they are skipped. (5, 7) starts after the room frees, so it is taken, and the room is busy until 7. Only (8, 11) starts late enough after that.\n\n`free_at` is the only thing the pass remembers. Nothing else about the meetings already taken can affect a later one, which is why a single number is enough. A meeting may start at the exact hour the last one ended, since the test is `>=`.\n\nThe cost is the sort, O(n log n), plus one pass. The brute force over subsets would have looked at 2^8 = 256 schedules to find the same three."
+      },
+      "practice": {
+        "title": "Films at a festival",
+        "prompt": "A festival shows films on many screens, and you can watch one at a time. Pick the most films you can see in full.\n\nThe first input line is the number of films. Each line after it holds a title, a start time, and an end time, in minutes.\n\n1. Finish `most_films(films)`. Sort the `(title, start, end)` tuples by end time.\n2. Keep `free_at`, the time your last chosen film ends, starting at 0. Take each film that starts at or after `free_at`, and move `free_at` to its end.\n3. Return the titles you chose, in the order you watch them.\n\nThe starter prints how many films you see and their titles.\n\nInput:\n\n```text\n6\nHeat 0 170\nAlien 60 177\nUp 180 276\nJaws 150 274\nBig 280 384\nRan 200 362\n```\n\nExpected output:\n\n```text\n3 to watch: Heat Up Big\n```",
+        "starter": "def most_films(films):\n    titles = []\n    # TODO: sort by end time, take each film that starts at or after free_at\n    return titles\n\n\nfilms = []\nfor _ in range(int(input())):\n    title, start, end = input().split()\n    films.append((title, int(start), int(end)))\n\ntitles = most_films(films)\nprint(len(titles), \"to watch:\", *titles)\n",
+        "solution": "def most_films(films):\n    titles = []\n    free_at = 0\n    for title, start, end in sorted(films, key=lambda f: f[2]):\n        if start >= free_at:\n            titles.append(title)\n            free_at = end\n    return titles\n\n\nfilms = []\nfor _ in range(int(input())):\n    title, start, end = input().split()\n    films.append((title, int(start), int(end)))\n\ntitles = most_films(films)\nprint(len(titles), \"to watch:\", *titles)\n",
+        "tests": [
+          {
+            "stdin": "6\nHeat 0 170\nAlien 60 177\nUp 180 276\nJaws 150 274\nBig 280 384\nRan 200 362\n",
+            "output": "3 to watch: Heat Up Big"
+          },
+          {
+            "stdin": "5\nEpic 0 600\nA 10 100\nB 100 200\nC 200 300\nD 300 400\n",
+            "output": "4 to watch: A B C D"
+          },
+          {
+            "stdin": "3\nOne 30 90\nTwo 0 100\nThree 60 120\n",
+            "output": "1 to watch: One"
+          }
+        ],
+        "hints": [
+          "The end time is the third field, so the sort key is `lambda f: f[2]`.",
+          "Unpack in the loop header: `for title, start, end in sorted(...)`.",
+          "A film is taken when `start >= free_at`. Taking it sets `free_at = end`."
+        ]
+      }
+    },
+    {
+      "title": "Putting rules in front of a judge",
+      "body": "Earliest end is not the only rule that sounds right for the meeting room. Take the meeting that **starts** first, so the room is never idle. Or take the **shortest** meeting first, so each one blocks as little time as possible. All three are one sort key each:\n\n```python\nmeetings = [(0, 6), (1, 4), (5, 7)]\nprint(sorted(meetings, key=lambda m: m[0]))         # by start\nprint(sorted(meetings, key=lambda m: m[1] - m[0]))  # by length\nprint(sorted(meetings, key=lambda m: m[1]))         # by end\n```\n\nTo find out which rules are wrong, bring back the judge from the start of the course. A brute force can try every group of meetings, largest groups first, and return the size of the first group in which no two meetings clash. `itertools.combinations(meetings, size)` gives every group of one size. It is slow, 2^n groups in all, and it cannot be wrong.\n\nThen run each rule beside the judge on small schedules. One schedule where a rule comes up short is a **counterexample**, and one counterexample is enough to throw the rule out.",
+      "example": {
+        "title": "Three rules, three schedules",
+        "prompt": "Run the three rules on three schedules and print each count beside the best possible, found by trying every group of meetings.",
+        "code": "from itertools import combinations\n\n\ndef clash(a, b):\n    return a[0] < b[1] and b[0] < a[1]\n\n\ndef greedy(meetings, key):\n    taken = []\n    for m in sorted(meetings, key=key):\n        if not any(clash(m, t) for t in taken):\n            taken.append(m)\n    return len(taken)\n\n\ndef best(meetings):\n    for size in range(len(meetings), 0, -1):\n        for group in combinations(meetings, size):\n            if not any(clash(a, b) for a, b in combinations(group, 2)):\n                return size\n    return 0\n\n\nrules = {\n    \"earliest start\": lambda m: m[0],\n    \"shortest\": lambda m: m[1] - m[0],\n    \"earliest end\": lambda m: m[1],\n}\nschedules = [\n    [(0, 6), (1, 4), (5, 7), (8, 11)],\n    [(1, 5), (4, 6), (5, 9)],\n    [(3, 9), (1, 4), (5, 9), (0, 6), (8, 11), (3, 5), (6, 10), (5, 7)],\n]\nfor schedule in schedules:\n    counts = [f\"{name} {greedy(schedule, key)}\" for name, key in rules.items()]\n    print(f\"best {best(schedule)}:\", \", \".join(counts))\n",
+        "output": "best 3: earliest start 2, shortest 3, earliest end 3\nbest 2: earliest start 2, shortest 1, earliest end 2\nbest 3: earliest start 2, shortest 3, earliest end 3",
+        "explanation": "On the first schedule the earliest start rule takes (0, 6), which blocks both (1, 4) and (5, 7). It hosts 2 where 3 are possible. On the second, the shortest meeting is (4, 6), and it overlaps both of the others, so that rule hosts 1 where 2 are possible. Each of those rules is now known to be wrong, whatever it does elsewhere.\n\nEarliest end matches the judge on all three. That agreement is evidence, not proof: three schedules cannot speak for every schedule. What settles it is the exchange argument, which covers every input at once. The judge is how you kill a bad rule quickly, and the argument is how you trust a good one.\n\n`greedy` checks a meeting against everything already taken, since a rule that does not sort by end time cannot get by with one `free_at` number."
+      },
+      "practice": {
+        "title": "Write the judge",
+        "prompt": "Three greedy rules for the meeting room are given. Write the brute force that judges them.\n\nThe first input line is the number of meetings. Each line after it holds a start and an end.\n\n1. Finish `best(meetings)`. Try every group size from `len(meetings)` down to 1.\n2. For each size, go through `combinations(meetings, size)`. A group is valid when no two of its meetings clash: check every pair in the group with `clash`.\n3. Return the size of the first valid group. Return 0 when there are no meetings.\n\nThe starter prints the best possible count, then each rule's count and how far it falls short.\n\nInput:\n\n```text\n5\n0 20\n2 9\n8 11\n10 15\n16 19\n```\n\nExpected output:\n\n```text\nbest possible: 3\nearliest start: 1, short by 2\nshortest: 2, short by 1\nearliest end: 3, short by 0\n```",
+        "starter": "from itertools import combinations\n\n\ndef clash(a, b):\n    return a[0] < b[1] and b[0] < a[1]\n\n\ndef greedy(meetings, key):\n    taken = []\n    for m in sorted(meetings, key=key):\n        if not any(clash(m, t) for t in taken):\n            taken.append(m)\n    return len(taken)\n\n\ndef best(meetings):\n    # TODO: the size of the largest group with no clash, trying every group\n    return 0\n\n\nmeetings = []\nfor _ in range(int(input())):\n    start, end = input().split()\n    meetings.append((int(start), int(end)))\n\ntop = best(meetings)\nprint(\"best possible:\", top)\nrules = {\n    \"earliest start\": lambda m: m[0],\n    \"shortest\": lambda m: m[1] - m[0],\n    \"earliest end\": lambda m: m[1],\n}\nfor name, key in rules.items():\n    got = greedy(meetings, key)\n    print(f\"{name}: {got}, short by {top - got}\")\n",
+        "solution": "from itertools import combinations\n\n\ndef clash(a, b):\n    return a[0] < b[1] and b[0] < a[1]\n\n\ndef greedy(meetings, key):\n    taken = []\n    for m in sorted(meetings, key=key):\n        if not any(clash(m, t) for t in taken):\n            taken.append(m)\n    return len(taken)\n\n\ndef best(meetings):\n    for size in range(len(meetings), 0, -1):\n        for group in combinations(meetings, size):\n            if not any(clash(a, b) for a, b in combinations(group, 2)):\n                return size\n    return 0\n\n\nmeetings = []\nfor _ in range(int(input())):\n    start, end = input().split()\n    meetings.append((int(start), int(end)))\n\ntop = best(meetings)\nprint(\"best possible:\", top)\nrules = {\n    \"earliest start\": lambda m: m[0],\n    \"shortest\": lambda m: m[1] - m[0],\n    \"earliest end\": lambda m: m[1],\n}\nfor name, key in rules.items():\n    got = greedy(meetings, key)\n    print(f\"{name}: {got}, short by {top - got}\")\n",
+        "tests": [
+          {
+            "stdin": "5\n0 20\n2 9\n8 11\n10 15\n16 19\n",
+            "output": "best possible: 3\nearliest start: 1, short by 2\nshortest: 2, short by 1\nearliest end: 3, short by 0"
+          },
+          {
+            "stdin": "7\n0 4\n3 5\n4 8\n7 9\n8 12\n11 13\n12 16\n",
+            "output": "best possible: 4\nearliest start: 4, short by 0\nshortest: 3, short by 1\nearliest end: 4, short by 0"
+          },
+          {
+            "stdin": "4\n1 2\n2 3\n3 4\n4 5\n",
+            "output": "best possible: 4\nearliest start: 4, short by 0\nshortest: 4, short by 0\nearliest end: 4, short by 0"
+          }
+        ],
+        "hints": [
+          "The sizes to try are `range(len(meetings), 0, -1)`, so the first valid group found is the largest.",
+          "`combinations(group, 2)` gives every pair inside a group. The group is valid when `not any(clash(a, b) for a, b in ...)`.",
+          "Return from inside the loops as soon as a valid group turns up."
+        ]
+      }
+    }
+  ],
+  "recap": "- A greedy algorithm makes one choice at a time by a fixed rule and never undoes a choice. It is usually a sort plus one pass.\n- Largest coin first gives the fewest coins for 25, 10, 5, and 1. That is a property of those coins, not of the rule.\n- To host the most meetings in one room, sort by end time and take each meeting that starts once the room is free: O(n log n).\n- An exchange argument proves a greedy rule: swap the greedy choice into any best answer and show the answer is no worse.\n- Judge a rule against a brute force on small inputs. One counterexample rejects it. Agreement is evidence, and only the argument is proof."
+}

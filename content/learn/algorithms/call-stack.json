@@ -1,0 +1,116 @@
+{
+  "id": "call-stack",
+  "title": "Recursion and the Call Stack",
+  "section": "Recursion",
+  "summary": "See the frames a recursion leaves waiting, choose between work before the call and after it, and keep the depth small.",
+  "intro": "Half of what is left in this course is recursion in some form: merge sort and quicksort, backtracking, depth-first search, dynamic programming. You wrote recursive functions in Learn Python, with a base case and a call on a smaller input. To reason about what they cost, you need to see what Python keeps while a recursion runs. This lesson opens the call stack: what a waiting call holds, why the order of the lines around the call matters, and why depth is a cost of its own.",
+  "steps": [
+    {
+      "title": "The stack Python keeps for you",
+      "body": "A recursive call waits until the call it made returns. What waits is a **frame**: the call's own copy of its arguments and local variables, and the place in the code to carry on from. Two calls of the same function have two frames, so each has its own `i`.\n\n```python\ndef total(nums, i):\n    if i == len(nums):\n        return 0\n    return nums[i] + total(nums, i + 1)\n\n\nprint(total([4, 7, 1], 0))  # 12\n```\n\n```diagram call-stack\nCalls go down, and each frame waits with its own item. Answers come back up, newest frame first.\n```\n\nThe frame for index 0 cannot finish its addition until the frame for index 1 returns, and that one waits for index 2. The newest frame always finishes first. That is a stack: a call pushes a frame, and a return pops one.\n\nSo you can run a recursion by hand with a list as the stack. Push what each frame waits with on the way down. At the base case, start popping and combine each frame with the answer so far.",
+      "example": {
+        "title": "A recursion run by hand",
+        "prompt": "Add up a list with a recursive function, then again with a loop that keeps its own stack of waiting frames and prints the stack after every call and every return.",
+        "code": "def total(nums, i):\n    if i == len(nums):\n        return 0\n    return nums[i] + total(nums, i + 1)\n\n\ndef total_by_hand(nums):\n    stack = []\n    for i in range(len(nums)):\n        stack.append(nums[i])\n        print(\"call  \", stack)\n    result = 0\n    print(\"base  \", result)\n    while stack:\n        result += stack.pop()\n        print(\"return\", result, stack)\n    return result\n\n\nnums = [4, 7, 1, 8]\nby_hand = total_by_hand(nums)\nprint(f\"recursive: {total(nums, 0)}, by hand: {by_hand}\")\n",
+        "output": "call   [4]\ncall   [4, 7]\ncall   [4, 7, 1]\ncall   [4, 7, 1, 8]\nbase   0\nreturn 8 [4, 7, 1]\nreturn 9 [4, 7]\nreturn 16 [4]\nreturn 20 []\nrecursive: 20, by hand: 20",
+        "explanation": "The four `call` lines are the recursion going down. Each call pushes the item its frame will add once the rest is known, so the stack grows to four waiting frames. Nothing has been added yet.\n\nThe base case answers 0. Then the returns come back in reverse: the frame holding 8 pops first and makes 8, the frame holding 1 makes 9, then 16, then 20. The last `return` line shows an empty stack, which is when the first call hands back its answer.\n\n`total` does the same thing without a list of its own. Python's call stack holds the frames. At the deepest point four calls are alive at once, each paused in the middle of its `return` line."
+      },
+      "practice": {
+        "title": "The largest reading by hand",
+        "prompt": "The starter's `largest(nums, i)` finds the largest reading recursively: the last item is the base case, and every other frame waits with its own item and keeps the larger of it and the answer from the rest. Run it by hand with your own stack.\n\nThe input is one line of numbers.\n\n1. In the first loop of `largest_by_hand`, push `nums[i]`, the item that frame waits with.\n2. In the second loop, pop the newest frame. When its item is larger than `result`, it becomes the new `result`.\n\nThe starter prints the stack after every call and return, and both answers.\n\nInput:\n\n```text\n12 45 7 30 22\n```\n\nExpected output:\n\n```text\ncall   [12]\ncall   [12, 45]\ncall   [12, 45, 7]\ncall   [12, 45, 7, 30]\nbase   22\nreturn 30 [12, 45, 7]\nreturn 30 [12, 45]\nreturn 45 [12]\nreturn 45 []\nrecursive: 45, by hand: 45\n```",
+        "starter": "def largest(nums, i):\n    if i == len(nums) - 1:\n        return nums[i]\n    return max(nums[i], largest(nums, i + 1))\n\n\ndef largest_by_hand(nums):\n    stack = []\n    for i in range(len(nums) - 1):\n        # TODO: push the item this frame waits with\n        print(\"call  \", stack)\n    result = nums[-1]\n    print(\"base  \", result)\n    while stack:\n        # TODO: pop the newest frame and keep the larger value in result\n        print(\"return\", result, stack)\n    return result\n\n\nnums = [int(x) for x in input().split()]\nby_hand = largest_by_hand(nums)\nprint(f\"recursive: {largest(nums, 0)}, by hand: {by_hand}\")\n",
+        "solution": "def largest(nums, i):\n    if i == len(nums) - 1:\n        return nums[i]\n    return max(nums[i], largest(nums, i + 1))\n\n\ndef largest_by_hand(nums):\n    stack = []\n    for i in range(len(nums) - 1):\n        stack.append(nums[i])\n        print(\"call  \", stack)\n    result = nums[-1]\n    print(\"base  \", result)\n    while stack:\n        result = max(result, stack.pop())\n        print(\"return\", result, stack)\n    return result\n\n\nnums = [int(x) for x in input().split()]\nby_hand = largest_by_hand(nums)\nprint(f\"recursive: {largest(nums, 0)}, by hand: {by_hand}\")\n",
+        "tests": [
+          {
+            "stdin": "12 45 7 30 22\n",
+            "output": "call   [12]\ncall   [12, 45]\ncall   [12, 45, 7]\ncall   [12, 45, 7, 30]\nbase   22\nreturn 30 [12, 45, 7]\nreturn 30 [12, 45]\nreturn 45 [12]\nreturn 45 []\nrecursive: 45, by hand: 45"
+          },
+          {
+            "stdin": "9\n",
+            "output": "base   9\nrecursive: 9, by hand: 9"
+          },
+          {
+            "stdin": "3 8 8 2 19 4\n",
+            "output": "call   [3]\ncall   [3, 8]\ncall   [3, 8, 8]\ncall   [3, 8, 8, 2]\ncall   [3, 8, 8, 2, 19]\nbase   4\nreturn 19 [3, 8, 8, 2]\nreturn 19 [3, 8, 8]\nreturn 19 [3, 8]\nreturn 19 [3]\nreturn 19 []\nrecursive: 19, by hand: 19"
+          }
+        ],
+        "hints": [
+          "A call is a push: `stack.append(nums[i])`.",
+          "A return is a pop. `stack.pop()` gives the newest frame's item, and `max(result, ...)` does what the recursive line does with it."
+        ]
+      }
+    },
+    {
+      "title": "Before the call or after it",
+      "body": "Where a line sits around the recursive call decides when it runs. Code **before** the call runs on the way down, in the order the calls are made. Code **after** the call runs on the way back up, newest frame first, so in the reverse order.\n\n```python\ndef walk(n):\n    if n == 0:\n        return\n    print(\"down\", n)\n    walk(n - 1)\n    print(\"up\", n)\n\n\nwalk(3)\n```\n\nThis prints `down 3`, `down 2`, `down 1`, and then `up 1`, `up 2`, `up 3`.\n\nThat reversal is a tool. Some problems hand you their pieces in the wrong order. Dividing a number by 2 again and again gives its binary digits last digit first. Put the digit after the recursive call, and each frame holds its digit back until the frames below it have produced everything that belongs in front.\n\nThe same choice shows up in a `return`. In `rest + piece`, the piece is added after the call returns, so pieces come out in reverse call order. In `piece + rest` they come out in call order.",
+      "example": {
+        "title": "Digits in the right order",
+        "prompt": "Write a number in another base with a loop, which produces the digits backward, and with a recursion that adds each digit after its call returns.",
+        "code": "def digits_loop(n, base):\n    out = []\n    while n > 0:\n        out.append(str(n % base))\n        n //= base\n    return \"\".join(out)\n\n\ndef digits_recursive(n, base):\n    if n < base:\n        return str(n)\n    return digits_recursive(n // base, base) + str(n % base)\n\n\nfor n, base in [(13, 2), (2024, 10), (2024, 8), (2024, 2)]:\n    print(f\"{n} in base {base}: loop {digits_loop(n, base)}, recursion {digits_recursive(n, base)}\")\n",
+        "output": "13 in base 2: loop 1011, recursion 1101\n2024 in base 10: loop 4202, recursion 2024\n2024 in base 8: loop 0573, recursion 3750\n2024 in base 2: loop 00010111111, recursion 11111101000",
+        "explanation": "`n % base` is the last digit of `n` in that base, and `n // base` is the number without it. So both functions meet the digits last one first. The loop appends them as they come and gets every answer backward: 2024 in base 10 comes out as 4202.\n\nThe recursion writes `digits_recursive(n // base, base) + str(n % base)`. The call comes first, so the frame keeps its own digit waiting until the digits in front of it exist, then adds it at the end. 13 in base 2 is 1101, and 2024 in base 8 is 3750.\n\nThe loop could be fixed by reversing its list at the end. The recursion needs no fix, because the call stack already hands things back in reverse."
+      },
+      "practice": {
+        "title": "Chain of command",
+        "prompt": "Each line of a staff list names a person and their boss. Print the chain of command from the top of the company down to a person.\n\nThe first input line is the number of staff lines. Each staff line holds a person and their boss. The last line holds the people to look up.\n\n1. Finish `chain(person)`. The base case is a person who has no boss in the `boss` dict: return a list holding only that person.\n2. Otherwise return the chain of the person's boss with the person added at the end.\n\nThe starter prints each chain with ` > ` between the names.\n\nInput:\n\n```text\n5\nkai mia\nmia ada\nleo ada\nzoe leo\nsam zoe\nkai sam ada\n```\n\nExpected output:\n\n```text\nada > mia > kai\nada > leo > zoe > sam\nada\n```",
+        "starter": "def chain(person):\n    # TODO: the boss's chain first, then this person\n    return []\n\n\nboss = {}\nfor _ in range(int(input())):\n    person, above = input().split()\n    boss[person] = above\n\nfor person in input().split():\n    print(\" > \".join(chain(person)))\n",
+        "solution": "def chain(person):\n    if person not in boss:\n        return [person]\n    return chain(boss[person]) + [person]\n\n\nboss = {}\nfor _ in range(int(input())):\n    person, above = input().split()\n    boss[person] = above\n\nfor person in input().split():\n    print(\" > \".join(chain(person)))\n",
+        "tests": [
+          {
+            "stdin": "5\nkai mia\nmia ada\nleo ada\nzoe leo\nsam zoe\nkai sam ada\n",
+            "output": "ada > mia > kai\nada > leo > zoe > sam\nada"
+          },
+          {
+            "stdin": "1\nbo cy\nbo\n",
+            "output": "cy > bo"
+          },
+          {
+            "stdin": "4\nd c\nc b\nb a\ne a\nd e b\n",
+            "output": "a > b > c > d\na > e\na > b"
+          }
+        ],
+        "hints": [
+          "The walk goes from the person up to the top, and the output wants the top first. So the person's own name goes after the recursive call.",
+          "`chain(boss[person]) + [person]` has the same shape as the example's `digits_recursive(n // base, base) + str(n % base)`."
+        ]
+      }
+    },
+    {
+      "title": "Depth is memory",
+      "body": "Every waiting frame takes memory. A recursion that goes n calls deep uses O(n) space, even when it builds no list. Python also stops a recursion at 1,000 frames with a `RecursionError`. Raising that limit, as you did in Learn Python, makes room for more frames. It does not make them cheaper.\n\nTwo habits keep the cost down. First, pass an index, not a slice. `total(nums[1:])` copies the rest of the list on every call, n(n - 1)/2 items in all, where `total(nums, i + 1)` copies nothing.\n\nSecond, when the problem allows it, split it in **halves**. Each half is half as big, so the chain of waiting frames is only about log₂ n long:\n\n```python\ndef depth(n):\n    if n <= 1:\n        return 1\n    return 1 + depth(n // 2)\n\n\nprint(depth(1000), depth(1_000_000))  # 10 20\n```\n\nHalving does not reduce the number of calls. Adding up n items still takes about 2n of them. It changes how many are alive at the same moment, and that is what the stack has to hold.",
+      "example": {
+        "title": "One at a time or by halves",
+        "prompt": "Add up a list with a recursion that peels off one item for each call and with one that splits the range in half, returning the depth each one reached, at 500 items and at 50,000.",
+        "code": "def total_linear(nums, i):\n    if i == len(nums):\n        return 0, 1\n    rest, depth = total_linear(nums, i + 1)\n    return nums[i] + rest, depth + 1\n\n\ndef total_halves(nums, lo, hi):\n    if hi - lo == 1:\n        return nums[lo], 1\n    mid = (lo + hi) // 2\n    left, left_depth = total_halves(nums, lo, mid)\n    right, right_depth = total_halves(nums, mid, hi)\n    return left + right, 1 + max(left_depth, right_depth)\n\n\nfor n in [500, 50_000]:\n    nums = list(range(n))\n    print(f\"n={n:,}\")\n    try:\n        print(\"  one at a time:\", total_linear(nums, 0))\n    except RecursionError:\n        print(\"  one at a time: RecursionError\")\n    print(\"  by halves:\", total_halves(nums, 0, n))\n",
+        "output": "n=500\n  one at a time: (124750, 501)\n  by halves: (124750, 10)\nn=50,000\n  one at a time: RecursionError\n  by halves: (1249975000, 17)",
+        "explanation": "Each function returns the total and the depth it reached. A frame's depth is 1 more than the deepest call below it, so `total_halves` takes the larger of its two sides.\n\nAt 500 items the two totals match. The first recursion went 501 frames deep, one for each item and one for the base case. The second went 10 deep. At 50,000 items the first one needs 50,001 frames and Python refuses. The second finishes at depth 17, because 50,000 can be halved only about 16 times.\n\n`total_halves` passes `lo` and `hi` and never slices, so it copies nothing. It works on the half-open range from `lo` up to `hi`, and a range of one item is its base case. Merge sort and quicksort get their shallow stacks the same way."
+      },
+      "practice": {
+        "title": "Counting by halves",
+        "prompt": "Count how many readings are 50 or more, by splitting the range in half, and report how deep the recursion went.\n\nThe input is one line of list sizes. For each size the starter builds a list of readings from 0 to 100.\n\n1. Finish `count_high(nums, lo, hi)` for the range from `lo` up to, not including, `hi`. The base case is a range of one item: return 1 or 0 for that item, and a depth of 1.\n2. Otherwise split at `mid = (lo + hi) // 2` and call the function on both halves.\n3. Return the two counts added together, and 1 more than the larger of the two depths.\n\nThe starter prints one line for each size.\n\nInput:\n\n```text\n8 1000 30000\n```\n\nExpected output:\n\n```text\nn=8: 3 readings of 50 or more, depth 4\nn=1,000: 505 readings of 50 or more, depth 11\nn=30,000: 15,148 readings of 50 or more, depth 16\n```",
+        "starter": "def count_high(nums, lo, hi):\n    # TODO: one item is the base case, otherwise split in half\n    return 0, 0\n\n\nfor n in [int(x) for x in input().split()]:\n    nums = [(i * 37) % 101 for i in range(n)]\n    count, depth = count_high(nums, 0, n)\n    print(f\"n={n:,}: {count:,} readings of 50 or more, depth {depth}\")\n",
+        "solution": "def count_high(nums, lo, hi):\n    if hi - lo == 1:\n        return (1 if nums[lo] >= 50 else 0), 1\n    mid = (lo + hi) // 2\n    left, left_depth = count_high(nums, lo, mid)\n    right, right_depth = count_high(nums, mid, hi)\n    return left + right, 1 + max(left_depth, right_depth)\n\n\nfor n in [int(x) for x in input().split()]:\n    nums = [(i * 37) % 101 for i in range(n)]\n    count, depth = count_high(nums, 0, n)\n    print(f\"n={n:,}: {count:,} readings of 50 or more, depth {depth}\")\n",
+        "tests": [
+          {
+            "stdin": "8 1000 30000\n",
+            "output": "n=8: 3 readings of 50 or more, depth 4\nn=1,000: 505 readings of 50 or more, depth 11\nn=30,000: 15,148 readings of 50 or more, depth 16"
+          },
+          {
+            "stdin": "1 2 3\n",
+            "output": "n=1: 0 readings of 50 or more, depth 1\nn=2: 0 readings of 50 or more, depth 2\nn=3: 1 readings of 50 or more, depth 3"
+          },
+          {
+            "stdin": "64 65 4096\n",
+            "output": "n=64: 32 readings of 50 or more, depth 7\nn=65: 32 readings of 50 or more, depth 8\nn=4,096: 2,067 readings of 50 or more, depth 13"
+          }
+        ],
+        "hints": [
+          "The shape is the example's `total_halves`. Only the base case changes: it returns 1 or 0, not the item.",
+          "`1 if nums[lo] >= 50 else 0` is the count for a single item.",
+          "Each call returns two values, so unpack both: `left, left_depth = count_high(nums, lo, mid)`."
+        ]
+      }
+    }
+  ],
+  "recap": "- Every call has its own frame: its arguments, its local variables, and the place to carry on from. Frames wait on the call stack, and the newest one finishes first.\n- A recursion can be run by hand with a list as the stack: push on the way down, pop and combine on the way back.\n- Code before the recursive call runs in call order. Code after it runs in reverse, which puts backward pieces the right way round.\n- Depth is space: n waiting frames cost O(n) memory, and Python stops at 1,000 frames.\n- Pass an index or a range, not a slice, so a call copies nothing.\n- Splitting in halves keeps the depth near log₂ n, even though the number of calls stays about 2n."
+}

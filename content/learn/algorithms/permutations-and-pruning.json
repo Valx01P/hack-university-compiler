@@ -1,0 +1,117 @@
+{
+  "id": "permutations-and-pruning",
+  "title": "Permutations and Pruning",
+  "section": "Backtracking",
+  "summary": "Walk the tree of every order, see how fast n! grows, cut prefixes that already break a rule, and solve N-Queens with three sets.",
+  "intro": "Subsets ask \"in or out?\" for each item. Many problems ask a different question: \"what comes next?\". Seating plans, routes, and schedules are all orders, and the tree of every order is far bigger than the tree of every subset. That makes pruning the whole game. A search over orders is only usable when most of its tree is never walked. This lesson counts the tree, prunes it, and ends with the classic puzzle that shows how much pruning can buy.",
+  "steps": [
+    {
+      "title": "The tree of every order",
+      "body": "A **permutation** is one order of all the items. In Learn Python you generated them by backtracking: loop over every item, skip the ones a `used` list marks as taken, and undo both the mark and the `append` after the recursive call.\n\nThe tree this walks has a different shape from the subsets tree. The root has n branches, one for each item that could go first. Each of those has n - 1 branches for the second place, then n - 2, down to 1. So it has n × (n - 1) × ... × 1 leaves, which is **n factorial**, written n!.\n\n```python\nimport math\n\nfor n in [5, 10, 15]:\n    print(n, 2 ** n, math.factorial(n))\n```\n\nFactorials leave powers of two far behind. Ten items have 1,024 subsets and 3,628,800 orders. Fifteen have 32,768 subsets and about 1.3 × 10^12 orders. Trying every order is practical up to about 10 items and hopeless long before 20.\n\nThere are two pieces of shared state now, `path` and `used`, and each branch must undo both.",
+      "example": {
+        "title": "Orders of three letters",
+        "prompt": "Generate every order of the letters a, b, c, then count the leaves and the calls for 1 to 8 items.",
+        "code": "def orders(items):\n    found = []\n    path = []\n    used = [False] * len(items)\n    calls = 0\n\n    def explore():\n        nonlocal calls\n        calls += 1\n        if len(path) == len(items):\n            found.append(\"\".join(path))\n            return\n        for i in range(len(items)):\n            if used[i]:\n                continue\n            used[i] = True\n            path.append(items[i])\n            explore()\n            path.pop()\n            used[i] = False\n\n    explore()\n    return found, calls\n\n\nfound, calls = orders(\"abc\")\nprint(*found)\nfor n in range(1, 9):\n    found, calls = orders(\"abcdefgh\"[:n])\n    print(f\"n={n}: {len(found):,} orders, {calls:,} calls\")\n",
+        "output": "abc acb bac bca cab cba\nn=1: 1 orders, 2 calls\nn=2: 2 orders, 5 calls\nn=3: 6 orders, 16 calls\nn=4: 24 orders, 65 calls\nn=5: 120 orders, 326 calls\nn=6: 720 orders, 1,957 calls\nn=7: 5,040 orders, 13,700 calls\nn=8: 40,320 orders, 109,601 calls",
+        "explanation": "`explore` takes no index. The depth is `len(path)`, and the loop offers every item that is still unused for the next place. The two lines before the recursive call choose, and the two after it undo them in reverse.\n\nThree letters make 6 orders in 16 calls: 1 root, 3 nodes with one letter placed, 6 with two, and 6 leaves. Each row of the table multiplies the orders by n: 720 for six items, 5,040 for seven, 40,320 for eight. The calls stay under three times the leaves, so n! is the number to watch.\n\nEight items already take 109,601 calls. Twelve would take over a billion."
+      },
+      "practice": {
+        "title": "The podium",
+        "prompt": "A race gives medals to the first `k` finishers. List every possible podium: every way to pick `k` of the runners in order.\n\nThe first input line holds the runners' names. The second holds `k`.\n\n1. Finish `explore()`. When `len(path) == k`, the podium is full: add `\" > \".join(path)` to `found` and return.\n2. Otherwise try every runner who is not `used`: mark the runner, append the name, explore, then undo both.\n\nThe starter prints every podium and then the count. The leaves are now at depth `k`, so there are n × (n - 1) × ... of them, with `k` factors.\n\nInput:\n\n```text\nana bo cy dee\n2\n```\n\nExpected output:\n\n```text\nana > bo\nana > cy\nana > dee\nbo > ana\nbo > cy\nbo > dee\ncy > ana\ncy > bo\ncy > dee\ndee > ana\ndee > bo\ndee > cy\n12 podiums\n```",
+        "starter": "def podiums(runners, k):\n    found = []\n    path = []\n    used = [False] * len(runners)\n\n    def explore():\n        # TODO: save a full podium, otherwise try every unused runner\n        return\n\n    explore()\n    return found\n\n\nrunners = input().split()\nk = int(input())\nfound = podiums(runners, k)\nfor line in found:\n    print(line)\nprint(len(found), \"podiums\")\n",
+        "solution": "def podiums(runners, k):\n    found = []\n    path = []\n    used = [False] * len(runners)\n\n    def explore():\n        if len(path) == k:\n            found.append(\" > \".join(path))\n            return\n        for i in range(len(runners)):\n            if used[i]:\n                continue\n            used[i] = True\n            path.append(runners[i])\n            explore()\n            path.pop()\n            used[i] = False\n\n    explore()\n    return found\n\n\nrunners = input().split()\nk = int(input())\nfound = podiums(runners, k)\nfor line in found:\n    print(line)\nprint(len(found), \"podiums\")\n",
+        "tests": [
+          {
+            "stdin": "ana bo cy dee\n2\n",
+            "output": "ana > bo\nana > cy\nana > dee\nbo > ana\nbo > cy\nbo > dee\ncy > ana\ncy > bo\ncy > dee\ndee > ana\ndee > bo\ndee > cy\n12 podiums"
+          },
+          {
+            "stdin": "kim lee max\n3\n",
+            "output": "kim > lee > max\nkim > max > lee\nlee > kim > max\nlee > max > kim\nmax > kim > lee\nmax > lee > kim\n6 podiums"
+          },
+          {
+            "stdin": "a b c d e\n1\n",
+            "output": "a\nb\nc\nd\ne\n5 podiums"
+          }
+        ],
+        "hints": [
+          "Only the base case changes from the example: the path is complete at length `k`, not at the number of runners.",
+          "Undo in reverse order: `path.pop()` and then `used[i] = False`."
+        ]
+      }
+    },
+    {
+      "title": "Cutting a broken prefix",
+      "body": "Most searches over orders want only the orders that follow a rule. The slow way builds every order and tests each finished one at the leaf. The fast way tests while it builds, and refuses to place an item that breaks the rule:\n\n```python\npath = [3, 5]\nfor x in [1, 4, 6]:\n    if abs(path[-1] - x) <= 1:\n        print(x, \"is cut\")\n    else:\n        print(x, \"may follow\", path[-1])\n```\n\nThe argument for the cut: placing more items never repairs a pair that is already side by side. So no leaf below a broken prefix can be valid, and the whole subtree can go. A cut two levels down a tree of 10 items removes 8! leaves in one step.\n\nTwo details keep the test cheap. Only the newest pair needs checking, because every earlier pair was checked when it was placed. And `if path and ...` guards the first place, where there is no neighbor yet.\n\nBecause the prune only removes orders that fail the rule, a finished path needs no test at all.",
+      "example": {
+        "title": "Neighbors more than one apart",
+        "prompt": "Count the orders of the numbers 1 to n in which no two neighbors differ by 1, first by testing finished orders and then by pruning, for n from 4 to 8.",
+        "code": "def spaced_orders(n, prune):\n    count = 0\n    calls = 0\n    path = []\n    used = [False] * (n + 1)\n\n    def spaced():\n        return all(abs(path[j] - path[j + 1]) > 1 for j in range(n - 1))\n\n    def explore():\n        nonlocal count, calls\n        calls += 1\n        if len(path) == n:\n            if prune or spaced():\n                count += 1\n            return\n        for x in range(1, n + 1):\n            if used[x]:\n                continue\n            if prune and path and abs(path[-1] - x) <= 1:\n                continue\n            used[x] = True\n            path.append(x)\n            explore()\n            path.pop()\n            used[x] = False\n\n    explore()\n    return count, calls\n\n\nfor n in range(4, 9):\n    plain = spaced_orders(n, False)\n    pruned = spaced_orders(n, True)\n    print(f\"n={n}: {plain[0]:,} orders, plain {plain[1]:,} calls, pruned {pruned[1]:,} calls\")\n",
+        "output": "n=4: 2 orders, plain 65 calls, pruned 17 calls\nn=5: 14 orders, plain 326 calls, pruned 70 calls\nn=6: 90 orders, plain 1,957 calls, pruned 379 calls\nn=7: 646 orders, plain 13,700 calls, pruned 2,498 calls\nn=8: 5,242 orders, plain 109,601 calls, pruned 19,185 calls",
+        "explanation": "Both versions count the same orders at every size: 2 for four numbers (2 4 1 3 and its reverse), then 14, 90, 646, and 5,242. Matching counts are the check that the prune cuts nothing valid.\n\nThe plain version walks the whole tree and runs `spaced()` on every leaf. The pruned version skips a number the moment it would sit next to a neighbor one away. For eight numbers that is 19,185 calls in place of 109,601, less than a fifth of the tree, and the pruned version does no work at the leaves.\n\nThe prune did not change the growth, which is still fast. It changed how far you can go before the search is too slow."
+      },
+      "practice": {
+        "title": "Square sums",
+        "prompt": "Arrange the numbers 1 to `n` in a row so that every two neighbors add up to a perfect square, like 8 + 1 = 9. Count the arrangements and the calls.\n\nThe input is one line of values for `n`.\n\n1. Finish `explore()`. When `len(path) == n`, add a copy of `path` to `found` and return.\n2. Otherwise try every unused `x` from 1 to `n`. Skip `x` when the path is not empty and `path[-1] + x` is not in `SQUARES`.\n3. Mark `x`, append it, explore, and undo both.\n\nThe starter prints the count, the calls, and the first arrangement found. Fifteen numbers have about 1.3 × 10^12 orders, and the prune leaves a few hundred calls.\n\nInput:\n\n```text\n15\n```\n\nExpected output:\n\n```text\nn=15: 2 rows in 344 calls\n8 1 15 10 6 3 13 12 4 5 11 14 2 7 9\n```",
+        "starter": "SQUARES = {i * i for i in range(2, 10)}\n\n\ndef square_rows(n):\n    found = []\n    path = []\n    used = [False] * (n + 1)\n    calls = 0\n\n    def explore():\n        nonlocal calls\n        calls += 1\n        # TODO: save a full row, otherwise try every unused x that keeps the rule\n\n    explore()\n    return found, calls\n\n\nfor n in [int(x) for x in input().split()]:\n    found, calls = square_rows(n)\n    print(f\"n={n}: {len(found)} rows in {calls} calls\")\n    if found:\n        print(*found[0])\n",
+        "solution": "SQUARES = {i * i for i in range(2, 10)}\n\n\ndef square_rows(n):\n    found = []\n    path = []\n    used = [False] * (n + 1)\n    calls = 0\n\n    def explore():\n        nonlocal calls\n        calls += 1\n        if len(path) == n:\n            found.append(path[:])\n            return\n        for x in range(1, n + 1):\n            if used[x]:\n                continue\n            if path and path[-1] + x not in SQUARES:\n                continue\n            used[x] = True\n            path.append(x)\n            explore()\n            path.pop()\n            used[x] = False\n\n    explore()\n    return found, calls\n\n\nfor n in [int(x) for x in input().split()]:\n    found, calls = square_rows(n)\n    print(f\"n={n}: {len(found)} rows in {calls} calls\")\n    if found:\n        print(*found[0])\n",
+        "tests": [
+          {
+            "stdin": "15\n",
+            "output": "n=15: 2 rows in 344 calls\n8 1 15 10 6 3 13 12 4 5 11 14 2 7 9"
+          },
+          {
+            "stdin": "14 16 17\n",
+            "output": "n=14: 0 rows in 197 calls\nn=16: 2 rows in 385 calls\n8 1 15 10 6 3 13 12 4 5 11 14 2 7 9 16\nn=17: 2 rows in 446 calls\n16 9 7 2 14 11 5 4 12 13 3 6 10 15 1 8 17"
+          },
+          {
+            "stdin": "3 23\n",
+            "output": "n=3: 0 rows in 6 calls\nn=23: 6 rows in 15162 calls\n2 23 13 12 4 21 15 10 6 19 17 8 1 3 22 14 11 5 20 16 9 7 18"
+          }
+        ],
+        "hints": [
+          "The loop body has two `continue` tests before the choose lines: one for `used[x]`, one for the rule.",
+          "Write the rule as `if path and path[-1] + x not in SQUARES:` so the first number is always allowed.",
+          "Save `path[:]`, a copy. The shared list is empty again when the search ends."
+        ]
+      }
+    },
+    {
+      "title": "N-Queens",
+      "body": "Place n chess queens on an n × n board so that no two share a row, a column, or a diagonal. It is the standard example of pruning, because the way you frame the choices decides the size of the tree.\n\nChoosing any 8 of the 64 squares gives about 4.4 billion candidates. But two queens can never share a row, so decide one row at a time: \"which column does this row's queen take?\". That is a tree with n levels. Columns cannot repeat either, so it is the tree of orders, with 8! = 40,320 leaves. Pruning diagonals as you place cuts it down again.\n\nAll three tests are set lookups. A queen at row `r`, column `c` owns column `c`. Squares on one falling diagonal share `r - c`, and squares on one rising diagonal share `r + c`:\n\n```python\nprint([r - c for r, c in [(0, 1), (1, 2), (2, 3)]])  # [-1, -1, -1]\nprint([r + c for r, c in [(0, 3), (1, 2), (2, 1)]])  # [3, 3, 3]\n```\n\nKeep one set for each. Placing a queen adds to all three, and backing out removes from all three.",
+      "example": {
+        "title": "Counting the solutions",
+        "prompt": "Count the ways to place n queens for n from 4 to 9, one row at a time with a set of taken columns and two sets of taken diagonals, and count the calls.",
+        "code": "def queens(n):\n    count = 0\n    calls = 0\n    cols = set()\n    falling = set()\n    rising = set()\n\n    def place(r):\n        nonlocal count, calls\n        calls += 1\n        if r == n:\n            count += 1\n            return\n        for c in range(n):\n            if c in cols or r - c in falling or r + c in rising:\n                continue\n            cols.add(c)\n            falling.add(r - c)\n            rising.add(r + c)\n            place(r + 1)\n            cols.remove(c)\n            falling.remove(r - c)\n            rising.remove(r + c)\n\n    place(0)\n    return count, calls\n\n\nfor n in range(4, 10):\n    count, calls = queens(n)\n    print(f\"n={n}: {count} solutions in {calls:,} calls\")\n",
+        "output": "n=4: 2 solutions in 17 calls\nn=5: 10 solutions in 54 calls\nn=6: 4 solutions in 153 calls\nn=7: 40 solutions in 552 calls\nn=8: 92 solutions in 2,057 calls\nn=9: 352 solutions in 8,394 calls",
+        "explanation": "`place(r)` tries each column of row `r` and skips any column or diagonal that an earlier queen owns. Reaching `r == n` means every row got a queen with no test failing, so the leaf counts as a solution with nothing left to check.\n\nThe eight queens puzzle has 92 solutions, and the search finds them in 2,057 calls. Testing every order of the columns would visit 40,320 leaves, and testing every choice of 8 squares about 4.4 billion. Each better framing came from a fact about the problem: one queen per row, one per column, then diagonals checked early.\n\nThe three sets are shared state, so each `add` has its `remove` after the recursive call."
+      },
+      "practice": {
+        "title": "Draw a solution",
+        "prompt": "Find every way to place `n` queens, and draw the first one found.\n\nThe input is one number, `n`.\n\n1. Finish `place(r)`. `path[i]` is the column of the queen in row `i`. When `r == n`, add a copy of `path` to `found` and return.\n2. Otherwise try each column `c` from 0 to `n - 1`. Skip it when `c`, `r - c`, or `r + c` is already in its set.\n3. Add to the three sets and append `c` to `path`, call `place(r + 1)`, then undo all four.\n\nThe starter prints the number of solutions and draws the first one with `Q` for a queen and `.` for an empty square, or prints `no solution`.\n\nInput:\n\n```text\n6\n```\n\nExpected output:\n\n```text\n4 solutions\n.Q....\n...Q..\n.....Q\nQ.....\n..Q...\n....Q.\n```",
+        "starter": "def solutions(n):\n    found = []\n    path = []\n    cols = set()\n    falling = set()\n    rising = set()\n\n    def place(r):\n        # TODO: save a full board, otherwise try every safe column of row r\n        return\n\n    place(0)\n    return found\n\n\nn = int(input())\nfound = solutions(n)\nprint(len(found), \"solutions\")\nif found:\n    for c in found[0]:\n        print(\".\" * c + \"Q\" + \".\" * (n - c - 1))\nelse:\n    print(\"no solution\")\n",
+        "solution": "def solutions(n):\n    found = []\n    path = []\n    cols = set()\n    falling = set()\n    rising = set()\n\n    def place(r):\n        if r == n:\n            found.append(path[:])\n            return\n        for c in range(n):\n            if c in cols or r - c in falling or r + c in rising:\n                continue\n            cols.add(c)\n            falling.add(r - c)\n            rising.add(r + c)\n            path.append(c)\n            place(r + 1)\n            path.pop()\n            cols.remove(c)\n            falling.remove(r - c)\n            rising.remove(r + c)\n\n    place(0)\n    return found\n\n\nn = int(input())\nfound = solutions(n)\nprint(len(found), \"solutions\")\nif found:\n    for c in found[0]:\n        print(\".\" * c + \"Q\" + \".\" * (n - c - 1))\nelse:\n    print(\"no solution\")\n",
+        "tests": [
+          {
+            "stdin": "6\n",
+            "output": "4 solutions\n.Q....\n...Q..\n.....Q\nQ.....\n..Q...\n....Q."
+          },
+          {
+            "stdin": "8\n",
+            "output": "92 solutions\nQ.......\n....Q...\n.......Q\n.....Q..\n..Q.....\n......Q.\n.Q......\n...Q...."
+          },
+          {
+            "stdin": "3\n",
+            "output": "0 solutions\nno solution"
+          }
+        ],
+        "hints": [
+          "It is the example's `place` with a `path` list added: append the column when you place a queen, pop it when you back out.",
+          "At `r == n` save `path[:]`, a copy, then return.",
+          "Four things change when a queen is placed, so four things are undone after the recursive call."
+        ]
+      }
+    }
+  ],
+  "recap": "- The tree of every order has n branches at the root, then n - 1, then n - 2, and n! leaves. Ten items make 3,628,800 orders.\n- Generate orders with a `used` list and a shared `path`, and undo both after each recursive call.\n- Test a rule while building, not at the leaf. A prefix that breaks the rule can never be repaired, so its whole subtree is skipped.\n- Check only the newest placement. Everything before it was checked when it was placed.\n- How you frame the choices sets the size of the tree: N-Queens goes from billions of candidates to a few thousand calls by placing one queen in each row.\n- Squares on a falling diagonal share `r - c`, and squares on a rising diagonal share `r + c`."
+}

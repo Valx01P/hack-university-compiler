@@ -1,0 +1,116 @@
+{
+  "id": "binary-search-invariant",
+  "title": "Binary Search, Proved",
+  "section": "Searching",
+  "summary": "Prove binary search with one invariant, catch its classic bugs with the inputs that expose them, and search for the place where a test turns true.",
+  "intro": "You wrote binary search in Learn Python and counted its checks in Data Structures: about 20 for a million sorted items. It is ten lines long, and it is famous for being written wrong, with a `<` where `<=` belongs or a `mid` where `mid + 1` belongs. Memorizing the ten lines does not fix that. Knowing the one sentence they keep true does. This lesson states that sentence, uses it to explain every line, and then puts it to work on searches that have no target value at all.",
+  "steps": [
+    {
+      "title": "The invariant behind the halving",
+      "body": "Binary search keeps two indexes, `lo` and `hi`, and one promise:\n\n**If the target is in the list, its index is from `lo` to `hi`, both ends included.**\n\nThat invariant explains each line. It is true at the start, when `lo` and `hi` are the two ends of the list. Each pass reads the middle item. If that item is too small, then so is everything to its left, because the list is sorted, and `lo = mid + 1` throws away only indexes that cannot hold the target. A middle item that is too big does the same for the right side with `hi = mid - 1`.\n\n```diagram binary-search-range\nSearching ten sorted items for 23: each check drops the half that cannot hold it.\n```\n\nThe loop stops for one of two reasons. It finds the target, or `lo` passes `hi`. Then the range is empty, and by the invariant the target is not in the list. A miss is a proof, reached without looking at most of the items.\n\nIt always stops, because the range loses at least half of its indexes on every pass.",
+      "example": {
+        "title": "Watching the range shrink",
+        "prompt": "Search a sorted list for a value that is there and one that is not, printing the range and the middle item on every pass.",
+        "code": "def binary_search(items, target):\n    lo, hi = 0, len(items) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        print(f\"  lo={lo} hi={hi} mid={mid} sees {items[mid]}\")\n        if items[mid] == target:\n            return mid\n        if items[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\n\nitems = [2, 5, 8, 12, 16, 23, 38, 56, 72, 91]\nfor target in [23, 40]:\n    print(\"search for\", target)\n    print(\"  result:\", binary_search(items, target))\n",
+        "output": "search for 23\n  lo=0 hi=9 mid=4 sees 16\n  lo=5 hi=9 mid=7 sees 56\n  lo=5 hi=6 mid=5 sees 23\n  result: 5\nsearch for 40\n  lo=0 hi=9 mid=4 sees 16\n  lo=5 hi=9 mid=7 sees 56\n  lo=5 hi=6 mid=5 sees 23\n  lo=6 hi=6 mid=6 sees 38\n  result: -1",
+        "explanation": "For 23 the first check sees 16, which is too small, so indexes 0 to 4 leave the range for good. The second sees 56, too big, and `hi` drops to 6. The third lands on 23.\n\nFor 40 the range shrinks the same way until one index is left: `lo=6 hi=6`. The loop still runs, because a range of one index holds one item that has not been checked. That item is 38, so `lo` becomes 7 and passes `hi`. The range is empty and the answer is -1.\n\nFour checks were enough to be sure that 40 is nowhere among ten items. A linear search would have read all ten to say the same thing."
+      },
+      "practice": {
+        "title": "Trace a lookup",
+        "prompt": "Search a sorted list of badge numbers and print the range on every pass.\n\nThe first input line holds the sorted badge numbers and the second holds the numbers to look up.\n\n1. Finish `search(items, target)`. Loop while the range from `lo` to `hi` is not empty.\n2. On every pass compute `mid` and call `show(lo, hi, mid, items[mid])` before any comparison.\n3. Return `mid` when the middle item is the target. Move `lo` past `mid` when it is too small and `hi` before `mid` when it is too big. Return -1 when the range is empty.\n\nInput:\n\n```text\n104 117 125 131 148 152 160 177\n152 100\n```\n\nExpected output:\n\n```text\nsearch for 152\n  lo=0 hi=7 mid=3 sees 131\n  lo=4 hi=7 mid=5 sees 152\n  result: 5\nsearch for 100\n  lo=0 hi=7 mid=3 sees 131\n  lo=0 hi=2 mid=1 sees 117\n  lo=0 hi=0 mid=0 sees 104\n  result: -1\n```",
+        "starter": "def show(lo, hi, mid, value):\n    print(f\"  lo={lo} hi={hi} mid={mid} sees {value}\")\n\n\ndef search(items, target):\n    lo, hi = 0, len(items) - 1\n    # TODO: halve the range until the target is found or the range is empty\n    return -1\n\n\nitems = [int(x) for x in input().split()]\nfor target in [int(x) for x in input().split()]:\n    print(\"search for\", target)\n    print(\"  result:\", search(items, target))\n",
+        "solution": "def show(lo, hi, mid, value):\n    print(f\"  lo={lo} hi={hi} mid={mid} sees {value}\")\n\n\ndef search(items, target):\n    lo, hi = 0, len(items) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        show(lo, hi, mid, items[mid])\n        if items[mid] == target:\n            return mid\n        if items[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\n\nitems = [int(x) for x in input().split()]\nfor target in [int(x) for x in input().split()]:\n    print(\"search for\", target)\n    print(\"  result:\", search(items, target))\n",
+        "tests": [
+          {
+            "stdin": "104 117 125 131 148 152 160 177\n152 100\n",
+            "output": "search for 152\n  lo=0 hi=7 mid=3 sees 131\n  lo=4 hi=7 mid=5 sees 152\n  result: 5\nsearch for 100\n  lo=0 hi=7 mid=3 sees 131\n  lo=0 hi=2 mid=1 sees 117\n  lo=0 hi=0 mid=0 sees 104\n  result: -1"
+          },
+          {
+            "stdin": "7\n7 9\n",
+            "output": "search for 7\n  lo=0 hi=0 mid=0 sees 7\n  result: 0\nsearch for 9\n  lo=0 hi=0 mid=0 sees 7\n  result: -1"
+          },
+          {
+            "stdin": "3 6 9 12 15 18 21 24 27 30 33 36 39\n3 39 20\n",
+            "output": "search for 3\n  lo=0 hi=12 mid=6 sees 21\n  lo=0 hi=5 mid=2 sees 9\n  lo=0 hi=1 mid=0 sees 3\n  result: 0\nsearch for 39\n  lo=0 hi=12 mid=6 sees 21\n  lo=7 hi=12 mid=9 sees 30\n  lo=10 hi=12 mid=11 sees 36\n  lo=12 hi=12 mid=12 sees 39\n  result: 12\nsearch for 20\n  lo=0 hi=12 mid=6 sees 21\n  lo=0 hi=5 mid=2 sees 9\n  lo=3 hi=5 mid=4 sees 15\n  lo=5 hi=5 mid=5 sees 18\n  result: -1"
+          }
+        ],
+        "hints": [
+          "The loop condition is `while lo <= hi:`. With `lo == hi` there is still one item to check.",
+          "`mid = (lo + hi) // 2`, then `show(...)`, then the three cases.",
+          "Move past the middle: `lo = mid + 1` and `hi = mid - 1`. The middle item was just ruled out."
+        ]
+      }
+    },
+    {
+      "title": "Three bugs and the inputs that catch them",
+      "body": "Almost every broken binary search breaks the invariant in one of three ways.\n\n1. **`while lo < hi`.** The loop quits with one index left that was never checked. The target may be sitting there.\n2. **`lo = mid` or `hi = mid`.** The middle item stays in the range, so a range of two can stop shrinking and the loop runs forever.\n3. **Unsorted data.** The search throws away a half that may hold the target. Nothing crashes. The answer is just wrong:\n\n```python\nimport bisect\n\nitems = [8, 3, 5]\nprint(bisect.bisect_left(items, 3))  # 0\nprint(items[0])                      # 8\n```\n\n`bisect_left`, the library's binary search from Learn Python, reports index 0 for the value 3, and index 0 holds 8.\n\nThe first two bugs hide on large inputs and show on tiny ones: a list of one item, a list of two. So test a search the way the first lesson tested a prime test. Run it on every small list and every target, with a plain scan as the judge, and print the first input where they disagree.",
+      "example": {
+        "title": "The smallest failing input",
+        "prompt": "Check two buggy searches against a linear scan on every list of up to 6 items and every target, and print the first input each one gets wrong.",
+        "code": "def search_strict(items, target):\n    lo, hi = 0, len(items) - 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if items[mid] == target:\n            return mid\n        if items[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\n\ndef search_stuck(items, target):\n    lo, hi = 0, len(items) - 1\n    passes = 0\n    while lo <= hi:\n        passes += 1\n        if passes > 100:\n            return \"stuck\"\n        mid = (lo + hi) // 2\n        if items[mid] == target:\n            return mid\n        if items[mid] < target:\n            lo = mid\n        else:\n            hi = mid - 1\n    return -1\n\n\ndef first_failure(search, max_size):\n    for n in range(max_size + 1):\n        items = [2 * i for i in range(n)]\n        for target in range(-1, 2 * n):\n            expected = items.index(target) if target in items else -1\n            got = search(items, target)\n            if got != expected:\n                return f\"{items} target {target}: got {got}, expected {expected}\"\n    return \"none\"\n\n\nprint(\"strict:\", first_failure(search_strict, 6))\nprint(\"stuck:\", first_failure(search_stuck, 6))\n",
+        "output": "strict: [0] target 0: got -1, expected 0\nstuck: [0] target 1: got stuck, expected -1",
+        "explanation": "The test lists hold even numbers, so the odd targets are misses that fall between the items, and -1 and the last target fall off both ends.\n\n`search_strict` fails on the smallest list there is with something in it. For `[0]` the range starts as `lo=0 hi=0`, the condition `lo < hi` is false at once, and the loop never looks at the only item.\n\n`search_stuck` fails on the same list with target 1. The middle item 0 is too small, `lo = mid` leaves `lo` at 0, and the range never shrinks. The pass counter is only there so that the check can report \"stuck\" where the real function would hang.\n\nBoth bugs would pass a test on a ten-item list with a target in the middle."
+      },
+      "practice": {
+        "title": "Search a leaderboard",
+        "prompt": "A leaderboard keeps scores sorted from high to low. The starter's `search_desc` is a binary search written for low to high, so on this data it throws away the wrong half. Fix it.\n\nThe first input line holds the scores, high to low, and the second holds the scores to look up.\n\n1. Read the failing input that the starter's checker prints.\n2. Change `search_desc` so that it keeps the invariant on a list sorted high to low: when the middle item is smaller than the target, the target can only be to its left.\n\nThe checker then prints `none`, and the starter prints the index of each looked-up score.\n\nInput:\n\n```text\n990 940 870 815 760 702 655\n870 500 990\n```\n\nExpected output:\n\n```text\nchecker: none\nscore 870 is at index 2\nscore 500 is at index -1\nscore 990 is at index 0\n```",
+        "starter": "def search_desc(items, target):\n    lo, hi = 0, len(items) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if items[mid] == target:\n            return mid\n        # TODO: this is right for low to high. Fix it for high to low.\n        if items[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\n\ndef first_failure(search, max_size):\n    for n in range(max_size + 1):\n        items = [2 * i for i in range(n - 1, -1, -1)]\n        for target in range(-1, 2 * n):\n            expected = items.index(target) if target in items else -1\n            got = search(items, target)\n            if got != expected:\n                return f\"{items} target {target}: got {got}, expected {expected}\"\n    return \"none\"\n\n\nprint(\"checker:\", first_failure(search_desc, 6))\nscores = [int(x) for x in input().split()]\nfor target in [int(x) for x in input().split()]:\n    print(f\"score {target} is at index {search_desc(scores, target)}\")\n",
+        "solution": "def search_desc(items, target):\n    lo, hi = 0, len(items) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if items[mid] == target:\n            return mid\n        if items[mid] < target:\n            hi = mid - 1\n        else:\n            lo = mid + 1\n    return -1\n\n\ndef first_failure(search, max_size):\n    for n in range(max_size + 1):\n        items = [2 * i for i in range(n - 1, -1, -1)]\n        for target in range(-1, 2 * n):\n            expected = items.index(target) if target in items else -1\n            got = search(items, target)\n            if got != expected:\n                return f\"{items} target {target}: got {got}, expected {expected}\"\n    return \"none\"\n\n\nprint(\"checker:\", first_failure(search_desc, 6))\nscores = [int(x) for x in input().split()]\nfor target in [int(x) for x in input().split()]:\n    print(f\"score {target} is at index {search_desc(scores, target)}\")\n",
+        "tests": [
+          {
+            "stdin": "990 940 870 815 760 702 655\n870 500 990\n",
+            "output": "checker: none\nscore 870 is at index 2\nscore 500 is at index -1\nscore 990 is at index 0"
+          },
+          {
+            "stdin": "50 40 30 20 10\n10 45\n",
+            "output": "checker: none\nscore 10 is at index 4\nscore 45 is at index -1"
+          },
+          {
+            "stdin": "8\n8 9 7\n",
+            "output": "checker: none\nscore 8 is at index 0\nscore 9 is at index -1\nscore 7 is at index -1"
+          }
+        ],
+        "hints": [
+          "In a list sorted high to low, smaller items are to the right. A middle item that is too small rules out the middle and everything to its right.",
+          "Swap the two updates: `hi = mid - 1` when `items[mid] < target`, and `lo = mid + 1` otherwise."
+        ]
+      }
+    },
+    {
+      "title": "Searching for a boundary",
+      "body": "Many searches have no target value. They ask where something starts being true: the first score of at least 70, the first version of a program that has a bug. If a test is false up to some index and true from there on, binary search finds that boundary.\n\nThe invariant changes shape. Every index before `lo` fails the test, and every index from `hi` on passes it. `hi` starts at `n`, one past the end, since nothing is known to pass yet:\n\n```python\ndef first_true(n, test):\n    lo, hi = 0, n\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if test(mid):\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo\n\n\nscores = [41, 55, 62, 70, 70, 88, 93]\nprint(first_true(len(scores), lambda i: scores[i] >= 70))  # 3\nprint(first_true(len(scores), lambda i: scores[i] > 70))   # 5\n```\n\nHere `hi = mid` is right, because a passing `mid` may be the answer, and `lo < hi` is right, because the loop ends when the two fences meet. The index where they meet is the first that passes, or `n` when none does. The lower bound you wrote in Learn Python is this loop with one particular test.",
+      "example": {
+        "title": "The first bad version",
+        "prompt": "A project has a million versions, and a bug appeared in one of them and stayed. Find the first bad version, counting how many versions get tested.",
+        "code": "def first_true(n, test):\n    lo, hi = 0, n\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if test(mid):\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo\n\n\ndef find_first_bad(n, first_bad):\n    calls = 0\n\n    def is_bad(version):\n        nonlocal calls\n        calls += 1\n        return version >= first_bad\n\n    return first_true(n, is_bad), calls\n\n\nn = 1_000_000\nfor first_bad in [0, 371_208, 999_999, n]:\n    found, calls = find_first_bad(n, first_bad)\n    label = found if found < n else \"none\"\n    print(f\"first bad version: {label}, found with {calls} tests\")\n",
+        "output": "first bad version: 0, found with 20 tests\nfirst bad version: 371208, found with 20 tests\nfirst bad version: 999999, found with 20 tests\nfirst bad version: none, found with 19 tests",
+        "explanation": "`is_bad` is false for every version before the bug arrived and true from then on, so the versions form a row of passes followed by a row of failures. That shape is all `first_true` needs. It never sees a list.\n\nEach search tests about 20 versions out of a million, whether the bug is in the first version, the last, or somewhere in the middle. When no version is bad, the fences meet at `n`, and the code reports \"none\".\n\nThis is how `git bisect` finds the commit that broke a program. Testing a version might mean building it and running its tests for minutes, so 20 tests against a million is the whole point."
+      },
+      "practice": {
+        "title": "The day the budget ran out",
+        "prompt": "A trip has a list of daily costs. For each budget, find the first day on which the money spent so far is more than the budget.\n\nThe first input line holds the daily costs and the second holds the budgets.\n\n1. Finish `first_true(n, test)`. Keep every index before `lo` failing and every index from `hi` on passing, starting with `lo = 0` and `hi = n`.\n2. Test the middle index. If it passes, move `hi` to it. If it fails, move `lo` past it.\n3. Return `lo` when the two meet.\n\nThe starter builds the running totals, counts the tests, and prints one line per budget. Days are numbered from 1.\n\nInput:\n\n```text\n40 25 60 10 80 35 50 20\n100 300 1000\n```\n\nExpected output:\n\n```text\nbudget 100: runs out on day 3 (3 tests)\nbudget 300: runs out on day 8 (3 tests)\nbudget 1000: never runs out (3 tests)\n```",
+        "starter": "from itertools import accumulate\n\n\ndef first_true(n, test):\n    lo, hi = 0, n\n    # TODO: move the two fences together and return where they meet\n    return lo\n\n\ndef day_over(totals, budget):\n    tests = 0\n\n    def over(day):\n        nonlocal tests\n        tests += 1\n        return totals[day] > budget\n\n    return first_true(len(totals), over), tests\n\n\ncosts = [int(x) for x in input().split()]\ntotals = list(accumulate(costs))\n\nfor budget in [int(x) for x in input().split()]:\n    day, tests = day_over(totals, budget)\n    if day == len(totals):\n        print(f\"budget {budget}: never runs out ({tests} tests)\")\n    else:\n        print(f\"budget {budget}: runs out on day {day + 1} ({tests} tests)\")\n",
+        "solution": "from itertools import accumulate\n\n\ndef first_true(n, test):\n    lo, hi = 0, n\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if test(mid):\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo\n\n\ndef day_over(totals, budget):\n    tests = 0\n\n    def over(day):\n        nonlocal tests\n        tests += 1\n        return totals[day] > budget\n\n    return first_true(len(totals), over), tests\n\n\ncosts = [int(x) for x in input().split()]\ntotals = list(accumulate(costs))\n\nfor budget in [int(x) for x in input().split()]:\n    day, tests = day_over(totals, budget)\n    if day == len(totals):\n        print(f\"budget {budget}: never runs out ({tests} tests)\")\n    else:\n        print(f\"budget {budget}: runs out on day {day + 1} ({tests} tests)\")\n",
+        "tests": [
+          {
+            "stdin": "40 25 60 10 80 35 50 20\n100 300 1000\n",
+            "output": "budget 100: runs out on day 3 (3 tests)\nbudget 300: runs out on day 8 (3 tests)\nbudget 1000: never runs out (3 tests)"
+          },
+          {
+            "stdin": "5 5 5 5\n4 5 20 19\n",
+            "output": "budget 4: runs out on day 1 (3 tests)\nbudget 5: runs out on day 2 (3 tests)\nbudget 20: never runs out (2 tests)\nbudget 19: runs out on day 4 (2 tests)"
+          },
+          {
+            "stdin": "12 30 7 45 18 22 9 60 33 15 27 41 8 50 19 36\n0 200 431 432\n",
+            "output": "budget 0: runs out on day 1 (5 tests)\nbudget 200: runs out on day 8 (4 tests)\nbudget 431: runs out on day 16 (4 tests)\nbudget 432: never runs out (4 tests)"
+          }
+        ],
+        "hints": [
+          "The loop is `while lo < hi:` with `mid = (lo + hi) // 2` inside.",
+          "A passing `mid` might be the first one, so keep it: `hi = mid`. A failing `mid` cannot be, so drop it: `lo = mid + 1`."
+        ]
+      }
+    }
+  ],
+  "recap": "- Binary search keeps one promise: if the target is in the list, its index is from `lo` to `hi`. Every line exists to keep it true.\n- `while lo <= hi`, `lo = mid + 1`, and `hi = mid - 1` go together. A range of one index still has an item to check, and the checked middle must leave the range.\n- When `lo` passes `hi` the range is empty, so a miss is proved without reading the whole list.\n- On unsorted data binary search returns a wrong answer with no error.\n- Test a search on every tiny list and every target against a linear scan. The classic bugs show on lists of one and two items.\n- For a test that is false and then true, keep failures before `lo` and passes from `hi` on, with `hi = n`, `while lo < hi`, and `hi = mid`. The fences meet at the first index that passes."
+}

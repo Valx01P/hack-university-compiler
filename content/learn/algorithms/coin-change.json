@@ -1,0 +1,120 @@
+{
+  "id": "coin-change",
+  "title": "Coin Change: Which Coins, How Many Ways",
+  "section": "Dynamic Programming",
+  "summary": "Rebuild the coins behind a fewest-coins answer, count the combinations that reach an amount, and see how loop order changes what a table counts.",
+  "intro": "With coins of 1, 3, and 4, the greedy rule pays 6 as 4 + 1 + 1. The best is 3 + 3. The fewest-coins table from Learn Python gets this right because it tries every coin as the last one and reuses the best answers for smaller amounts. That table says how many coins, and stops there. This lesson finishes the job: it rebuilds which coins to hand over, counts how many different ways an amount can be paid, and shows that swapping two loops changes the question the table answers.",
+  "steps": [
+    {
+      "title": "Fewest coins, and which ones",
+      "body": "Recall the table. `table[a]` is the fewest coins that make amount `a`. The last coin of a best payment is some coin `c`, and the rest is a best payment for `a - c`, so `table[a]` is 1 plus the smallest `table[a - c]` over the coins that fit. `table[0]` is 0, and an amount no coins can make stays at infinity. The cost is one pass over the coins for each amount: O(amount × coins).\n\nThe table holds counts, not coins. To get the coins back, record one more fact as you fill it: `last[a]`, the coin that gave `table[a]` its value. Then walk backward from the amount. Take `last[a]`, subtract it, and repeat from the smaller amount until nothing is left:\n\n```python\nlast = [0, 1, 1, 3, 4, 1, 3]  # for coins 1, 3, 4\na = 6\nused = []\nwhile a > 0:\n    used.append(last[a])\n    a -= last[a]\nprint(used)  # [3, 3]\n```\n\nThe walk is right because each smaller amount has its own best last coin already recorded. Storing one choice per entry, then walking back, is how any DP reports the choices behind its answer. The walk costs one step per coin used.",
+      "example": {
+        "title": "The coins behind the count",
+        "prompt": "Find the fewest coins for four amounts and print which coins they are, including a coin system where the greedy rule loses and an amount that cannot be made.",
+        "code": "def fewest_coins(amount, coins):\n    INF = float(\"inf\")\n    table = [0] + [INF] * amount\n    last = [0] * (amount + 1)\n    for a in range(1, amount + 1):\n        for coin in coins:\n            if coin <= a and table[a - coin] + 1 < table[a]:\n                table[a] = table[a - coin] + 1\n                last[a] = coin\n    if table[amount] == INF:\n        return None\n    used = []\n    a = amount\n    while a > 0:\n        used.append(last[a])\n        a -= last[a]\n    return used\n\n\nfor amount, coins in [(6, [1, 3, 4]), (10, [1, 3, 4]), (63, [1, 5, 10, 21, 25]), (11, [4, 9])]:\n    used = fewest_coins(amount, coins)\n    if used is None:\n        print(f\"{amount} from {coins}: impossible\")\n    else:\n        print(f\"{amount} from {coins}: {len(used)} coins, {used}\")\n",
+        "output": "6 from [1, 3, 4]: 2 coins, [3, 3]\n10 from [1, 3, 4]: 3 coins, [3, 3, 4]\n63 from [1, 5, 10, 21, 25]: 3 coins, [21, 21, 21]\n11 from [4, 9]: impossible",
+        "explanation": "`last[a]` is written on the same line that improves `table[a]`, so it always names the coin behind the current best. The walk at the end reads it once per coin handed over.\n\nAmount 6 comes back as two 3s, the payment greedy missed. The third line adds a 21 coin to the usual 1, 5, 10, and 25. Greedy would pay 63 as 25, 25, 10, 1, 1, 1, six coins. The table finds three 21s.\n\nFor 11 from coins 4 and 9, the entry is still infinity after the loops, so no walk is possible and the function returns `None`. Check for that before walking: `last[11]` is 0, and a walk that subtracts 0 would never end."
+      },
+      "practice": {
+        "title": "Fewest stamps",
+        "prompt": "A post office sells stamps of a few values. Pay an exact postage with the fewest stamps, and print which stamps.\n\nThe first input line holds the stamp values and the second the postage.\n\n1. Fill `table` and `last`. For each amount `a` from 1 up, try every stamp `s` that fits. When `table[a - s] + 1` is smaller than `table[a]`, store it and set `last[a]` to `s`.\n2. When the postage can be made, walk back from it with `last`, appending each stamp to `used`.\n\nThe starter prints `impossible` when `table[postage]` is still infinity. Otherwise it prints the count and the stamps from largest to smallest.\n\nInput:\n\n```text\n1 15 25\n30\n```\n\nExpected output:\n\n```text\nstamps: 2\nused: 15 15\n```",
+        "starter": "stamps = [int(x) for x in input().split()]\npostage = int(input())\n\nINF = float(\"inf\")\ntable = [0] + [INF] * postage\nlast = [0] * (postage + 1)\n# TODO: fill table and last for every amount from 1 to postage\n\nused = []\nif table[postage] != INF:\n    a = postage\n    # TODO: walk back from a, appending last[a] to used\n\nif table[postage] == INF:\n    print(\"impossible\")\nelse:\n    print(\"stamps:\", len(used))\n    print(\"used:\", *sorted(used, reverse=True))\n",
+        "solution": "stamps = [int(x) for x in input().split()]\npostage = int(input())\n\nINF = float(\"inf\")\ntable = [0] + [INF] * postage\nlast = [0] * (postage + 1)\nfor a in range(1, postage + 1):\n    for s in stamps:\n        if s <= a and table[a - s] + 1 < table[a]:\n            table[a] = table[a - s] + 1\n            last[a] = s\n\nused = []\nif table[postage] != INF:\n    a = postage\n    while a > 0:\n        used.append(last[a])\n        a -= last[a]\n\nif table[postage] == INF:\n    print(\"impossible\")\nelse:\n    print(\"stamps:\", len(used))\n    print(\"used:\", *sorted(used, reverse=True))\n",
+        "tests": [
+          {
+            "stdin": "1 15 25\n30\n",
+            "output": "stamps: 2\nused: 15 15"
+          },
+          {
+            "stdin": "5 12\n41\n",
+            "output": "stamps: 4\nused: 12 12 12 5"
+          },
+          {
+            "stdin": "5 12\n7\n",
+            "output": "impossible"
+          },
+          {
+            "stdin": "2 6 15\n31\n",
+            "output": "stamps: 5\nused: 15 6 6 2 2"
+          }
+        ],
+        "hints": [
+          "The fill is two loops: amounts outside, stamps inside, with `s <= a` checked before reading `table[a - s]`.",
+          "Set `last[a] = s` inside the same `if` that lowers `table[a]`.",
+          "The walk is `while a > 0:` with `used.append(last[a])` and then `a -= last[a]`."
+        ]
+      }
+    },
+    {
+      "title": "Counting the ways",
+      "body": "A different question about the same coins: in how many ways can they make an amount? A way here is a handful of coins, so 3 + 1 and 1 + 3 are the same way.\n\n- Meaning: `ways[a]` is the number of handfuls that make `a` using only the coins brought in so far.\n- Recurrence: bring the coins in one at a time. When coin `c` comes in, every handful that makes `a - c` becomes a handful for `a` by adding one more `c`. So `ways[a] += ways[a - c]`, for every `a` from `c` up.\n- Base case: `ways[0]` is 1. There is one way to make nothing: take no coins.\n\n```python\nways = [1, 0, 0, 0, 0]\nfor a in range(1, 5):\n    ways[a] += ways[a - 1]\nprint(ways)  # [1, 1, 1, 1, 1]\nfor a in range(2, 5):\n    ways[a] += ways[a - 2]\nprint(ways)  # [1, 1, 2, 2, 3]\n```\n\nThe first loop brings in the 1 coin and the second the 2 coin. Going upward matters: `ways[a - c]` has already had coin `c` added, so a handful can hold several of it.\n\nA table that counts adds its cases. A table that optimizes takes their `min` or `max`. The shape of the table is the same.",
+      "example": {
+        "title": "Handfuls that make an amount",
+        "prompt": "Count the handfuls of coins 1, 3, and 4 that make 6, printing the table after each coin comes in, then check the count against a brute force for every amount up to 30.",
+        "code": "from itertools import product\n\n\ndef count_ways(amount, coins, show=False):\n    ways = [1] + [0] * amount\n    for coin in coins:\n        for a in range(coin, amount + 1):\n            ways[a] += ways[a - coin]\n        if show:\n            print(f\"after coin {coin}: {ways}\")\n    return ways[amount]\n\n\ndef count_slow(amount, coins):\n    count = 0\n    for handful in product(*[range(amount // c + 1) for c in coins]):\n        if sum(n * c for n, c in zip(handful, coins)) == amount:\n            count += 1\n    return count\n\n\ncoins = [1, 3, 4]\nprint(\"ways to make 6:\", count_ways(6, coins, show=True))\nwrong = [a for a in range(31) if count_ways(a, coins) != count_slow(a, coins)]\nprint(\"disagreements up to 30:\", wrong)\n",
+        "output": "after coin 1: [1, 1, 1, 1, 1, 1, 1]\nafter coin 3: [1, 1, 1, 2, 2, 2, 3]\nafter coin 4: [1, 1, 1, 2, 3, 3, 4]\nways to make 6: 4\ndisagreements up to 30: []",
+        "explanation": "With only the 1 coin every amount has one handful, all 1s. Bringing in the 3 adds the handfuls that hold at least one 3: `ways[6]` becomes 3, for 1+1+1+1+1+1, 1+1+1+3, and 3+3. Bringing in the 4 adds 1+1+4, and the answer is 4.\n\nEach handful is counted once because it is built in one fixed order: its 1s first, then its 3s, then its 4s.\n\nThe brute force tries every possible number of each coin and keeps the handfuls that add up. It agrees on all 31 amounts. For amount 30 it tests 2,728 handfuls, and the table does 85 additions.\n\nThe table costs O(amount × coins). That depends on the size of the amount, not on how many digits it takes to write: an amount of 10^12 needs a table too big to build."
+      },
+      "practice": {
+        "title": "Ways to reach a score",
+        "prompt": "In a game each scoring play is worth a fixed number of points. Count the different sets of plays that reach a total, where the order of the plays does not matter.\n\nThe first input line holds the play values and the second holds the totals to count.\n\n1. Finish `count_ways(total, values)`. `ways[0]` starts at 1.\n2. Bring in one value at a time. For each `a` from that value up to `total`, add `ways[a - value]` to `ways[a]`.\n3. Return `ways[total]`.\n\nThe starter prints one line per total.\n\nInput:\n\n```text\n3 5 7\n10 12 21 4\n```\n\nExpected output:\n\n```text\n10: 2 ways\n12: 2 ways\n21: 4 ways\n4: 0 ways\n```",
+        "starter": "def count_ways(total, values):\n    ways = [1] + [0] * total\n    # TODO: bring in one value at a time, adding ways[a - value] to ways[a]\n    return ways[total]\n\n\nvalues = [int(x) for x in input().split()]\nfor total in [int(x) for x in input().split()]:\n    print(f\"{total}: {count_ways(total, values)} ways\")\n",
+        "solution": "def count_ways(total, values):\n    ways = [1] + [0] * total\n    for value in values:\n        for a in range(value, total + 1):\n            ways[a] += ways[a - value]\n    return ways[total]\n\n\nvalues = [int(x) for x in input().split()]\nfor total in [int(x) for x in input().split()]:\n    print(f\"{total}: {count_ways(total, values)} ways\")\n",
+        "tests": [
+          {
+            "stdin": "3 5 7\n10 12 21 4\n",
+            "output": "10: 2 ways\n12: 2 ways\n21: 4 ways\n4: 0 ways"
+          },
+          {
+            "stdin": "1 2 3\n4 10 100\n",
+            "output": "4: 4 ways\n10: 14 ways\n100: 884 ways"
+          },
+          {
+            "stdin": "2 4\n7 8\n",
+            "output": "7: 0 ways\n8: 3 ways"
+          }
+        ],
+        "hints": [
+          "The values go on the outside loop and the amounts on the inside one.",
+          "Start the inside loop at `value`, so `a - value` is never negative."
+        ]
+      }
+    },
+    {
+      "title": "Loop order changes the question",
+      "body": "Counting with the coins on the outside loop counts handfuls. Put the amounts on the outside and the same additions count something else:\n\n```python\ncoins = [1, 2]\nways = [1, 0, 0, 0]\nfor a in range(1, 4):\n    for coin in coins:\n        if coin <= a:\n            ways[a] += ways[a - coin]\nprint(ways)  # [1, 1, 2, 3]\n```\n\nNow each amount asks \"what was the last coin?\" and adds a case for every coin. 1 + 2 ends in a 2 and 2 + 1 ends in a 1, so they are counted separately. This table counts **ordered sequences**: 3 is 1+1+1, 1+2, or 2+1. As handfuls, 3 has only two ways.\n\nBoth tables are correct. They answer different questions:\n\n- Coins outside: \"ways using the coins so far\". Order does not matter.\n- Amounts outside: \"ways whose last coin is any coin\". Order matters. Climbing stairs from Learn Python is this count, with steps of 1 and 2.\n\nSo the loop order is part of the meaning. For fewest coins either order gives the same answer, because a minimum does not care how often a handful is seen. For counting, decide which question the problem asks before you write the loops.",
+      "example": {
+        "title": "Handfuls against orders",
+        "prompt": "Count the ways to make each amount from 1 to 8 with coins 1, 3, and 4, once as handfuls and once as ordered sequences.",
+        "code": "def count_handfuls(amount, coins):\n    ways = [1] + [0] * amount\n    for coin in coins:\n        for a in range(coin, amount + 1):\n            ways[a] += ways[a - coin]\n    return ways[amount]\n\n\ndef count_orders(amount, coins):\n    ways = [1] + [0] * amount\n    for a in range(1, amount + 1):\n        for coin in coins:\n            if coin <= a:\n                ways[a] += ways[a - coin]\n    return ways[amount]\n\n\ncoins = [1, 3, 4]\nfor amount in range(1, 9):\n    print(f\"{amount}: {count_handfuls(amount, coins)} handfuls, {count_orders(amount, coins)} orders\")\n",
+        "output": "1: 1 handfuls, 1 orders\n2: 1 handfuls, 1 orders\n3: 2 handfuls, 2 orders\n4: 3 handfuls, 4 orders\n5: 3 handfuls, 6 orders\n6: 4 handfuls, 9 orders\n7: 5 handfuls, 15 orders\n8: 6 handfuls, 25 orders",
+        "explanation": "The two functions do the same additions with their loops swapped, and from amount 4 on they disagree. Amount 4 has three handfuls: 1+1+1+1, 1+3, and 4. It has four orders, because 1+3 and 3+1 are different sequences.\n\nThe gap widens fast. By amount 8 there are 6 handfuls and 25 orders, since a handful of several different coins can be laid out in many orders.\n\nFor amounts 1 to 3 the counts are equal. Every way there uses a single kind of coin, and a handful of identical coins has only one order. A test that small passes with either loop order, so it cannot tell you which question your code answers. Test with an amount that mixes two kinds of coin."
+      },
+      "practice": {
+        "title": "Shopping lists and layouts",
+        "prompt": "A row of a given length is filled with tiles that come in a few lengths. A shopping list is how many tiles of each length to buy. A layout is the tiles placed in order from left to right, so two layouts with the same tiles in a different order are different.\n\nThe first input line holds the tile lengths and the second holds the row lengths to count.\n\n`count_lists` is finished: it has the tile lengths on the outside loop.\n\n1. Finish `count_layouts(row, tiles)`. Put the lengths from 1 to `row` on the outside loop and the tiles on the inside one.\n2. For each tile that fits, add `ways[a - tile]` to `ways[a]`.\n\nThe starter prints one line per row.\n\nInput:\n\n```text\n2 3\n5 7 12\n```\n\nExpected output:\n\n```text\nrow 5: 1 shopping lists, 2 layouts\nrow 7: 1 shopping lists, 3 layouts\nrow 12: 3 shopping lists, 12 layouts\n```",
+        "starter": "def count_lists(row, tiles):\n    ways = [1] + [0] * row\n    for tile in tiles:\n        for a in range(tile, row + 1):\n            ways[a] += ways[a - tile]\n    return ways[row]\n\n\ndef count_layouts(row, tiles):\n    ways = [1] + [0] * row\n    # TODO: lengths on the outside loop, tiles on the inside loop\n    return ways[row]\n\n\ntiles = [int(x) for x in input().split()]\nfor row in [int(x) for x in input().split()]:\n    print(f\"row {row}: {count_lists(row, tiles)} shopping lists, {count_layouts(row, tiles)} layouts\")\n",
+        "solution": "def count_lists(row, tiles):\n    ways = [1] + [0] * row\n    for tile in tiles:\n        for a in range(tile, row + 1):\n            ways[a] += ways[a - tile]\n    return ways[row]\n\n\ndef count_layouts(row, tiles):\n    ways = [1] + [0] * row\n    for a in range(1, row + 1):\n        for tile in tiles:\n            if tile <= a:\n                ways[a] += ways[a - tile]\n    return ways[row]\n\n\ntiles = [int(x) for x in input().split()]\nfor row in [int(x) for x in input().split()]:\n    print(f\"row {row}: {count_lists(row, tiles)} shopping lists, {count_layouts(row, tiles)} layouts\")\n",
+        "tests": [
+          {
+            "stdin": "2 3\n5 7 12\n",
+            "output": "row 5: 1 shopping lists, 2 layouts\nrow 7: 1 shopping lists, 3 layouts\nrow 12: 3 shopping lists, 12 layouts"
+          },
+          {
+            "stdin": "1 2\n3 10 30\n",
+            "output": "row 3: 2 shopping lists, 3 layouts\nrow 10: 6 shopping lists, 89 layouts\nrow 30: 16 shopping lists, 1346269 layouts"
+          },
+          {
+            "stdin": "4 6\n9 10 24\n",
+            "output": "row 9: 0 shopping lists, 0 layouts\nrow 10: 1 shopping lists, 2 layouts\nrow 24: 3 shopping lists, 12 layouts"
+          }
+        ],
+        "hints": [
+          "It is `count_lists` with the two `for` lines swapped: `for a in range(1, row + 1):` first.",
+          "The inside loop now sees tiles longer than `a`, so guard the read with `if tile <= a:`."
+        ]
+      }
+    }
+  ],
+  "recap": "- `table[a]` is the fewest coins for amount `a`: 1 plus the smallest `table[a - c]` over the coins that fit. It costs O(amount × coins).\n- To report the coins, store `last[a]`, the coin behind each entry, and walk back from the amount subtracting `last[a]`. Check for \"impossible\" before walking.\n- To count handfuls, start `ways[0]` at 1 and bring in one coin at a time: `ways[a] += ways[a - coin]` for `a` from the coin up.\n- Counting tables add their cases. Optimizing tables take `min` or `max`.\n- Coins on the outside loop count handfuls. Amounts on the outside loop count ordered sequences. Tiny tests can pass with either, so test an amount that mixes coins.\n- The table grows with the amount itself. Estimate its size before choosing this approach."
+}

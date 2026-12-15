@@ -1,0 +1,126 @@
+{
+  "id": "knapsack",
+  "title": "Subset Sum and the Knapsack",
+  "section": "Dynamic Programming",
+  "summary": "Decide whether a subset reaches a total with a table over items and totals, pick the most valuable load that fits, and shrink the table to one row.",
+  "intro": "Backtracking over subsets visits 2^n leaves, so 40 items mean about 10^12 subsets. Most of that work repeats. Many different subsets arrive at the same running total, and from there on they behave the same way. What matters about a half-made choice is how many items have been decided and the total so far. A table with one index for the items and one for the total holds every such pair once. This lesson builds the two classic tables of that shape, then cuts them down to a single row.",
+  "steps": [
+    {
+      "title": "Can a subset reach a total",
+      "body": "The **subset sum** problem: given some weights, can a subset of them add up to exactly `target`?\n\n- Meaning: `reach[i][t]` is `True` when some subset of the first `i` items adds up to exactly `t`.\n- Recurrence: item `i` is left out or taken. Left out, the earlier items must make `t`. Taken, they must make `t - w`, where `w` is its weight, and that needs `w <= t`. Either one will do.\n- Base case: row 0 is the empty set, which makes 0 and nothing else.\n\n```diagram knapsack-table\nEach cell reads two cells in the row above: the same total, and the total minus the new item.\n```\n\nIn code, one cell is one `or`:\n\n```python\nabove = [True, False, False, True, False, False]\nw, t = 2, 5\nprint(above[t] or above[t - w])  # True\n```\n\nHere `above` is the row for a single item of weight 3, with totals 0 to 5. A new item of weight 2 reaches 5 by joining the subset that made 3.\n\nThe table has (n + 1) × (target + 1) cells and each costs O(1), so the whole fill is O(n × target). The subsets number 2^n.",
+      "example": {
+        "title": "Filling the reach table",
+        "prompt": "Fill the table for the weights 3, 5, and 2 up to a total of 8 and print each row, then check the table against a brute force over every subset on thousands of small inputs.",
+        "code": "from itertools import combinations, product\n\n\ndef reach_table(weights, target):\n    n = len(weights)\n    reach = [[False] * (target + 1) for _ in range(n + 1)]\n    reach[0][0] = True\n    for i in range(1, n + 1):\n        w = weights[i - 1]\n        for t in range(target + 1):\n            reach[i][t] = reach[i - 1][t] or (t >= w and reach[i - 1][t - w])\n    return reach\n\n\ndef can_reach_slow(weights, target):\n    for k in range(len(weights) + 1):\n        for subset in combinations(weights, k):\n            if sum(subset) == target:\n                return True\n    return False\n\n\nfor i, row in enumerate(reach_table([3, 5, 2], 8)):\n    print(f\"first {i} items:\", \" \".join(\"T\" if x else \".\" for x in row))\n\nwrong = 0\nchecked = 0\nfor n in range(5):\n    for weights in product(range(1, 5), repeat=n):\n        for target in range(13):\n            checked += 1\n            if reach_table(weights, target)[n][target] != can_reach_slow(weights, target):\n                wrong += 1\nprint(f\"disagreements: {wrong} of {checked} inputs\")\n",
+        "output": "first 0 items: T . . . . . . . .\nfirst 1 items: T . . T . . . . .\nfirst 2 items: T . . T . T . . T\nfirst 3 items: T . T T . T . T T\ndisagreements: 0 of 4433 inputs",
+        "explanation": "Each printed row has a column for every total from 0 to 8. With no items only 0 is reachable. The 3 adds total 3. The 5 adds 5, and 8 by joining the 3. The 2 adds 2 and 7. Total 5 was already reachable, and 3 + 2 reaches it a second way, which a table of `True` and `False` records only once.\n\n`weights[i - 1]` is the shift to watch: row `i` is about the first `i` items, and the `i`th item sits at index `i - 1`. The test `t >= w` comes first in the `and`, so a negative index is never read.\n\nThe brute force tries every subset, smallest first. The two agree on all 4,433 inputs. They differ in cost: for 40 weights and a target of 1,000 the table has 41 × 1,001 = 41,041 cells, where the subsets number 2^40, about 10^12."
+      },
+      "practice": {
+        "title": "Exact change from gift cards",
+        "prompt": "You hold some gift cards, each usable once and only for its full value. For each bill, say whether some of the cards add up to it exactly.\n\nThe first input line holds the card values and the second holds the bills.\n\n1. Finish `can_pay(cards, bill)`. Row 0 of `reach` is already set: only total 0 is reachable.\n2. Fill rows 1 to `n`. `reach[i][t]` is true when `reach[i - 1][t]` is true, or when the card fits in `t` and `reach[i - 1][t - card]` is true.\n3. Return the last cell of the last row.\n\nThe starter prints `yes` or `no` for each bill.\n\nInput:\n\n```text\n10 25 5 40\n35 60 20 80\n```\n\nExpected output:\n\n```text\n35: yes\n60: no\n20: no\n80: yes\n```",
+        "starter": "def can_pay(cards, bill):\n    n = len(cards)\n    reach = [[False] * (bill + 1) for _ in range(n + 1)]\n    reach[0][0] = True\n    # TODO: fill rows 1 to n, then return reach[n][bill]\n    return False\n\n\ncards = [int(x) for x in input().split()]\nfor bill in [int(x) for x in input().split()]:\n    print(f\"{bill}: {'yes' if can_pay(cards, bill) else 'no'}\")\n",
+        "solution": "def can_pay(cards, bill):\n    n = len(cards)\n    reach = [[False] * (bill + 1) for _ in range(n + 1)]\n    reach[0][0] = True\n    for i in range(1, n + 1):\n        card = cards[i - 1]\n        for t in range(bill + 1):\n            reach[i][t] = reach[i - 1][t] or (t >= card and reach[i - 1][t - card])\n    return reach[n][bill]\n\n\ncards = [int(x) for x in input().split()]\nfor bill in [int(x) for x in input().split()]:\n    print(f\"{bill}: {'yes' if can_pay(cards, bill) else 'no'}\")\n",
+        "tests": [
+          {
+            "stdin": "10 25 5 40\n35 60 20 80\n",
+            "output": "35: yes\n60: no\n20: no\n80: yes"
+          },
+          {
+            "stdin": "7 7 7\n14 15 21 28\n",
+            "output": "14: yes\n15: no\n21: yes\n28: no"
+          },
+          {
+            "stdin": "3 34 4 12 5 2\n9 30 13 0\n",
+            "output": "9: yes\n30: no\n13: no\n0: yes"
+          }
+        ],
+        "hints": [
+          "Row `i` uses the card at index `i - 1`.",
+          "Write `t >= card and ...` with the size test first, so `t - card` is never negative when it is used as an index.",
+          "Every row needs every total from 0 to `bill`, not only the last one: the next row reads them."
+        ]
+      }
+    },
+    {
+      "title": "The knapsack: most value that fits",
+      "body": "Give every item a value as well as a weight, and a bag that holds `capacity`. Which items carry the most value? Each item goes in once or not at all, which is why this is called the **0/1 knapsack**.\n\nGreedy rules fail here. Taking the best value per unit of weight first can fill the bag badly and leave room no item fits. The table has the same shape as subset sum:\n\n- Meaning: `best[i][c]` is the most value from the first `i` items with total weight at most `c`.\n- Recurrence: leave item `i` out and keep `best[i - 1][c]`. Or take it, when its weight `w` fits, for `best[i - 1][c - w]` plus its value `v`. Keep the larger.\n- Base case: row 0 is all zeros. No items, no value.\n\n```python\nabove = [0, 60, 60, 60, 60, 60]\nw, v, c = 2, 100, 5\nprint(max(above[c], above[c - w] + v))  # 160\n```\n\nHere `above` is the row for one item of weight 1 and value 60. With capacity 5, a second item of weight 2 and value 100 joins it for 160.\n\nThe cell reads the same two cells as before. The `or` became a `max`, and `True` became a value.",
+      "example": {
+        "title": "Packing three items",
+        "prompt": "Fill the knapsack table for three items and a capacity of 5, print each row, and compare the answer with a greedy rule that takes the best value per unit of weight first.",
+        "code": "def knapsack(items, capacity):\n    n = len(items)\n    best = [[0] * (capacity + 1) for _ in range(n + 1)]\n    for i in range(1, n + 1):\n        w, v = items[i - 1]\n        for c in range(capacity + 1):\n            best[i][c] = best[i - 1][c]\n            if w <= c:\n                best[i][c] = max(best[i][c], best[i - 1][c - w] + v)\n    return best\n\n\ndef greedy(items, capacity):\n    total = 0\n    for w, v in sorted(items, key=lambda item: item[1] / item[0], reverse=True):\n        if w <= capacity:\n            capacity -= w\n            total += v\n    return total\n\n\nitems = [(1, 60), (2, 100), (3, 120)]\nbest = knapsack(items, 5)\nfor i, row in enumerate(best):\n    print(f\"first {i} items:\", row)\nprint(\"table:\", best[-1][-1])\nprint(\"greedy:\", greedy(items, 5))\n",
+        "output": "first 0 items: [0, 0, 0, 0, 0, 0]\nfirst 1 items: [0, 60, 60, 60, 60, 60]\nfirst 2 items: [0, 60, 100, 160, 160, 160]\nfirst 3 items: [0, 60, 100, 160, 180, 220]\ntable: 220\ngreedy: 160",
+        "explanation": "Each item is a `(weight, value)` pair. Per unit of weight they are worth 60, 50, and 40, so the greedy rule takes the first two for 160. That uses 3 of the 5 units, and the third item no longer fits.\n\nThe table answers 220: the second and third items, with weights 2 + 3 and values 100 + 120. Its last cell came from `best[2][2] + 120`, the best that the first two items can do in the 2 units left beside the third item. That is 100, the second item alone.\n\nEach row can only improve on the row above, since leaving the new item out is always allowed. To list the items taken, walk up from the last cell: where an entry differs from the one above it, that row's item was taken, and the walk moves left by its weight."
+      },
+      "practice": {
+        "title": "A study plan",
+        "prompt": "Each exam topic takes some hours to study and is worth some points. With a fixed number of hours, find the most points you can prepare for.\n\nThe first input line is the hours available, the second holds the hours each topic takes, and the third the points each is worth, in the same order.\n\n1. Fill `best` row by row. `best[i][c]` is the most points from the first `i` topics in at most `c` hours.\n2. Each cell is the cell above it, or, when the topic fits, the cell above and `hours` to the left plus the topic's points, whichever is larger.\n\nThe starter prints the last row and the answer.\n\nInput:\n\n```text\n8\n3 4 5 2\n30 50 60 15\n```\n\nExpected output:\n\n```text\nlast row: 0 0 15 30 50 60 65 80 90\nmost points: 90\n```",
+        "starter": "capacity = int(input())\nhours = [int(x) for x in input().split()]\npoints = [int(x) for x in input().split()]\nn = len(hours)\n\nbest = [[0] * (capacity + 1) for _ in range(n + 1)]\n# TODO: fill rows 1 to n\n\nprint(\"last row:\", *best[n])\nprint(\"most points:\", best[n][capacity])\n",
+        "solution": "capacity = int(input())\nhours = [int(x) for x in input().split()]\npoints = [int(x) for x in input().split()]\nn = len(hours)\n\nbest = [[0] * (capacity + 1) for _ in range(n + 1)]\nfor i in range(1, n + 1):\n    h, p = hours[i - 1], points[i - 1]\n    for c in range(capacity + 1):\n        best[i][c] = best[i - 1][c]\n        if h <= c:\n            best[i][c] = max(best[i][c], best[i - 1][c - h] + p)\n\nprint(\"last row:\", *best[n])\nprint(\"most points:\", best[n][capacity])\n",
+        "tests": [
+          {
+            "stdin": "8\n3 4 5 2\n30 50 60 15\n",
+            "output": "last row: 0 0 15 30 50 60 65 80 90\nmost points: 90"
+          },
+          {
+            "stdin": "10\n6 5 5\n70 40 40\n",
+            "output": "last row: 0 0 0 0 0 40 70 70 70 70 80\nmost points: 80"
+          },
+          {
+            "stdin": "6\n7 3 2\n90 20 25\n",
+            "output": "last row: 0 0 25 25 25 45 45\nmost points: 45"
+          },
+          {
+            "stdin": "12\n2 2 6 5 4\n6 10 22 15 13\n",
+            "output": "last row: 0 0 10 10 16 16 23 25 32 32 38 38 45\nmost points: 45"
+          }
+        ],
+        "hints": [
+          "Topic `i` has `hours[i - 1]` and `points[i - 1]`.",
+          "Start each cell as the one above, `best[i - 1][c]`, then improve it when the topic fits.",
+          "The take case reads the row above, `best[i - 1][c - h]`, never the row being filled."
+        ]
+      }
+    },
+    {
+      "title": "One row, filled backward",
+      "body": "Every knapsack row reads only the row above it, so one row is enough. Update it in place for each item with `row[c] = max(row[c], row[c - w] + v)`.\n\nThe direction of the update matters. `row[c - w]` has to be the value from before this item was considered, and it sits to the left of `c`. So fill from right to left. When `row[c]` is written, everything to its left is still the old row:\n\n```python\nrow = [0, 0, 0, 0, 0, 0, 0]\nw, v = 2, 3\nfor c in range(6, w - 1, -1):\n    row[c] = max(row[c], row[c - w] + v)\nprint(row)  # [0, 0, 3, 3, 3, 3, 3]\n```\n\nFill left to right and `row[c - w]` may already include this item. Adding it again takes the item twice, then three times. That is a different problem, where every item can be used any number of times. Counting coin handfuls fills upward for exactly that reason: a handful may hold a coin several times.\n\nSo the loop direction is part of the meaning: backward for each item at most once, forward for unlimited copies. One row costs O(capacity) memory in place of O(n × capacity). The price is the history. With one row you cannot walk back to list the items taken.",
+      "example": {
+        "title": "Backward against forward",
+        "prompt": "Solve the same knapsack with one row filled backward and one row filled forward, for two sets of items.",
+        "code": "def backward(items, capacity):\n    row = [0] * (capacity + 1)\n    for w, v in items:\n        for c in range(capacity, w - 1, -1):\n            row[c] = max(row[c], row[c - w] + v)\n    return row\n\n\ndef forward(items, capacity):\n    row = [0] * (capacity + 1)\n    for w, v in items:\n        for c in range(w, capacity + 1):\n            row[c] = max(row[c], row[c - w] + v)\n    return row\n\n\nfor items, capacity in [([(2, 3)], 6), ([(1, 60), (2, 100), (3, 120)], 5)]:\n    print(f\"items {items}, capacity {capacity}\")\n    print(\"  backward:\", backward(items, capacity))\n    print(\"  forward: \", forward(items, capacity))\n",
+        "output": "items [(2, 3)], capacity 6\n  backward: [0, 0, 3, 3, 3, 3, 3]\n  forward:  [0, 0, 3, 3, 6, 6, 9]\nitems [(1, 60), (2, 100), (3, 120)], capacity 5\n  backward: [0, 60, 100, 160, 180, 220]\n  forward:  [0, 60, 120, 180, 240, 300]",
+        "explanation": "The first set is one item of weight 2 and value 3. Filled backward, every capacity from 2 up holds it once, for 3. Filled forward, `row[4]` reads a `row[2]` that already holds the item and takes it again, and `row[6]` takes it three times for 9.\n\nFor the three items, backward ends at 220, the same answer as the full table: the items of weight 2 and 3. Forward ends at 300, which is five copies of the first item. That is the right answer to the unlimited question and the wrong one here.\n\nBoth loops stop at `w`, since a capacity below the item's weight cannot hold it. `range(capacity, w - 1, -1)` counts down and includes `w` itself."
+      },
+      "practice": {
+        "title": "Loading a van",
+        "prompt": "A van carries a limited weight. Each parcel has a weight and a delivery fee, and there is one of each. Find the largest total fee the van can carry, using a single row.\n\nThe first input line is the van's capacity, the second holds the parcel weights, and the third the fees, in the same order.\n\n1. For each parcel, update `row` from `capacity` down to the parcel's weight.\n2. `row[c]` becomes the larger of `row[c]` and `row[c - weight] + fee`.\n\nThe starter prints the row and the answer.\n\nInput:\n\n```text\n7\n3 4 2\n40 50 30\n```\n\nExpected output:\n\n```text\nrow: 0 0 30 40 50 70 80 90\nlargest fee: 90\n```",
+        "starter": "capacity = int(input())\nweights = [int(x) for x in input().split()]\nfees = [int(x) for x in input().split()]\n\nrow = [0] * (capacity + 1)\n# TODO: for each parcel, update row from capacity down to its weight\n\nprint(\"row:\", *row)\nprint(\"largest fee:\", row[capacity])\n",
+        "solution": "capacity = int(input())\nweights = [int(x) for x in input().split()]\nfees = [int(x) for x in input().split()]\n\nrow = [0] * (capacity + 1)\nfor weight, fee in zip(weights, fees):\n    for c in range(capacity, weight - 1, -1):\n        row[c] = max(row[c], row[c - weight] + fee)\n\nprint(\"row:\", *row)\nprint(\"largest fee:\", row[capacity])\n",
+        "tests": [
+          {
+            "stdin": "7\n3 4 2\n40 50 30\n",
+            "output": "row: 0 0 30 40 50 70 80 90\nlargest fee: 90"
+          },
+          {
+            "stdin": "10\n2 5\n9 20\n",
+            "output": "row: 0 0 9 9 9 20 20 29 29 29 29\nlargest fee: 29"
+          },
+          {
+            "stdin": "6\n7 2\n50 5\n",
+            "output": "row: 0 0 5 5 5 5 5\nlargest fee: 5"
+          },
+          {
+            "stdin": "15\n4 6 5 3 7\n12 20 15 8 22\n",
+            "output": "row: 0 0 0 8 12 15 20 22 23 28 32 35 37 42 43 47\nlargest fee: 47"
+          }
+        ],
+        "hints": [
+          "`zip(weights, fees)` gives each parcel's two numbers together.",
+          "The inside loop is `for c in range(capacity, weight - 1, -1):`.",
+          "If your answer is too large, the loop is running upward and loading a parcel more than once."
+        ]
+      }
+    }
+  ],
+  "recap": "- Subset sum: `reach[i][t]` is true when some of the first `i` items add up to `t`. It is `reach[i - 1][t]`, or `reach[i - 1][t - w]` when the item fits.\n- The table costs O(n × target) cells. Trying every subset costs 2^n.\n- The 0/1 knapsack has the same table with `max` in place of `or`: `best[i][c]` is the larger of `best[i - 1][c]` and `best[i - 1][c - w] + v`.\n- Greedy by value per weight can lose. The table tries leaving out and taking for every item at every capacity.\n- One row is enough when it is filled from right to left. Left to right lets an item be used again and again, which answers the unlimited version.\n- One row gives up the history. Keep the full table when you need to list the items."
+}

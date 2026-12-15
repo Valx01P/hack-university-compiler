@@ -1,0 +1,116 @@
+{
+  "id": "memoization",
+  "title": "Memoization, Counted",
+  "section": "Recursion",
+  "summary": "Count the calls a memo removes, key it on two arguments, and choose arguments so the subproblems are few.",
+  "intro": "A recursion tree explodes when its branches keep asking for the same thing. In Learn Python you fixed that with a memo: a dict of answers, or `@functools.cache`. This lesson measures the fix. You count the calls a memo removes, and you learn the one formula that gives the cost of any memoized recursion: the number of different subproblems, times the work done for each. That formula is what dynamic programming is built on later in the course.",
+  "steps": [
+    {
+      "title": "What a memo removes",
+      "body": "A **memo** stores each answer the first time it is worked out. Before computing, a call looks its argument up. After computing, it stores the result.\n\n```diagram fib-call-tree\nWithout a memo fib(4) makes 9 calls. With one, the second highlighted call is answered from the dict, and the two calls under it never happen.\n```\n\nA hit does not save one call. It cuts off the whole subtree under that call, and near the top of a big tree that subtree holds almost everything. To see it, count the calls and the hits in a dict that every call shares:\n\n```python\ndef fib(n, memo, stats):\n    stats[\"calls\"] += 1\n    if n in memo:\n        stats[\"hits\"] += 1\n        return memo[n]\n    if n < 2:\n        return n\n    memo[n] = fib(n - 1, memo, stats) + fib(n - 2, memo, stats)\n    return memo[n]\n\n\nstats = {\"calls\": 0, \"hits\": 0}\nprint(fib(4, {}, stats), stats)  # 3 {'calls': 7, 'hits': 1}\n```\n\nWhat is left is easy to count. Each different argument is worked out once, and working it out makes a fixed number of calls.",
+      "example": {
+        "title": "Three branches, with and without",
+        "prompt": "In this sequence each term is the sum of the three before it, and the first three terms are 1. Compute terms with a plain recursion and with a memo, counting the calls, then compute term 200 with the memo.",
+        "code": "def term(n, stats):\n    stats[\"calls\"] += 1\n    if n < 3:\n        return 1\n    return term(n - 1, stats) + term(n - 2, stats) + term(n - 3, stats)\n\n\ndef term_memo(n, memo, stats):\n    stats[\"calls\"] += 1\n    if n in memo:\n        stats[\"hits\"] += 1\n        return memo[n]\n    if n < 3:\n        return 1\n    memo[n] = (term_memo(n - 1, memo, stats) + term_memo(n - 2, memo, stats)\n               + term_memo(n - 3, memo, stats))\n    return memo[n]\n\n\nfor n in [10, 20]:\n    plain = {\"calls\": 0}\n    value = term(n, plain)\n    fast = {\"calls\": 0, \"hits\": 0}\n    assert term_memo(n, {}, fast) == value\n    print(f\"term {n} is {value:,}: plain {plain['calls']:,} calls, memo {fast['calls']} calls, {fast['hits']} hits\")\n\nfast = {\"calls\": 0, \"hits\": 0}\nvalue = term_memo(200, {}, fast)\nprint(f\"term 200 has {len(str(value))} digits: memo {fast['calls']} calls, {fast['hits']} hits\")\n",
+        "output": "term 10 is 193: plain 289 calls, memo 25 calls, 11 hits\nterm 20 is 85,525: plain 128,287 calls, memo 55 calls, 31 hits\nterm 200 has 53 digits: memo 595 calls, 391 hits",
+        "explanation": "The plain recursion makes 289 calls for term 10 and 128,287 for term 20. The memo version makes 25 and 55. The `assert` checks that both give the same value, which is the brute force check from the start of the course in one line.\n\nThe memo's count is 3(n - 2) + 1. There are n - 2 arguments from 3 up to n that need real work, each makes 3 calls, and 1 more is the first call. Term 200 takes 595 calls. The plain recursion would need a number of calls that is 53 digits long.\n\nThe price is memory. The memo holds one answer for every argument, O(n) space, and the recursion still goes n frames deep."
+      },
+      "practice": {
+        "title": "A slower spiral",
+        "prompt": "In this sequence each term is the sum of the terms 2 and 3 places before it, and the first three terms are 1. Compute terms with a memo and count the calls and the hits.\n\nThe input is one line of values for `n`.\n\n1. Finish `spiral(n, memo, stats)`. Add 1 to `stats[\"calls\"]` first.\n2. When `n` is in the memo, add 1 to `stats[\"hits\"]` and return the stored answer.\n3. Terms 0, 1, and 2 are 1.\n4. Otherwise store `spiral(n - 2, ...) + spiral(n - 3, ...)` in the memo and return it.\n\nThe starter prints one line for each `n`, each with a fresh memo.\n\nInput:\n\n```text\n10 30 60\n```\n\nExpected output:\n\n```text\nterm 10 is 12: 15 calls, 3 hits\nterm 30 is 3,329: 55 calls, 23 hits\nterm 60 is 15,346,786: 115 calls, 53 hits\n```",
+        "starter": "def spiral(n, memo, stats):\n    # TODO: count the call, check the memo, then the base case and the two branches\n    return 0\n\n\nfor n in [int(x) for x in input().split()]:\n    stats = {\"calls\": 0, \"hits\": 0}\n    value = spiral(n, {}, stats)\n    print(f\"term {n} is {value:,}: {stats['calls']} calls, {stats['hits']} hits\")\n",
+        "solution": "def spiral(n, memo, stats):\n    stats[\"calls\"] += 1\n    if n in memo:\n        stats[\"hits\"] += 1\n        return memo[n]\n    if n < 3:\n        return 1\n    memo[n] = spiral(n - 2, memo, stats) + spiral(n - 3, memo, stats)\n    return memo[n]\n\n\nfor n in [int(x) for x in input().split()]:\n    stats = {\"calls\": 0, \"hits\": 0}\n    value = spiral(n, {}, stats)\n    print(f\"term {n} is {value:,}: {stats['calls']} calls, {stats['hits']} hits\")\n",
+        "tests": [
+          {
+            "stdin": "10 30 60\n",
+            "output": "term 10 is 12: 15 calls, 3 hits\nterm 30 is 3,329: 55 calls, 23 hits\nterm 60 is 15,346,786: 115 calls, 53 hits"
+          },
+          {
+            "stdin": "0 3 4\n",
+            "output": "term 0 is 1: 1 calls, 0 hits\nterm 3 is 2: 3 calls, 0 hits\nterm 4 is 2: 3 calls, 0 hits"
+          },
+          {
+            "stdin": "100 200\n",
+            "output": "term 100 is 1,177,482,265,857: 195 calls, 93 hits\nterm 200 is 1,919,980,063,360,444,649,250,162: 395 calls, 193 hits"
+          }
+        ],
+        "hints": [
+          "The order of the checks is the example's: count the call, look in the memo, then the base case.",
+          "Pass the same `memo` and `stats` to both recursive calls. A fresh dict in a call would remember nothing."
+        ]
+      }
+    },
+    {
+      "title": "Subproblems with two arguments",
+      "body": "A subproblem is named by its arguments, and there can be more than one. Count the ways to roll a given total with several dice. The last die shows 1 to 6, and what is left is a smaller question: one die fewer, and a smaller total. So the recursion takes two arguments, `dice` and `total`, and the memo's key is the tuple `(dice, total)`.\n\nThe brute force lists every roll, 6 for each die multiplied together:\n\n```python\nfrom itertools import product\n\nrolls = [r for r in product(range(1, 7), repeat=3) if sum(r) == 10]\nprint(len(rolls), \"of\", 6 ** 3)  # 27 of 216\n```\n\nA memoized recursion costs **the number of different subproblems, times the work for each one**. Here there are at most `dice × total` different pairs, and each one loops over 6 faces. For 50 dice and a total of 175 that is about 50,000 steps, where the brute force would list 6^50 rolls.\n\nThis formula works for every memoized recursion. Count the different argument values, then look at the body of the function for the work.",
+      "example": {
+        "title": "Ways to roll a total",
+        "prompt": "Count the ways to roll a total with a memo keyed on the number of dice and the total, check it against listing every roll of 4 dice, then use it on 10 and 50 dice.",
+        "code": "from itertools import product\n\n\ndef ways(dice, total, memo):\n    if dice == 0:\n        return 1 if total == 0 else 0\n    if total < 0:\n        return 0\n    key = (dice, total)\n    if key not in memo:\n        memo[key] = sum(ways(dice - 1, total - face, memo) for face in range(1, 7))\n    return memo[key]\n\n\nbrute = len([r for r in product(range(1, 7), repeat=4) if sum(r) == 14])\nprint(\"4 dice, total 14:\", ways(4, 14, {}), \"ways, brute force says\", brute)\n\nfor dice, total in [(10, 35), (50, 175)]:\n    memo = {}\n    count = ways(dice, total, memo)\n    print(f\"{dice} dice, total {total}: {count:,} ways\")\n    print(f\"  {len(memo):,} subproblems stored, and 6^{dice} has {len(str(6 ** dice))} digits\")\n",
+        "output": "4 dice, total 14: 146 ways, brute force says 146\n10 dice, total 35: 4,395,456 ways\n  195 subproblems stored, and 6^10 has 8 digits\n50 dice, total 175: 26,617,249,029,052,543,563,966,858,745,544,940,456 ways\n  4,935 subproblems stored, and 6^50 has 39 digits",
+        "explanation": "With no dice left there is exactly one way to have rolled a total of 0 and no way to have rolled anything else. A total below 0 is impossible. Every other call tries the 6 faces of one die and asks about the rest.\n\nFor 4 dice and a total of 14 the memo and the brute force both say 146. For 10 dice the memo stores 195 subproblems, and for 50 dice it stores 4,935. That is far fewer than `dice × total`, because many pairs are never reached, and nowhere near the number of rolls, which has 39 digits for 50 dice.\n\n`len(memo)` is the first half of the cost formula. The second half is in the function body: a sum over 6 faces. So 50 dice take about 6 × 4,935 steps, under 30,000."
+      },
+      "practice": {
+        "title": "Choosing a team",
+        "prompt": "Count the ways to choose `k` people from `n`. Look at one person. Either they are chosen, and `k - 1` more come from the other `n - 1`, or they are not, and all `k` come from the other `n - 1`. Memoize it on both arguments.\n\nEach input line holds `n` and `k`.\n\n1. Finish `choose(n, k, memo)`. The base cases are `k == 0` and `k == n`: there is 1 way.\n2. Otherwise use the key `(n, k)`. When it is not in the memo, store `choose(n - 1, k - 1, memo) + choose(n - 1, k, memo)` under it.\n3. Return the stored answer.\n\nThe starter prints the count, the size of the memo, and whether `math.comb` agrees.\n\nInput:\n\n```text\n10 3\n30 15\n```\n\nExpected output:\n\n```text\nchoose 3 from 10: 120 ways, 21 subproblems stored\n  math.comb agrees: True\nchoose 15 from 30: 155,117,520 ways, 225 subproblems stored\n  math.comb agrees: True\n```",
+        "starter": "import math\nimport sys\n\n\ndef choose(n, k, memo):\n    # TODO: two base cases, then a memo keyed on (n, k)\n    return 0\n\n\nfor line in sys.stdin:\n    n, k = map(int, line.split())\n    memo = {}\n    count = choose(n, k, memo)\n    print(f\"choose {k} from {n}: {count:,} ways, {len(memo)} subproblems stored\")\n    print(\"  math.comb agrees:\", count == math.comb(n, k))\n",
+        "solution": "import math\nimport sys\n\n\ndef choose(n, k, memo):\n    if k == 0 or k == n:\n        return 1\n    key = (n, k)\n    if key not in memo:\n        memo[key] = choose(n - 1, k - 1, memo) + choose(n - 1, k, memo)\n    return memo[key]\n\n\nfor line in sys.stdin:\n    n, k = map(int, line.split())\n    memo = {}\n    count = choose(n, k, memo)\n    print(f\"choose {k} from {n}: {count:,} ways, {len(memo)} subproblems stored\")\n    print(\"  math.comb agrees:\", count == math.comb(n, k))\n",
+        "tests": [
+          {
+            "stdin": "10 3\n30 15\n",
+            "output": "choose 3 from 10: 120 ways, 21 subproblems stored\n  math.comb agrees: True\nchoose 15 from 30: 155,117,520 ways, 225 subproblems stored\n  math.comb agrees: True"
+          },
+          {
+            "stdin": "5 0\n5 5\n6 1\n",
+            "output": "choose 0 from 5: 1 ways, 0 subproblems stored\n  math.comb agrees: True\nchoose 5 from 5: 1 ways, 0 subproblems stored\n  math.comb agrees: True\nchoose 1 from 6: 6 ways, 5 subproblems stored\n  math.comb agrees: True"
+          },
+          {
+            "stdin": "52 5\n100 50\n",
+            "output": "choose 5 from 52: 2,598,960 ways, 235 subproblems stored\n  math.comb agrees: True\nchoose 50 from 100: 100,891,344,545,564,193,334,812,497,256 ways, 2500 subproblems stored\n  math.comb agrees: True"
+          }
+        ],
+        "hints": [
+          "The memo part is the example's: `key = (n, k)`, then `if key not in memo:` and store the sum of the two smaller answers.",
+          "Check the base cases before the memo. They return 1 without storing anything."
+        ]
+      }
+    },
+    {
+      "title": "The arguments are the key",
+      "body": "`functools.lru_cache` from Learn Python is a memo that uses the function's arguments as its dict key. That puts two demands on the arguments. First, they must be hashable. A list is not:\n\n```python error\nfrom functools import lru_cache\n\n\n@lru_cache(maxsize=None)\ndef total(nums):\n    return sum(nums)\n\n\ntotal([1, 2, 3])  # TypeError: unhashable type: 'list'\n```\n\nA tuple would run, but the better fix is the second demand: pass the **smallest** thing that names the subproblem. A recursion that works on the rest of a string from position `i` does not need the rest of the string as an argument. The string never changes, so `i` alone says which subproblem this is. Keep the string outside and pass the index.\n\nThen the different subproblems are easy to count: a string of n characters has at most n + 1 positions. `cache_info()` reports the count. Its `misses` are the subproblems that were worked out, and its `hits` are the calls answered from the cache.",
+      "example": {
+        "title": "Splitting text into words",
+        "prompt": "Count the ways to split a string with no spaces into words from a list, with a cached function whose only argument is the position, and read the cache's report.",
+        "code": "from functools import lru_cache\n\n\ndef count_splits(text, words):\n    @lru_cache(maxsize=None)\n    def ways(i):\n        if i == len(text):\n            return 1\n        return sum(ways(i + len(w)) for w in words if text[i:i + len(w)] == w)\n\n    return ways(0), ways.cache_info()\n\n\nwords = [\"and\", \"cat\", \"cats\", \"dog\", \"sand\"]\nfor text in [\"catsanddog\", \"catsand\" * 12, \"catsand\" * 12 + \"x\"]:\n    count, info = count_splits(text, words)\n    print(f\"{len(text)} characters: {count:,} ways, {info.misses} subproblems, {info.hits} hits\")\n",
+        "output": "10 characters: 2 ways, 5 subproblems, 1 hits\n84 characters: 4,096 ways, 37 subproblems, 12 hits\n85 characters: 0 ways, 37 subproblems, 12 hits",
+        "explanation": "`ways(i)` counts the splits of the text from position `i` to the end. Reaching the end is 1 way. Otherwise every word that matches at `i` leads to a smaller subproblem, the position just after that word. `text` and `words` are not arguments. The inner function reads them from `count_splits`, so the cache key is one small number.\n\n`catsanddog` splits 2 ways: cats and dog, or cat sand dog. Twelve copies of `catsand` split 4,096 ways, since each copy has 2 readings. The cache worked out only 37 positions to count them, and answered 12 more calls from memory. With an `x` at the end nothing fits and the answer is 0, found with the same 37 subproblems.\n\nWithout the cache, the function would walk all 4,096 splits one at a time. A recursion that passed `text[i:]` would cache too, but each key would be a copy of the rest of the string."
+      },
+      "practice": {
+        "title": "Decoding digits",
+        "prompt": "A message was coded by writing each letter as its number, A as 1 up to Z as 26, with no spaces. Count the ways a string of digits can be read back as letters.\n\nEach input line is one string of digits.\n\n1. Finish `ways(i)`, the number of ways to read the text from position `i` on. At the end of the text there is 1 way.\n2. A letter's number never starts with 0. When `text[i]` is `\"0\"`, return 0.\n3. Otherwise count `ways(i + 1)`, which reads one digit. When two digits are left and `int(text[i:i + 2])` is at most 26, add `ways(i + 2)`.\n\nThe starter prints the count and the number of subproblems in the cache.\n\nInput:\n\n```text\n1226\n2025\n```\n\nExpected output:\n\n```text\n1226: 5 ways, 5 subproblems\n2025: 2 ways, 5 subproblems\n```",
+        "starter": "import sys\nfrom functools import lru_cache\n\n\ndef decode(text):\n    @lru_cache(maxsize=None)\n    def ways(i):\n        # TODO: the end, a leading zero, one digit, two digits\n        return 0\n\n    return ways(0), ways.cache_info().currsize\n\n\nfor line in sys.stdin:\n    text = line.strip()\n    count, size = decode(text)\n    print(f\"{text[:12]}: {count:,} ways, {size} subproblems\")\n",
+        "solution": "import sys\nfrom functools import lru_cache\n\n\ndef decode(text):\n    @lru_cache(maxsize=None)\n    def ways(i):\n        if i == len(text):\n            return 1\n        if text[i] == \"0\":\n            return 0\n        count = ways(i + 1)\n        if i + 2 <= len(text) and int(text[i:i + 2]) <= 26:\n            count += ways(i + 2)\n        return count\n\n    return ways(0), ways.cache_info().currsize\n\n\nfor line in sys.stdin:\n    text = line.strip()\n    count, size = decode(text)\n    print(f\"{text[:12]}: {count:,} ways, {size} subproblems\")\n",
+        "tests": [
+          {
+            "stdin": "1226\n2025\n",
+            "output": "1226: 5 ways, 5 subproblems\n2025: 2 ways, 5 subproblems"
+          },
+          {
+            "stdin": "10\n27\n06\n7\n",
+            "output": "10: 1 ways, 3 subproblems\n27: 1 ways, 3 subproblems\n06: 0 ways, 1 subproblems\n7: 1 ways, 2 subproblems"
+          },
+          {
+            "stdin": "111111111111111111111111111111111111111111111111111111111111\n",
+            "output": "111111111111: 2,504,730,781,961 ways, 61 subproblems"
+          }
+        ],
+        "hints": [
+          "The argument is only the position. Read `text` from the outer function, as the example reads `text` and `words`.",
+          "Two digits are left when `i + 2 <= len(text)`. Check that before you slice.",
+          "The starter prints only the first 12 digits of each line. The last test has 60 digits, which a recursion with no cache could not finish."
+        ]
+      }
+    }
+  ],
+  "recap": "- A memo hit cuts off the whole subtree under the call, not one call.\n- With a memo each different argument is worked out once. The cost is the number of different subproblems times the work for each one.\n- A subproblem with two arguments is keyed on a tuple, such as `(dice, total)`. Count the pairs that can occur to bound the cost.\n- Cached arguments must be hashable. A list is not.\n- Pass the smallest thing that names the subproblem: an index, not a slice or a copy. Keep the data that never changes outside the cached function.\n- `cache_info()` shows the cost formula at work: `misses` are the subproblems worked out, and `hits` are the calls answered from the cache.\n- A memo costs O(subproblems) memory, and the recursion still needs its stack."
+}

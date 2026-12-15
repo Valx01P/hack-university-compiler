@@ -1,0 +1,117 @@
+{
+  "id": "merge-sort",
+  "title": "Merge Sort",
+  "section": "Sorting",
+  "summary": "Merge two sorted lists, sort by splitting in half and merging, and count why the cost is n log n on every input.",
+  "intro": "Bubble, selection, and insertion sort all compare an item with many others, one neighbor at a time, and that is why they are O(n²). At a million items that is about 10^12 steps, which no computer finishes in a sitting. Merge sort breaks through. It splits the problem in half, and its cost is n × log₂ n on every input, about 2 × 10^7 steps for the same million items. This lesson builds it from its one working part, the merge, and counts where that cost comes from.",
+  "steps": [
+    {
+      "title": "Merging two sorted lists",
+      "body": "Merge sort rests on one easy job: turn two lists that are **already sorted** into one sorted list.\n\nBecause both lists are sorted, the smallest item of all is at the front of one of them:\n\n```python\na, b = [2, 5, 9], [1, 3]\nprint(min(a[0], b[0]))  # 1\n```\n\nSo keep an index into each list. Compare the two items the indexes point at, copy the smaller one to the output, and move that index forward. The same reasoning holds for what is left, every time. When one list runs out, whatever remains of the other is in order and larger than everything copied, so it is added whole.\n\nEach comparison copies one item, and the last item never needs one. Merging lists of sizes p and q takes at most p + q - 1 comparisons: **O(n)** for n items in total.\n\nOn a tie, take the item from the first list, with `<=`. Items with equal keys then stay in their original order, which is what makes merge sort stable.",
+      "example": {
+        "title": "Two indexes, one output",
+        "prompt": "Merge three pairs of sorted lists, counting the comparisons each merge makes.",
+        "code": "def merge(a, b):\n    out = []\n    comparisons = 0\n    i = j = 0\n    while i < len(a) and j < len(b):\n        comparisons += 1\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    out.extend(a[i:])\n    out.extend(b[j:])\n    return out, comparisons\n\n\nfor a, b in [([2, 5, 9], [1, 3, 8, 10]), ([1, 3, 5], [2, 4, 6]), ([1, 2, 3], [7, 8, 9])]:\n    merged, comparisons = merge(a, b)\n    print(f\"{a} + {b} -> {merged}: {comparisons} comparisons\")\n",
+        "output": "[2, 5, 9] + [1, 3, 8, 10] -> [1, 2, 3, 5, 8, 9, 10]: 6 comparisons\n[1, 3, 5] + [2, 4, 6] -> [1, 2, 3, 4, 5, 6]: 5 comparisons\n[1, 2, 3] + [7, 8, 9] -> [1, 2, 3, 7, 8, 9]: 3 comparisons",
+        "explanation": "The loop runs while both lists still have items. The two `extend` calls after it copy the leftovers, and only one of them ever has anything to copy.\n\nThe first merge takes 6 comparisons for 7 items, the most possible: the last item, 10, is copied by `extend` without being compared. The second pair interleaves perfectly and takes 5 for 6 items.\n\nThe third pair takes only 3. Every item of the first list is smaller than the first item of the second, so the first list runs out after three comparisons and the rest is copied whole. A merge costs between the length of the shorter list and one less than the total."
+      },
+      "practice": {
+        "title": "Two score sheets",
+        "prompt": "Two judges each hand in a list of scores sorted from highest to lowest. Merge them into one list, highest first, and count the comparisons.\n\nThe input is two lines, one list on each.\n\n1. Finish `merge_down(a, b)`. Keep an index into each list. While both have items left, add 1 to `comparisons`, copy the **larger** of the two front items to `out`, and move its index. On a tie take the item from `a`.\n2. Add what is left of either list to `out`.\n3. Return `out` and `comparisons`.\n\nThe starter prints the merged list and the count.\n\nInput:\n\n```text\n97 88 70 61\n92 88 75\n```\n\nExpected output:\n\n```text\nmerged: 97 92 88 88 75 70 61\ncomparisons: 5\n```",
+        "starter": "def merge_down(a, b):\n    out = []\n    comparisons = 0\n    # TODO: merge two lists that are sorted from highest to lowest\n    return out, comparisons\n\n\na = [int(x) for x in input().split()]\nb = [int(x) for x in input().split()]\nmerged, comparisons = merge_down(a, b)\nprint(\"merged:\", *merged)\nprint(\"comparisons:\", comparisons)\n",
+        "solution": "def merge_down(a, b):\n    out = []\n    comparisons = 0\n    i = j = 0\n    while i < len(a) and j < len(b):\n        comparisons += 1\n        if a[i] >= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    out.extend(a[i:])\n    out.extend(b[j:])\n    return out, comparisons\n\n\na = [int(x) for x in input().split()]\nb = [int(x) for x in input().split()]\nmerged, comparisons = merge_down(a, b)\nprint(\"merged:\", *merged)\nprint(\"comparisons:\", comparisons)\n",
+        "tests": [
+          {
+            "stdin": "97 88 70 61\n92 88 75\n",
+            "output": "merged: 97 92 88 88 75 70 61\ncomparisons: 5"
+          },
+          {
+            "stdin": "50 40\n90 80 70 60\n",
+            "output": "merged: 90 80 70 60 50 40\ncomparisons: 4"
+          },
+          {
+            "stdin": "9 7 5 3 1\n8 6 4 2\n",
+            "output": "merged: 9 8 7 6 5 4 3 2 1\ncomparisons: 8"
+          }
+        ],
+        "hints": [
+          "It is the example's `merge` with the comparison turned around: take from `a` when `a[i] >= b[j]`.",
+          "After the loop, `out.extend(a[i:])` and `out.extend(b[j:])` copy the leftovers. One of the two slices is always empty."
+        ]
+      }
+    },
+    {
+      "title": "Split, sort the halves, merge",
+      "body": "A merge needs two sorted lists. Merge sort gets them by a strategy called **divide and conquer**:\n\n1. Split the list in half.\n2. Sort each half, with merge sort.\n3. Merge the two sorted halves.\n\nStep 2 is recursion, which you met in Learn Python: the function calls itself on a smaller input. The base case is a list of 0 or 1 items, which is sorted already.\n\n```python\nitems = [6, 2, 9, 4, 7]\nmid = len(items) // 2\nprint(items[:mid], items[mid:])  # [6, 2] [9, 4, 7]\n```\n\n```diagram merge-sort-tree\nSplitting stops at single items. Merging then builds sorted lists of 2, 4, and 8.\n```\n\nThe argument that it is correct is short. Each half is shorter than the list, so the recursive calls end. If they return sorted halves, the merge returns a sorted whole. And the halves of the smallest lists are single items, which are sorted. Nothing in the splitting sorts anything. All the ordering happens in the merges.",
+      "example": {
+        "title": "Every merge, in order",
+        "prompt": "Sort a list of eight with merge sort, printing each merge as it finishes.",
+        "code": "def merge(a, b):\n    out = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    out.extend(a[i:])\n    out.extend(b[j:])\n    return out\n\n\ndef merge_sort(items):\n    if len(items) <= 1:\n        return items\n    mid = len(items) // 2\n    left = merge_sort(items[:mid])\n    right = merge_sort(items[mid:])\n    merged = merge(left, right)\n    print(f\"merge {left} + {right} -> {merged}\")\n    return merged\n\n\nprint(merge_sort([6, 2, 9, 4, 7, 1, 8, 3]))\n",
+        "output": "merge [6] + [2] -> [2, 6]\nmerge [9] + [4] -> [4, 9]\nmerge [2, 6] + [4, 9] -> [2, 4, 6, 9]\nmerge [7] + [1] -> [1, 7]\nmerge [8] + [3] -> [3, 8]\nmerge [1, 7] + [3, 8] -> [1, 3, 7, 8]\nmerge [2, 4, 6, 9] + [1, 3, 7, 8] -> [1, 2, 3, 4, 6, 7, 8, 9]\n[1, 2, 3, 4, 6, 7, 8, 9]",
+        "explanation": "Seven merges sort eight items. The first line printed is the deepest merge on the left, `[6] + [2]`, because a call cannot merge until both of its recursive calls have returned.\n\nThe whole left half is finished, down to `[2, 4, 6, 9]`, before the right half is touched. That is the order the calls run in. The diagram shows the same merges level by level: four merges that make pairs, two that make lists of four, and one that makes the whole list.\n\nEvery merge works on two lists that are already sorted. The last one joins `[2, 4, 6, 9]` and `[1, 3, 7, 8]`, and no merge ever has to look back at an earlier one."
+      },
+      "practice": {
+        "title": "Sorting a guest list",
+        "prompt": "Sort a list of names alphabetically with merge sort, and print the result of every merge.\n\nThe input is one line of names.\n\n1. Finish `merge_sort(names)`. A list of 0 or 1 names is returned as it is.\n2. Otherwise split at `len(names) // 2`, sort each half with `merge_sort`, and merge them with the `merge` function in the starter.\n3. After each merge, print it with `print(\"merged:\", *merged)`, then return it.\n\nThe starter prints the final list.\n\nInput:\n\n```text\nnoor eli zara ben mia\n```\n\nExpected output:\n\n```text\nmerged: eli noor\nmerged: ben mia\nmerged: ben mia zara\nmerged: ben eli mia noor zara\nsorted: ben eli mia noor zara\n```",
+        "starter": "def merge(a, b):\n    out = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    out.extend(a[i:])\n    out.extend(b[j:])\n    return out\n\n\ndef merge_sort(names):\n    # TODO: split, sort both halves, merge, and print each merge\n    return names\n\n\nnames = input().split()\nprint(\"sorted:\", *merge_sort(names))\n",
+        "solution": "def merge(a, b):\n    out = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    out.extend(a[i:])\n    out.extend(b[j:])\n    return out\n\n\ndef merge_sort(names):\n    if len(names) <= 1:\n        return names\n    mid = len(names) // 2\n    left = merge_sort(names[:mid])\n    right = merge_sort(names[mid:])\n    merged = merge(left, right)\n    print(\"merged:\", *merged)\n    return merged\n\n\nnames = input().split()\nprint(\"sorted:\", *merge_sort(names))\n",
+        "tests": [
+          {
+            "stdin": "noor eli zara ben mia\n",
+            "output": "merged: eli noor\nmerged: ben mia\nmerged: ben mia zara\nmerged: ben eli mia noor zara\nsorted: ben eli mia noor zara"
+          },
+          {
+            "stdin": "kim\n",
+            "output": "sorted: kim"
+          },
+          {
+            "stdin": "dan cy bo al\n",
+            "output": "merged: cy dan\nmerged: al bo\nmerged: al bo cy dan\nsorted: al bo cy dan"
+          }
+        ],
+        "hints": [
+          "The base case comes first: `if len(names) <= 1: return names`.",
+          "Sort the left half before the right half, so the merges print in the expected order.",
+          "Five names split into 2 and 3, and the 3 split into 1 and 2."
+        ]
+      }
+    },
+    {
+      "title": "Counting the cost",
+      "body": "Count the work level by level, the way the merges are drawn in a tree.\n\n- The list is halved until the pieces have one item. That takes log₂ n halvings, so there are **log₂ n levels** of merges: 3 levels for 8 items, 10 for about a thousand, 20 for about a million.\n- On any one level, the merges together handle every item once: at most **n** comparisons and n copies.\n\n```python\nimport math\n\nn = 1_000_000\nprint(round(n * math.log2(n)))  # 19931569\n```\n\nLevels times work per level is n × log₂ n: merge sort is **O(n log n)**. The splits are by position, never by value, so there is no unlucky input. Sorted, reversed, and scrambled lists all go through the same levels.\n\nIt pays in memory. Every merge builds a new list, so merge sort needs O(n) extra space, where the three simple sorts needed O(1). The recursion is cheap: it is only log₂ n calls deep.",
+      "example": {
+        "title": "Merge sort against insertion sort",
+        "prompt": "Count the comparisons merge sort and insertion sort make on the same scrambled list at four sizes, beside the value of n × log₂ n.",
+        "code": "import math\n\n\ndef merge_sort(items):\n    if len(items) <= 1:\n        return items, 0\n    mid = len(items) // 2\n    left, a = merge_sort(items[:mid])\n    right, b = merge_sort(items[mid:])\n    out = []\n    comparisons = a + b\n    i = j = 0\n    while i < len(left) and j < len(right):\n        comparisons += 1\n        if left[i] <= right[j]:\n            out.append(left[i])\n            i += 1\n        else:\n            out.append(right[j])\n            j += 1\n    out.extend(left[i:])\n    out.extend(right[j:])\n    return out, comparisons\n\n\ndef insertion_comparisons(items):\n    comparisons = 0\n    for i in range(1, len(items)):\n        x = items[i]\n        j = i - 1\n        while j >= 0:\n            comparisons += 1\n            if items[j] <= x:\n                break\n            items[j + 1] = items[j]\n            j -= 1\n        items[j + 1] = x\n    return comparisons\n\n\nfor n in [125, 250, 500, 1000]:\n    items = [(i * 7919) % 10007 for i in range(n)]\n    result, merge_count = merge_sort(items)\n    assert result == sorted(items)\n    bound = round(n * math.log2(n))\n    print(f\"n={n:,}: merge sort {merge_count:,}, n log2 n {bound:,}, insertion sort {insertion_comparisons(items):,}\")\n",
+        "output": "n=125: merge sort 724, n log2 n 871, insertion sort 4,165\nn=250: merge sort 1,694, n log2 n 1,991, insertion sort 16,135\nn=500: merge sort 3,900, n log2 n 4,483, insertion sort 63,112\nn=1,000: merge sort 8,792, n log2 n 9,966, insertion sort 251,258",
+        "explanation": "`merge_sort` returns the sorted list and its comparison count together, adding the counts of its two halves to its own merge.\n\nMerge sort stays a little under n × log₂ n at every size, because a merge often ends before its last few comparisons. Each time n doubles, its count a little more than doubles. Insertion sort's count goes up about four times for each doubling. At 1,000 items it makes almost 30 times as many comparisons as merge sort, and the ratio keeps growing with n.\n\nThe `assert` checks the result against `sorted()` on every run, the checking habit from the first section."
+      },
+      "practice": {
+        "title": "Copies per level",
+        "prompt": "Count how many items merge sort copies, and compare the count with n × log₂ n.\n\nThe input is one line of list sizes. For each size the starter builds a scrambled list.\n\n1. Finish `merge_sort(items)`. It returns the sorted list and the number of items copied by merges.\n2. A list of 0 or 1 items is returned with a count of 0.\n3. Otherwise sort both halves, merge them with the starter's `merge`, and return the merged list with the two halves' counts plus `len(merged)`.\n\nThe starter prints one line per size.\n\nInput:\n\n```text\n8 16 1000\n```\n\nExpected output:\n\n```text\nn=8: in order True, 24 copied, n log2 n 24\nn=16: in order True, 64 copied, n log2 n 64\nn=1,000: in order True, 9,976 copied, n log2 n 9,966\n```",
+        "starter": "import math\n\n\ndef merge(a, b):\n    out = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    out.extend(a[i:])\n    out.extend(b[j:])\n    return out\n\n\ndef merge_sort(items):\n    # TODO: return the sorted list and the number of items the merges copied\n    return items, 0\n\n\nfor n in [int(x) for x in input().split()]:\n    items = [(i * 7919) % 10007 for i in range(n)]\n    result, copied = merge_sort(items)\n    bound = round(n * math.log2(n))\n    print(f\"n={n:,}: in order {result == sorted(items)}, {copied:,} copied, n log2 n {bound:,}\")\n",
+        "solution": "import math\n\n\ndef merge(a, b):\n    out = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    out.extend(a[i:])\n    out.extend(b[j:])\n    return out\n\n\ndef merge_sort(items):\n    if len(items) <= 1:\n        return items, 0\n    mid = len(items) // 2\n    left, a = merge_sort(items[:mid])\n    right, b = merge_sort(items[mid:])\n    merged = merge(left, right)\n    return merged, a + b + len(merged)\n\n\nfor n in [int(x) for x in input().split()]:\n    items = [(i * 7919) % 10007 for i in range(n)]\n    result, copied = merge_sort(items)\n    bound = round(n * math.log2(n))\n    print(f\"n={n:,}: in order {result == sorted(items)}, {copied:,} copied, n log2 n {bound:,}\")\n",
+        "tests": [
+          {
+            "stdin": "8 16 1000\n",
+            "output": "n=8: in order True, 24 copied, n log2 n 24\nn=16: in order True, 64 copied, n log2 n 64\nn=1,000: in order True, 9,976 copied, n log2 n 9,966"
+          },
+          {
+            "stdin": "2 3 5\n",
+            "output": "n=2: in order True, 2 copied, n log2 n 2\nn=3: in order True, 5 copied, n log2 n 5\nn=5: in order True, 12 copied, n log2 n 12"
+          },
+          {
+            "stdin": "64 100 4096\n",
+            "output": "n=64: in order True, 384 copied, n log2 n 384\nn=100: in order True, 672 copied, n log2 n 664\nn=4,096: in order True, 49,152 copied, n log2 n 49,152"
+          }
+        ],
+        "hints": [
+          "Each recursive call returns two things: `left, a = merge_sort(items[:mid])`.",
+          "A merge copies every item it returns, so it adds `len(merged)` to the counts of its two halves.",
+          "For 8 items there are 3 levels and each copies all 8: 24."
+        ]
+      }
+    }
+  ],
+  "recap": "- Merging two sorted lists takes two indexes and at most n - 1 comparisons: the smallest item left is always at one of the two fronts.\n- Taking from the first list on a tie, with `<=`, keeps equal items in order. Merge sort is stable.\n- Merge sort splits the list in half, sorts each half the same way, and merges. Single items are the base case.\n- There are log₂ n levels of merges and each level handles all n items: O(n log n), on every input.\n- The price is O(n) extra space for the lists the merges build."
+}

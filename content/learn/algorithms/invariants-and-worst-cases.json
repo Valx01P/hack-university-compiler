@@ -1,0 +1,117 @@
+{
+  "id": "invariants-and-worst-cases",
+  "title": "Correctness and Worst Cases",
+  "section": "Analysis in Practice",
+  "summary": "Argue that a loop is right with an invariant, that it stops because something shrinks, and find the input that makes it work hardest.",
+  "intro": "Running an algorithm on a few inputs shows that it works on those inputs. To trust it on every input you need a reason, and to state its cost you need to know which input hurts it most. This lesson gives you the three tools the rest of the course leans on: a **loop invariant** says why the answer is right, a quantity that shrinks says why the loop stops, and the **worst-case input** says how slow it can get.",
+  "steps": [
+    {
+      "title": "Loop invariants",
+      "body": "A **loop invariant** is a statement that is true before every pass of a loop. It is the reason the loop is correct, in three steps:\n\n1. It is true before the first pass.\n2. If it is true before a pass, the pass keeps it true.\n3. When the loop ends, it says the answer is right.\n\nFor a running maximum the invariant is \"`best` is the largest of the items before index `i`\". Python can check a statement like that while the program runs. `assert condition, message` does nothing when the condition is true and stops the program with an `AssertionError` when it is false:\n\n```python\nitems = [4, 9, 2, 7]\nbest = items[0]\nfor i in range(1, len(items)):\n    assert best == max(items[:i]), \"invariant broken\"\n    if items[i] > best:\n        best = items[i]\nprint(best)  # 9\n```\n\nThe check costs more than the loop it guards, since `max(items[:i])` is a scan of its own. That is fine. An assert is there while you build and test, and it comes out once you trust the loop.",
+      "example": {
+        "title": "The two largest in one pass",
+        "prompt": "Find the two largest values of a list in one pass, with an assert that checks the invariant before every pass.",
+        "code": "def two_largest(items):\n    first = max(items[0], items[1])\n    second = min(items[0], items[1])\n    for i in range(2, len(items)):\n        assert [second, first] == sorted(items[:i])[-2:], \"invariant broken\"\n        x = items[i]\n        if x > first:\n            first, second = x, first\n        elif x > second:\n            second = x\n    return first, second\n\n\nfor items in [[5, 1, 9, 3, 7], [4, 4, 2], [1, 2, 3, 4, 5, 6]]:\n    print(items, \"->\", two_largest(items))\n",
+        "output": "[5, 1, 9, 3, 7] -> (9, 7)\n[4, 4, 2] -> (4, 4)\n[1, 2, 3, 4, 5, 6] -> (6, 5)",
+        "explanation": "The invariant is \"`first` and `second` are the two largest of the items before index `i`, with `first` the larger\". It is true before the first pass, because the two variables start as the first two items in order. Each pass keeps it true: a new item above `first` pushes `first` down to `second`, one between the two replaces `second`, and a smaller one changes nothing. When the loop ends `i` has covered the whole list, so the invariant is the answer.\n\nThe assert never fires on these lists. Change `elif x > second` to `elif x < second` and run it: the program stops at the first pass where the statement is false, which is far easier to debug than a wrong number at the end."
+      },
+      "practice": {
+        "title": "The two lowest prices",
+        "prompt": "Find the two lowest prices in one pass.\n\nEach input line holds the prices from one shop, at least two of them.\n\n1. Finish `two_lowest(prices)`. Start `low` and `second` from the first two prices, with `low` the smaller.\n2. For every later price, keep this invariant true: `low` and `second` are the two lowest prices before index `i`, with `low` the smaller. A price below `low` pushes `low` up to `second`. A price between them replaces `second`.\n3. Return `low` and `second`.\n\nWhile you work, an `assert [low, second] == sorted(prices[:i])[:2]` at the top of the loop checks the invariant for you.\n\nInput:\n\n```text\n40 25 60 15 30\n9 9 9\n```\n\nExpected output:\n\n```text\nlowest 15, next 25\nlowest 9, next 9\n```",
+        "starter": "import sys\n\n\ndef two_lowest(prices):\n    low = min(prices[0], prices[1])\n    second = max(prices[0], prices[1])\n    # TODO: look at every later price and keep low and second up to date\n    return low, second\n\n\nfor line in sys.stdin:\n    prices = [int(x) for x in line.split()]\n    low, second = two_lowest(prices)\n    print(f\"lowest {low}, next {second}\")\n",
+        "solution": "import sys\n\n\ndef two_lowest(prices):\n    low = min(prices[0], prices[1])\n    second = max(prices[0], prices[1])\n    for i in range(2, len(prices)):\n        x = prices[i]\n        if x < low:\n            low, second = x, low\n        elif x < second:\n            second = x\n    return low, second\n\n\nfor line in sys.stdin:\n    prices = [int(x) for x in line.split()]\n    low, second = two_lowest(prices)\n    print(f\"lowest {low}, next {second}\")\n",
+        "tests": [
+          {
+            "stdin": "40 25 60 15 30\n9 9 9\n",
+            "output": "lowest 15, next 25\nlowest 9, next 9"
+          },
+          {
+            "stdin": "3 8 5 1 1 7\n100 50\n",
+            "output": "lowest 1, next 1\nlowest 50, next 100"
+          },
+          {
+            "stdin": "7 6 5 4 3 2\n2 3 4 5 6 7\n10 90 20 80\n",
+            "output": "lowest 2, next 3\nlowest 2, next 3\nlowest 10, next 20"
+          }
+        ],
+        "hints": [
+          "It is the example's loop with both comparisons turned around: `<` where the example has `>`.",
+          "`low, second = x, low` moves the old lowest price into `second` in one line.",
+          "Use `elif`, so a price that became the new `low` is not also tested against `second`."
+        ]
+      }
+    },
+    {
+      "title": "Why a loop stops",
+      "body": "A `for` loop over a list stops by itself. A `while` loop needs an argument. Name a quantity that gets smaller on every pass and cannot go below some floor, and the loop has to end.\n\nThe oldest algorithm still in daily use shows both kinds of reasoning. **Euclid's algorithm** finds the greatest common divisor of two numbers, the largest number that divides both:\n\n```python\na, b = 1071, 462\nwhile b != 0:\n    a, b = b, a % b\nprint(a)  # 21\n```\n\nIt stops because a remainder is always smaller than the divisor: `a % b` is less than `b`. So the second number shrinks on every pass and never goes below 0.\n\nIt is correct because of an invariant: the pair's common divisors never change. Any number that divides `a` and `b` also divides `a % b`, which is `a` minus some copies of `b`, and the reverse holds too. When `b` reaches 0, the gcd of `a` and 0 is `a` itself.",
+      "example": {
+        "title": "Euclid against brute force",
+        "prompt": "Compute a greatest common divisor two ways, counting the steps of each, then check that they agree on every pair of numbers up to 60.",
+        "code": "def gcd_slow(a, b):\n    steps = 0\n    for d in range(min(a, b), 0, -1):\n        steps += 1\n        if a % d == 0 and b % d == 0:\n            return d, steps\n\n\ndef gcd_fast(a, b):\n    steps = 0\n    while b != 0:\n        a, b = b, a % b\n        steps += 1\n    return a, steps\n\n\nfor a, b in [(1071, 462), (99991, 99989), (832040, 514229)]:\n    slow, slow_steps = gcd_slow(a, b)\n    fast, fast_steps = gcd_fast(a, b)\n    print(f\"gcd({a}, {b}): {slow} in {slow_steps:,} steps, {fast} in {fast_steps} steps\")\n\nwrong = [(a, b) for a in range(1, 61) for b in range(1, 61)\n         if gcd_fast(a, b)[0] != gcd_slow(a, b)[0]]\nprint(\"disagreements:\", wrong)\n",
+        "output": "gcd(1071, 462): 21 in 442 steps, 21 in 3 steps\ngcd(99991, 99989): 1 in 99,989 steps, 1 in 3 steps\ngcd(832040, 514229): 1 in 514,229 steps, 1 in 28 steps\ndisagreements: []",
+        "explanation": "The brute force tries every candidate from the smaller number downward, so two numbers with no common divisor cost it the whole range: 99,989 steps, then 514,229. Euclid needs 3 steps, 3 steps, and 28 steps.\n\nThe last pair is Euclid's worst kind of input, two neighbors in the Fibonacci sequence, where every remainder is as large as it can be. Even there the count stays tiny: it is never more than about five times the number of digits in the smaller number. That is O(log n), from an algorithm three lines long.\n\nThe last line is the check from the previous lesson. On all 3,600 small pairs the two agree."
+      },
+      "practice": {
+        "title": "Simplify fractions",
+        "prompt": "Reduce fractions to lowest terms with Euclid's algorithm, and count its steps.\n\nEach input line holds a numerator and a denominator.\n\n1. Finish `gcd_steps(a, b)`. While `b` is not 0, replace the pair `a, b` with `b, a % b` and add 1 to `steps`.\n2. Return `a` and the steps.\n\nThe starter divides both numbers by the result and prints one line per fraction.\n\nInput:\n\n```text\n18 24\n1071 462\n7 13\n```\n\nExpected output:\n\n```text\n18/24 = 3/4 (gcd 6, 3 steps)\n1071/462 = 51/22 (gcd 21, 3 steps)\n7/13 = 7/13 (gcd 1, 4 steps)\n```",
+        "starter": "import sys\n\n\ndef gcd_steps(a, b):\n    steps = 0\n    # TODO: Euclid's algorithm, counting the passes\n    return 1, steps\n\n\nfor line in sys.stdin:\n    top, bottom = map(int, line.split())\n    g, steps = gcd_steps(top, bottom)\n    print(f\"{top}/{bottom} = {top // g}/{bottom // g} (gcd {g}, {steps} steps)\")\n",
+        "solution": "import sys\n\n\ndef gcd_steps(a, b):\n    steps = 0\n    while b != 0:\n        a, b = b, a % b\n        steps += 1\n    return a, steps\n\n\nfor line in sys.stdin:\n    top, bottom = map(int, line.split())\n    g, steps = gcd_steps(top, bottom)\n    print(f\"{top}/{bottom} = {top // g}/{bottom // g} (gcd {g}, {steps} steps)\")\n",
+        "tests": [
+          {
+            "stdin": "18 24\n1071 462\n7 13\n",
+            "output": "18/24 = 3/4 (gcd 6, 3 steps)\n1071/462 = 51/22 (gcd 21, 3 steps)\n7/13 = 7/13 (gcd 1, 4 steps)"
+          },
+          {
+            "stdin": "100 10\n10 100\n144 89\n",
+            "output": "100/10 = 10/1 (gcd 10, 1 steps)\n10/100 = 1/10 (gcd 10, 2 steps)\n144/89 = 144/89 (gcd 1, 10 steps)"
+          },
+          {
+            "stdin": "123456789012 987654321098\n1000000007 998244353\n",
+            "output": "123456789012/987654321098 = 61728394506/493827160549 (gcd 2, 12 steps)\n1000000007/998244353 = 1000000007/998244353 (gcd 1, 9 steps)"
+          }
+        ],
+        "hints": [
+          "The loop is `while b != 0:` and its body is one tuple assignment: `a, b = b, a % b`.",
+          "Return `a`, not `b`. When the loop ends `b` is 0 and `a` holds the gcd."
+        ]
+      }
+    },
+    {
+      "title": "Finding the worst-case input",
+      "body": "A Big-O is a promise about the **worst case**: the input of a given size that forces the most steps. To state one honestly, name that input. There are two ways to find it.\n\nThe first is to reason: which input never lets the loop leave early? The second is to search. For a small size you can build every possible input, run the algorithm on each, and keep the one that costs most. `itertools.product` builds them:\n\n```python\nfrom itertools import product\n\nlists = list(product(range(2), repeat=3))\nprint(len(lists))  # 8\nprint(lists[:3])   # [(0, 0, 0), (0, 0, 1), (0, 1, 0)]\n```\n\n`product(range(k), repeat=n)` gives every tuple of length n whose items are below k, so there are k to the power n of them. Keep both numbers small: `product(range(4), repeat=4)` is 256 inputs, and 10 values at length 10 would be ten billion.\n\nThe search does not replace the reasoning. It tells you what the worst inputs look like, and then you can say why.",
+      "example": {
+        "title": "The worst input for a repeat finder",
+        "prompt": "Run a function that finds the first repeated value on every list of length 4 with values below 4, and report its fewest and most steps and the inputs that cause them.",
+        "code": "from itertools import product\n\n\ndef first_repeat(items):\n    seen = set()\n    steps = 0\n    for x in items:\n        steps += 1\n        if x in seen:\n            return x, steps\n        seen.add(x)\n    return None, steps\n\n\ncosts = [(first_repeat(items)[1], items) for items in product(range(4), repeat=4)]\nfewest, best_input = min(costs)\nmost, worst_input = max(costs)\nworst_count = len([c for c, items in costs if c == most])\n\nprint(\"inputs tried:\", len(costs))\nprint(f\"fewest steps: {fewest} on {best_input}\")\nprint(f\"most steps: {most} on {worst_input}\")\nprint(f\"inputs that take {most} steps: {worst_count}\")\n",
+        "output": "inputs tried: 256\nfewest steps: 2 on (0, 0, 0, 0)\nmost steps: 4 on (3, 2, 1, 3)\ninputs that take 4 steps: 96",
+        "explanation": "Of the 256 inputs, the cheapest is `(0, 0, 0, 0)`: the second item is already a repeat, so the function returns after 2 steps. The most any input costs is 4 steps, the whole list, and 96 inputs cost that much.\n\nIn the one printed, `(3, 2, 1, 3)`, the repeat only shows up at the last item. In 24 of the 96, such as `(3, 2, 1, 0)`, there is no repeat at all. Both kinds share one thing: every item before the last is different from the ones before it, so nothing triggers the early return. That is the sentence to say about this function. Its worst case is a list with no repeat before the last item, which costs n steps and puts almost every item in the set."
+      },
+      "practice": {
+        "title": "The worst input for an order check",
+        "prompt": "A function checks whether a list is in order and stops at the first pair that is out of order. Search every small input for its fewest and most comparisons.\n\nThe input is one line with two numbers: the list length `n` and the number of different values `k`.\n\n1. Build `costs`, a list with one `(comparisons, items)` tuple for every input in `product(range(k), repeat=n)`. The comparisons are the second value `in_order` returns.\n2. Set `fewest` and `best_input` from `min(costs)`, and `most` and `worst_input` from `max(costs)`.\n3. Set `worst_count` to the number of inputs that take `most` comparisons.\n\nInput:\n\n```text\n4 3\n```\n\nExpected output:\n\n```text\ninputs tried: 81\nfewest comparisons: 1 on (1, 0, 0, 0)\nmost comparisons: 3 on (2, 2, 2, 2)\ninputs that take 3 comparisons: 30\n```",
+        "starter": "from itertools import product\n\n\ndef in_order(items):\n    comparisons = 0\n    for i in range(len(items) - 1):\n        comparisons += 1\n        if items[i] > items[i + 1]:\n            return False, comparisons\n    return True, comparisons\n\n\nn, k = map(int, input().split())\n\ncosts = []\n# TODO: one (comparisons, items) tuple for every possible input\n\nfewest, best_input = 0, ()\nmost, worst_input = 0, ()\nworst_count = 0\n# TODO: the cheapest input, the costliest input, and how many cost the most\n\nprint(\"inputs tried:\", len(costs))\nprint(f\"fewest comparisons: {fewest} on {best_input}\")\nprint(f\"most comparisons: {most} on {worst_input}\")\nprint(f\"inputs that take {most} comparisons: {worst_count}\")\n",
+        "solution": "from itertools import product\n\n\ndef in_order(items):\n    comparisons = 0\n    for i in range(len(items) - 1):\n        comparisons += 1\n        if items[i] > items[i + 1]:\n            return False, comparisons\n    return True, comparisons\n\n\nn, k = map(int, input().split())\n\ncosts = [(in_order(items)[1], items) for items in product(range(k), repeat=n)]\n\nfewest, best_input = min(costs)\nmost, worst_input = max(costs)\nworst_count = len([c for c, items in costs if c == most])\n\nprint(\"inputs tried:\", len(costs))\nprint(f\"fewest comparisons: {fewest} on {best_input}\")\nprint(f\"most comparisons: {most} on {worst_input}\")\nprint(f\"inputs that take {most} comparisons: {worst_count}\")\n",
+        "tests": [
+          {
+            "stdin": "4 3\n",
+            "output": "inputs tried: 81\nfewest comparisons: 1 on (1, 0, 0, 0)\nmost comparisons: 3 on (2, 2, 2, 2)\ninputs that take 3 comparisons: 30"
+          },
+          {
+            "stdin": "5 2\n",
+            "output": "inputs tried: 32\nfewest comparisons: 1 on (1, 0, 0, 0, 0)\nmost comparisons: 4 on (1, 1, 1, 1, 1)\ninputs that take 4 comparisons: 10"
+          },
+          {
+            "stdin": "3 5\n",
+            "output": "inputs tried: 125\nfewest comparisons: 1 on (1, 0, 0)\nmost comparisons: 2 on (4, 4, 4)\ninputs that take 2 comparisons: 75"
+          }
+        ],
+        "hints": [
+          "`in_order(items)[1]` is the comparison count for one input. Put it first in the tuple so `min` and `max` compare by cost.",
+          "`fewest, best_input = min(costs)` unpacks the cheapest tuple. Tuples compare by their first item, then the next.",
+          "For the count, keep the tuples whose cost equals `most` and take the `len`."
+        ]
+      }
+    }
+  ],
+  "recap": "- A loop invariant is true before every pass. Show it holds at the start and that each pass keeps it, and at the end it gives the answer.\n- `assert condition, message` checks a statement while the program runs. Use it to test an invariant, then take it out.\n- A `while` loop stops when some quantity shrinks on every pass and has a floor. In Euclid's algorithm the remainder is always smaller than the divisor.\n- Euclid's gcd is O(log n): 28 steps where trying every candidate takes 514,229.\n- The worst case is a specific input. Find it by asking what never lets the loop leave early, or by running every small input from `itertools.product`."
+}

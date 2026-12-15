@@ -1,0 +1,115 @@
+{
+  "id": "recursion-trees",
+  "title": "Recursion Trees",
+  "section": "Recursion",
+  "summary": "Draw the calls of a recursion as a tree to count them: two calls each make it explode, halving keeps it tiny, and Hanoi needs 2^n - 1 moves.",
+  "intro": "A loop's cost is easy to read: count the passes. A recursion hides its cost in calls that make more calls. The way to see it is to draw every call as a node, with the calls it makes below it. That picture is a **recursion tree**, and its size is the running time. This lesson reads three trees: one that doubles at every level, one that is a single short chain, and one that has to be big because the answer is.",
+  "steps": [
+    {
+      "title": "Count the calls",
+      "body": "A function that calls itself once makes a chain of calls. A function that calls itself twice makes a tree: each call has two children, and each of those has two more. Fibonacci numbers are the standard case, since `fib(n)` calls `fib(n - 1)` and `fib(n - 2)`.\n\n```diagram fib-call-tree\nThe calls of fib(4). Both highlighted calls work out fib(2) from scratch.\n```\n\nThe number of calls follows a rule of its own: 1 for the call itself, plus the calls of each child. So a function can return its count next to its answer:\n\n```python\ndef fib(n):\n    if n < 2:\n        return n, 1\n    a, calls_a = fib(n - 1)\n    b, calls_b = fib(n - 2)\n    return a + b, calls_a + calls_b + 1\n\n\nprint(fib(4))  # (3, 9)\n```\n\nThe tree is only n levels deep, so the call stack stays small. The width is what costs. Each level can hold up to twice as many calls as the one above, and nothing stops two branches from asking for the same thing.",
+      "example": {
+        "title": "How fast the tree grows",
+        "prompt": "Count the calls behind four Fibonacci numbers, keeping a tally of how many times each argument is asked for, then print the tally for fib(10).",
+        "code": "def fib(n, tally):\n    tally[n] = tally.get(n, 0) + 1\n    if n < 2:\n        return n\n    return fib(n - 1, tally) + fib(n - 2, tally)\n\n\nfor n in [5, 10, 15, 20]:\n    tally = {}\n    value = fib(n, tally)\n    print(f\"fib({n}) = {value:,} in {sum(tally.values()):,} calls\")\n\ntally = {}\nfib(10, tally)\nprint(\"times each argument is asked for in fib(10):\")\nprint(\" \".join(f\"{arg}:{tally[arg]}\" for arg in sorted(tally)))\n",
+        "output": "fib(5) = 5 in 15 calls\nfib(10) = 55 in 177 calls\nfib(15) = 610 in 1,973 calls\nfib(20) = 6,765 in 21,891 calls\ntimes each argument is asked for in fib(10):\n0:34 1:55 2:34 3:21 4:13 5:8 6:5 7:3 8:2 9:1 10:1",
+        "explanation": "`tally` is one dict shared by every call, and each call adds 1 for its own argument. The sum of its values is the size of the tree.\n\nThe sizes are 15, 177, 1,973, and 21,891. Adding 5 to n multiplies the calls by about 11, which is a factor of about 1.6 for each single step. That is exponential growth: `fib(50)` would take about 40 billion calls.\n\nThe last line shows where the calls go. `fib(10)` has only 11 different arguments, 0 through 10, yet it makes 177 calls. It asks for `fib(1)` 55 times and `fib(2)` 34 times. Every one of those is worked out again from nothing, because no call can see what another call already did."
+      },
+      "practice": {
+        "title": "A frog on stepping stones",
+        "prompt": "A frog crosses a row of stones with hops of 1 stone or 3 stones. Count the ways it can cross `n` stones, and count the calls.\n\nThe input is one line of values for `n`.\n\n1. Finish `hops(n, tally)`. Add 1 to the tally for `n`, as the first line.\n2. With fewer than 3 stones only single hops fit, so there is 1 way: that is the base case.\n3. Otherwise the first hop covers 1 stone or 3: return `hops(n - 1, tally) + hops(n - 3, tally)`.\n\nThe starter prints the ways, the calls, and how many different arguments were asked for.\n\nInput:\n\n```text\n5 10 20 30\n```\n\nExpected output:\n\n```text\nn=5: 4 ways, 7 calls for 6 different arguments\nn=10: 28 ways, 55 calls for 11 different arguments\nn=20: 1,278 ways, 2,555 calls for 21 different arguments\nn=30: 58,425 ways, 116,849 calls for 31 different arguments\n```",
+        "starter": "def hops(n, tally):\n    # TODO: tally this call, then the base case, then the two branches\n    return 0\n\n\nfor n in [int(x) for x in input().split()]:\n    tally = {}\n    ways = hops(n, tally)\n    print(f\"n={n}: {ways:,} ways, {sum(tally.values()):,} calls for {len(tally)} different arguments\")\n",
+        "solution": "def hops(n, tally):\n    tally[n] = tally.get(n, 0) + 1\n    if n < 3:\n        return 1\n    return hops(n - 1, tally) + hops(n - 3, tally)\n\n\nfor n in [int(x) for x in input().split()]:\n    tally = {}\n    ways = hops(n, tally)\n    print(f\"n={n}: {ways:,} ways, {sum(tally.values()):,} calls for {len(tally)} different arguments\")\n",
+        "tests": [
+          {
+            "stdin": "5 10 20 30\n",
+            "output": "n=5: 4 ways, 7 calls for 6 different arguments\nn=10: 28 ways, 55 calls for 11 different arguments\nn=20: 1,278 ways, 2,555 calls for 21 different arguments\nn=30: 58,425 ways, 116,849 calls for 31 different arguments"
+          },
+          {
+            "stdin": "0 1 2 3\n",
+            "output": "n=0: 1 ways, 1 calls for 1 different arguments\nn=1: 1 ways, 1 calls for 1 different arguments\nn=2: 1 ways, 1 calls for 1 different arguments\nn=3: 2 ways, 3 calls for 3 different arguments"
+          },
+          {
+            "stdin": "12 24 36\n",
+            "output": "n=12: 60 ways, 119 calls for 13 different arguments\nn=24: 5,896 ways, 11,791 calls for 25 different arguments\nn=36: 578,949 ways, 1,157,897 calls for 37 different arguments"
+          }
+        ],
+        "hints": [
+          "The tally line is the example's: `tally[n] = tally.get(n, 0) + 1`.",
+          "The base case is `if n < 3: return 1`. It covers 0, 1, and 2 stones."
+        ]
+      }
+    },
+    {
+      "title": "Halving the problem",
+      "body": "A tree is small when each call makes one call on a problem **half** the size. Powers show it. Multiplying `base` by itself `exp` times takes `exp` steps. But a power is the square of a half power: 3^12 is 3^6 × 3^6. So compute the half once and square it, with one extra multiplication when the exponent is odd:\n\n```python\ndef power(base, exp):\n    if exp == 0:\n        return 1\n    half = power(base, exp // 2)\n    if exp % 2 == 0:\n        return half * half\n    return half * half * base\n\n\nprint(power(3, 13))  # 1594323\n```\n\nThe exponent halves on every call, so the tree is a single chain about log₂ of `exp` long: 11 calls for an exponent of 1,000.\n\nOne detail makes or breaks it. `half` is stored in a variable and used twice. Write `power(base, exp // 2) * power(base, exp // 2)` and every call makes two calls. The tree doubles at each of its log₂ levels, and the count is back to about `exp`.",
+      "example": {
+        "title": "One call or two",
+        "prompt": "Compute the last four digits of powers of 7 with a function that stores the half power and with one that asks for it twice, and count the calls of each.",
+        "code": "def power_once(base, exp, mod):\n    if exp == 0:\n        return 1, 1\n    half, calls = power_once(base, exp // 2, mod)\n    result = half * half % mod\n    if exp % 2 == 1:\n        result = result * base % mod\n    return result, calls + 1\n\n\ndef power_twice(base, exp, mod):\n    if exp == 0:\n        return 1, 1\n    a, calls_a = power_twice(base, exp // 2, mod)\n    b, calls_b = power_twice(base, exp // 2, mod)\n    result = a * b % mod\n    if exp % 2 == 1:\n        result = result * base % mod\n    return result, calls_a + calls_b + 1\n\n\nfor exp in [13, 999, 123_456]:\n    print(f\"7 to the power {exp:,}, remainder by 10,000: {7 ** exp % 10_000}\")\n    print(\"  half stored:\", power_once(7, exp, 10_000))\n    print(\"  half asked for twice:\", power_twice(7, exp, 10_000))\nprint(\"exponent 10^18 + 3:\", power_once(7, 10**18 + 3, 10_000))\n",
+        "output": "7 to the power 13, remainder by 10,000: 407\n  half stored: (407, 5)\n  half asked for twice: (407, 31)\n7 to the power 999, remainder by 10,000: 7143\n  half stored: (7143, 11)\n  half asked for twice: (7143, 2047)\n7 to the power 123,456, remainder by 10,000: 3601\n  half stored: (3601, 18)\n  half asked for twice: (3601, 262143)\nexponent 10^18 + 3: (343, 61)",
+        "explanation": "Each function returns the remainder and its call count. Taking `% mod` after every multiplication keeps the numbers small without changing the last four digits. The first line of each group computes the same remainder directly, as a judge, and all three agree.\n\nWith the half stored, the calls are 5, 11, and 18: one for each halving, plus the base case. With the half asked for twice they are 31, 2,047, and 262,143. The two functions differ by one line.\n\nThe last line uses an exponent of 10^18 + 3 and takes 61 calls. Multiplying one factor at a time would take 10^18 steps, far beyond what any computer can do. Python's built-in `pow(7, 10**18 + 3, 10_000)` uses the same halving."
+      },
+      "practice": {
+        "title": "Multiplying by doubling",
+        "prompt": "Multiply two numbers using only addition, by halving one of them. It is the power idea with `+` in place of `×`: a × n is twice a × (n // 2), plus one more `a` when `n` is odd.\n\nEach input line holds `a` and `n`.\n\n1. Finish `times(a, n)`. The base case is `n == 0`: return 0, and 1 for the call count.\n2. Otherwise call `times(a, n // 2)` once and store its product and its calls.\n3. The result is the half product added to itself, plus `a` when `n` is odd. Return it with the calls plus 1.\n\nThe starter prints one line for each input line.\n\nInput:\n\n```text\n7 13\n12 1000\n3 1000000000000\n```\n\nExpected output:\n\n```text\n7 x 13 = 91 in 5 calls\n12 x 1,000 = 12,000 in 11 calls\n3 x 1,000,000,000,000 = 3,000,000,000,000 in 41 calls\n```",
+        "starter": "import sys\n\n\ndef times(a, n):\n    # TODO: halve n, double the half product, and count the calls\n    return 0, 0\n\n\nfor line in sys.stdin:\n    a, n = map(int, line.split())\n    product, calls = times(a, n)\n    print(f\"{a} x {n:,} = {product:,} in {calls} calls\")\n",
+        "solution": "import sys\n\n\ndef times(a, n):\n    if n == 0:\n        return 0, 1\n    half, calls = times(a, n // 2)\n    result = half + half\n    if n % 2 == 1:\n        result += a\n    return result, calls + 1\n\n\nfor line in sys.stdin:\n    a, n = map(int, line.split())\n    product, calls = times(a, n)\n    print(f\"{a} x {n:,} = {product:,} in {calls} calls\")\n",
+        "tests": [
+          {
+            "stdin": "7 13\n12 1000\n3 1000000000000\n",
+            "output": "7 x 13 = 91 in 5 calls\n12 x 1,000 = 12,000 in 11 calls\n3 x 1,000,000,000,000 = 3,000,000,000,000 in 41 calls"
+          },
+          {
+            "stdin": "5 0\n5 1\n5 2\n",
+            "output": "5 x 0 = 0 in 1 calls\n5 x 1 = 5 in 2 calls\n5 x 2 = 10 in 3 calls"
+          },
+          {
+            "stdin": "25 64\n25 63\n",
+            "output": "25 x 64 = 1,600 in 8 calls\n25 x 63 = 1,575 in 7 calls"
+          }
+        ],
+        "hints": [
+          "Follow the example's `power_once`: one call on `n // 2`, unpacked as `half, calls = times(a, n // 2)`.",
+          "Doubling is `half + half`. For an odd `n` the halving dropped one `a`, so add it back."
+        ]
+      }
+    },
+    {
+      "title": "Towers of Hanoi",
+      "body": "Some trees cannot be made small. The **Towers of Hanoi** puzzle has three pegs and a stack of n disks on the first one, largest at the bottom. Move the whole stack to the third peg, one disk at a time, never putting a disk on a smaller one.\n\nThe recursive plan has three steps. To move n disks from a source peg to a target peg:\n\n1. Move the top n - 1 disks to the spare peg.\n2. Move the largest disk to the target.\n3. Move the n - 1 disks from the spare peg onto it.\n\nSteps 1 and 3 are the same puzzle with one disk fewer, so the function calls itself twice on n - 1. The number of moves doubles, plus 1, with every added disk:\n\n```python\ndef moves(n):\n    if n == 0:\n        return 0\n    return 2 * moves(n - 1) + 1\n\n\nprint([moves(n) for n in range(1, 7)])  # [1, 3, 7, 15, 31, 63]\n```\n\nThat is 2^n - 1, and no plan does better. Storing answers cannot help here, because every move has to be made.",
+      "example": {
+        "title": "Solving three disks",
+        "prompt": "Print the moves that solve the puzzle for 3 disks, then count the moves for 4, 8, and 16 disks.",
+        "code": "def hanoi(n, source, spare, target, moves):\n    if n == 0:\n        return\n    hanoi(n - 1, source, target, spare, moves)\n    moves.append(f\"disk {n}: {source} to {target}\")\n    hanoi(n - 1, spare, source, target, moves)\n\n\nmoves = []\nhanoi(3, \"A\", \"B\", \"C\", moves)\nfor move in moves:\n    print(move)\n\nfor n in [4, 8, 16]:\n    moves = []\n    hanoi(n, \"A\", \"B\", \"C\", moves)\n    print(f\"{n} disks: {len(moves):,} moves\")\n",
+        "output": "disk 1: A to C\ndisk 2: A to B\ndisk 1: C to B\ndisk 3: A to C\ndisk 1: B to A\ndisk 2: B to C\ndisk 1: A to C\n4 disks: 15 moves\n8 disks: 255 moves\n16 disks: 65,535 moves",
+        "explanation": "Disks are numbered from 1, the smallest, to n. The first recursive call moves the n - 1 smaller disks out of the way, onto the spare peg. Notice that the pegs swap roles in the call: for that smaller job the target is the spare peg. Then disk n moves, and the second call brings the smaller disks back on top of it.\n\nThree disks take 7 moves, and disk 3 moves once, in the middle. The counts for 4, 8, and 16 disks are 15, 255, and 65,535, each 2^n - 1.\n\nThe tree of calls doubles at every level, like the Fibonacci tree. The difference is that no two calls here do the same job at the same moment in the puzzle. The output itself is 2^n - 1 lines long, so no algorithm can produce it in fewer steps. At 64 disks that is about 1.8 × 10^19 moves."
+      },
+      "practice": {
+        "title": "How often each disk moves",
+        "prompt": "Solve the puzzle and count how many times each disk moves.\n\nThe input is the number of disks.\n\n1. Finish `hanoi(n, source, spare, target, count)`. With 0 disks there is nothing to do.\n2. Move `n - 1` disks from the source to the spare peg, with a recursive call.\n3. Disk `n` moves now: add 1 to `count[n]`.\n4. Move the `n - 1` disks from the spare peg to the target, with a second call.\n\nThe starter prints the count for each disk and the total.\n\nInput:\n\n```text\n4\n```\n\nExpected output:\n\n```text\ndisk 1: 8 moves\ndisk 2: 4 moves\ndisk 3: 2 moves\ndisk 4: 1 moves\ntotal: 15\n```",
+        "starter": "def hanoi(n, source, spare, target, count):\n    # TODO: two recursive calls with one move of disk n between them\n    return\n\n\nn = int(input())\ncount = [0] * (n + 1)\nhanoi(n, \"A\", \"B\", \"C\", count)\nfor disk in range(1, n + 1):\n    print(f\"disk {disk}: {count[disk]} moves\")\nprint(\"total:\", sum(count))\n",
+        "solution": "def hanoi(n, source, spare, target, count):\n    if n == 0:\n        return\n    hanoi(n - 1, source, target, spare, count)\n    count[n] += 1\n    hanoi(n - 1, spare, source, target, count)\n\n\nn = int(input())\ncount = [0] * (n + 1)\nhanoi(n, \"A\", \"B\", \"C\", count)\nfor disk in range(1, n + 1):\n    print(f\"disk {disk}: {count[disk]} moves\")\nprint(\"total:\", sum(count))\n",
+        "tests": [
+          {
+            "stdin": "4\n",
+            "output": "disk 1: 8 moves\ndisk 2: 4 moves\ndisk 3: 2 moves\ndisk 4: 1 moves\ntotal: 15"
+          },
+          {
+            "stdin": "1\n",
+            "output": "disk 1: 1 moves\ntotal: 1"
+          },
+          {
+            "stdin": "10\n",
+            "output": "disk 1: 512 moves\ndisk 2: 256 moves\ndisk 3: 128 moves\ndisk 4: 64 moves\ndisk 5: 32 moves\ndisk 6: 16 moves\ndisk 7: 8 moves\ndisk 8: 4 moves\ndisk 9: 2 moves\ndisk 10: 1 moves\ntotal: 1023"
+          }
+        ],
+        "hints": [
+          "It is the example's `hanoi` with `count[n] += 1` where the example appended a line of text.",
+          "In the first call the spare peg is the target: `hanoi(n - 1, source, target, spare, count)`. In the second the spare peg is the source."
+        ]
+      }
+    }
+  ],
+  "recap": "- A recursion tree has one node for every call, with the calls it makes below it. The number of nodes is the running time, and the depth is the stack space.\n- Two calls on problems that are barely smaller make the tree roughly double at every level: exponential time. `fib(20)` takes 21,891 calls for 21 different arguments.\n- One call on a problem half the size makes a chain of about log₂ n calls. Fast power raises a number to the power 10^18 in 61 calls.\n- Store a recursive result that you use twice. Asking for it twice turns the chain back into a doubling tree.\n- Towers of Hanoi takes 2^n - 1 moves. When the output itself is that long, no algorithm can be faster."
+}

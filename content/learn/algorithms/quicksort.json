@@ -1,0 +1,152 @@
+{
+  "id": "quicksort",
+  "title": "Quicksort",
+  "section": "Sorting",
+  "summary": "Sort by partitioning around a pivot, partition in place, count the worst case a bad pivot causes, and find the k-th smallest item without sorting.",
+  "intro": "Quicksort is the other famous divide and conquer sort, and the one many languages use for their built-in sort. Merge sort splits a list by position and does its work afterward, in the merge. Quicksort does its work first: it splits the list by value, so that the two parts never need to be merged. It sorts inside the list with no second copy. The price is a worst case of O(n²) that depends on one choice, the pivot. This lesson builds it up in four steps.",
+  "steps": [
+    {
+      "title": "Partition around a pivot",
+      "body": "Pick one item of the list and call it the **pivot**. To **partition** is to split the list around it: the items smaller than the pivot, the items equal to it, and the items larger.\n\n```python\nitems = [9, 4, 7, 1, 4, 8, 2]\npivot = 4\nsmaller = [x for x in items if x < pivot]\nequal = [x for x in items if x == pivot]\nbigger = [x for x in items if x > pivot]\nprint(smaller, equal, bigger)  # [1, 2] [4, 4] [9, 7, 8]\n```\n\nAfter a partition two things are true. The pivot is where it belongs in the sorted list, with everything smaller before it and everything larger after it. And no item will ever need to cross from one side to the other. So each side can be sorted on its own, by the same method, and the answer is the three lists joined: no merge.\n\nThe `equal` list always holds at least the pivot. That makes both other lists shorter than the input, so the recursion ends. Its base case is a list of 0 or 1 items.",
+      "example": {
+        "title": "Smaller, equal, bigger",
+        "prompt": "Sort a list with quicksort, taking the middle item as the pivot and printing the three lists of every partition.",
+        "code": "def quicksort(items):\n    if len(items) <= 1:\n        return items\n    pivot = items[len(items) // 2]\n    smaller = [x for x in items if x < pivot]\n    equal = [x for x in items if x == pivot]\n    bigger = [x for x in items if x > pivot]\n    print(f\"pivot {pivot}: {smaller} {equal} {bigger}\")\n    return quicksort(smaller) + equal + quicksort(bigger)\n\n\nprint(quicksort([6, 2, 9, 4, 7, 4, 8, 3]))\n",
+        "output": "pivot 7: [6, 2, 4, 4, 3] [7] [9, 8]\npivot 4: [2, 3] [4, 4] [6]\npivot 3: [2] [3] []\npivot 8: [] [8] [9]\n[2, 3, 4, 4, 6, 7, 8, 9]",
+        "explanation": "The first pivot is 7, the item at index 4. Five items are smaller, one is equal, and two are bigger. From then on the 7 is finished: it sits at index 5 of the sorted list and is never compared again.\n\nThe left list is partitioned around 4. Both 4s go into `equal`, so duplicates cost nothing extra. Each list of one item returns at once without printing.\n\nAll the comparing happens on the way down, as each call partitions. The way back up only joins lists that are already in order. Merge sort is the other way around: its splits are free and its merges do the work."
+      },
+      "practice": {
+        "title": "Biggest first",
+        "prompt": "Sort a list from largest to smallest with quicksort.\n\nThe input is one line of numbers.\n\n1. Finish `quicksort_down(items)`. A list of 0 or 1 items is returned as it is.\n2. Take the middle item, `items[len(items) // 2]`, as the pivot, and build the lists `bigger`, `equal`, and `smaller`.\n3. Print the partition with `print(f\"pivot {pivot}: {bigger} {equal} {smaller}\")`.\n4. Return the sorted `bigger` list, then `equal`, then the sorted `smaller` list, joined.\n\nThe starter prints the result.\n\nInput:\n\n```text\n40 75 20 90 55 75 10\n```\n\nExpected output:\n\n```text\npivot 90: [] [90] [40, 75, 20, 55, 75, 10]\npivot 55: [75, 75] [55] [40, 20, 10]\npivot 75: [] [75, 75] []\npivot 20: [40] [20] [10]\nsorted: 90 75 75 55 40 20 10\n```",
+        "starter": "def quicksort_down(items):\n    # TODO: partition around the middle item, biggest side first\n    return items\n\n\nitems = [int(x) for x in input().split()]\nprint(\"sorted:\", *quicksort_down(items))\n",
+        "solution": "def quicksort_down(items):\n    if len(items) <= 1:\n        return items\n    pivot = items[len(items) // 2]\n    bigger = [x for x in items if x > pivot]\n    equal = [x for x in items if x == pivot]\n    smaller = [x for x in items if x < pivot]\n    print(f\"pivot {pivot}: {bigger} {equal} {smaller}\")\n    return quicksort_down(bigger) + equal + quicksort_down(smaller)\n\n\nitems = [int(x) for x in input().split()]\nprint(\"sorted:\", *quicksort_down(items))\n",
+        "tests": [
+          {
+            "stdin": "40 75 20 90 55 75 10\n",
+            "output": "pivot 90: [] [90] [40, 75, 20, 55, 75, 10]\npivot 55: [75, 75] [55] [40, 20, 10]\npivot 75: [] [75, 75] []\npivot 20: [40] [20] [10]\nsorted: 90 75 75 55 40 20 10"
+          },
+          {
+            "stdin": "5 5 5\n",
+            "output": "pivot 5: [] [5, 5, 5] []\nsorted: 5 5 5"
+          },
+          {
+            "stdin": "3 1 2 6 4 5\n",
+            "output": "pivot 6: [] [6] [3, 1, 2, 4, 5]\npivot 2: [3, 4, 5] [2] [1]\npivot 4: [5] [4] [3]\nsorted: 6 5 4 3 2 1"
+          }
+        ],
+        "hints": [
+          "It is the example's `quicksort` with the two outer lists in the other order.",
+          "Print the partition before the two recursive calls, so the lines come out from the top call down."
+        ]
+      }
+    },
+    {
+      "title": "Partition in place",
+      "body": "Building three new lists in every call costs O(n) extra memory. Quicksort's real advantage is that it can partition **inside the list**, with swaps.\n\nHere is one way. Use the last item of the range as the pivot. Keep an index `boundary`, the slot where the next small item should go. Scan the other items from left to right, and swap each one that is smaller than the pivot into the boundary slot:\n\n```python\nitems = [3, 8, 2, 5]\npivot = items[3]\nboundary = 0\nfor j in range(3):\n    if items[j] < pivot:\n        items[j], items[boundary] = items[boundary], items[j]\n        boundary += 1\nprint(items, boundary)  # [3, 2, 8, 5] 2\n```\n\nThe loop keeps an invariant: everything before `boundary` is smaller than the pivot, and everything from `boundary` up to `j` is not. When the scan ends, one last swap puts the pivot into the boundary slot, between the two groups. That slot is its final place.\n\nA partition of n items makes n - 1 comparisons and uses no extra list.",
+      "example": {
+        "title": "Swapping small items to the left",
+        "prompt": "Sort a list in place with quicksort, printing the list after each partition and checking each partition with assert.",
+        "code": "def partition(items, lo, hi):\n    pivot = items[hi]\n    boundary = lo\n    for j in range(lo, hi):\n        if items[j] < pivot:\n            items[j], items[boundary] = items[boundary], items[j]\n            boundary += 1\n    items[boundary], items[hi] = items[hi], items[boundary]\n    return boundary\n\n\ndef quicksort(items, lo, hi):\n    if lo >= hi:\n        return\n    p = partition(items, lo, hi)\n    assert all(x < items[p] for x in items[lo:p])\n    assert all(x >= items[p] for x in items[p + 1:hi + 1])\n    print(f\"pivot {items[p]} lands at index {p}: {items}\")\n    quicksort(items, lo, p - 1)\n    quicksort(items, p + 1, hi)\n\n\nitems = [6, 2, 9, 4, 7, 1, 8, 5]\nquicksort(items, 0, len(items) - 1)\n",
+        "output": "pivot 5 lands at index 3: [2, 4, 1, 5, 7, 9, 8, 6]\npivot 1 lands at index 0: [1, 4, 2, 5, 7, 9, 8, 6]\npivot 2 lands at index 1: [1, 2, 4, 5, 7, 9, 8, 6]\npivot 6 lands at index 4: [1, 2, 4, 5, 6, 9, 8, 7]\npivot 7 lands at index 5: [1, 2, 4, 5, 6, 7, 8, 9]\npivot 9 lands at index 7: [1, 2, 4, 5, 6, 7, 8, 9]",
+        "explanation": "The first pivot is 5, the last item. The scan swaps 2, 4, and 1 to the front, and the final swap drops the 5 into index 3. Everything left of it is smaller and everything right of it is larger, which the two `assert` lines check after every partition.\n\n`quicksort` then works on index ranges of the same list, `lo` to `p - 1` and `p + 1` to `hi`. No slices are made. The pivot's own index is left out of both ranges, because it is final.\n\nA range of 0 or 1 items, `lo >= hi`, is the base case. The only extra memory is the call stack."
+      },
+      "practice": {
+        "title": "Partition for a ranking",
+        "prompt": "Finish a quicksort that sorts scores in place from highest to lowest.\n\nThe input is one line of scores.\n\n1. Finish `partition(items, lo, hi)`. The pivot is `items[hi]`. Start `boundary` at `lo`.\n2. Scan `j` from `lo` to `hi - 1`. Swap every item that is **larger** than the pivot into the `boundary` slot, and move `boundary` one to the right.\n3. Swap the pivot into the `boundary` slot and return `boundary`.\n\nThe starter's `quicksort` prints the list after each partition.\n\nInput:\n\n```text\n62 91 47 78 85 70\n```\n\nExpected output:\n\n```text\npivot 70 at index 3: 91 78 85 70 47 62\npivot 85 at index 1: 91 85 78 70 47 62\npivot 62 at index 4: 91 85 78 70 62 47\nranking: 91 85 78 70 62 47\n```",
+        "starter": "def partition(items, lo, hi):\n    # TODO: move the items larger than items[hi] to the left, then place the pivot\n    return hi\n\n\ndef quicksort(items, lo, hi):\n    if lo >= hi:\n        return\n    p = partition(items, lo, hi)\n    print(f\"pivot {items[p]} at index {p}:\", *items)\n    quicksort(items, lo, p - 1)\n    quicksort(items, p + 1, hi)\n\n\nscores = [int(x) for x in input().split()]\nquicksort(scores, 0, len(scores) - 1)\nprint(\"ranking:\", *scores)\n",
+        "solution": "def partition(items, lo, hi):\n    pivot = items[hi]\n    boundary = lo\n    for j in range(lo, hi):\n        if items[j] > pivot:\n            items[j], items[boundary] = items[boundary], items[j]\n            boundary += 1\n    items[boundary], items[hi] = items[hi], items[boundary]\n    return boundary\n\n\ndef quicksort(items, lo, hi):\n    if lo >= hi:\n        return\n    p = partition(items, lo, hi)\n    print(f\"pivot {items[p]} at index {p}:\", *items)\n    quicksort(items, lo, p - 1)\n    quicksort(items, p + 1, hi)\n\n\nscores = [int(x) for x in input().split()]\nquicksort(scores, 0, len(scores) - 1)\nprint(\"ranking:\", *scores)\n",
+        "tests": [
+          {
+            "stdin": "62 91 47 78 85 70\n",
+            "output": "pivot 70 at index 3: 91 78 85 70 47 62\npivot 85 at index 1: 91 85 78 70 47 62\npivot 62 at index 4: 91 85 78 70 62 47\nranking: 91 85 78 70 62 47"
+          },
+          {
+            "stdin": "10 20 30 40\n",
+            "output": "pivot 40 at index 0: 40 20 30 10\npivot 10 at index 3: 40 20 30 10\npivot 30 at index 1: 40 30 20 10\nranking: 40 30 20 10"
+          },
+          {
+            "stdin": "55 55 80 55\n",
+            "output": "pivot 55 at index 1: 80 55 55 55\npivot 55 at index 2: 80 55 55 55\nranking: 80 55 55 55"
+          }
+        ],
+        "hints": [
+          "It is the example's `partition` with one comparison changed: `items[j] > pivot`.",
+          "The scan is `for j in range(lo, hi):`. It stops before `hi`, where the pivot waits.",
+          "The last swap is `items[boundary], items[hi] = items[hi], items[boundary]`."
+        ]
+      }
+    },
+    {
+      "title": "Pivot choice and the worst case",
+      "body": "A partition costs the same whatever the pivot is. What the pivot decides is how evenly the range splits.\n\n- A pivot near the middle value splits it in half. Halving gives log₂ n levels, each with about n comparisons: **O(n log n)**, like merge sort.\n- A pivot that is the smallest or largest item leaves one side empty and the other with everything else. That gives n levels: (n - 1) + (n - 2) + ... + 1 comparisons, the triangle sum, **O(n²)**. The recursion is also n calls deep.\n\n```python\nn = 400\nprint(n * (n - 1) // 2)  # 79800\n```\n\nWith the last item as the pivot, the worst case is a list that is already sorted, which is one of the most common inputs there is.\n\nThe fix is to choose the pivot better and swap it to the end before partitioning: the middle item, the median of the first, middle, and last items, or a random one. The worst case still exists, but no everyday input causes it. This partition has one more weak spot: many equal items all land on one side.",
+      "example": {
+        "title": "Last item against middle item",
+        "prompt": "Sort a sorted list and a scrambled list of 400 items with two pivot rules, counting the comparisons and the deepest level of recursion for each.",
+        "code": "def partition(items, lo, hi):\n    pivot = items[hi]\n    boundary = lo\n    for j in range(lo, hi):\n        if items[j] < pivot:\n            items[j], items[boundary] = items[boundary], items[j]\n            boundary += 1\n    items[boundary], items[hi] = items[hi], items[boundary]\n    return boundary\n\n\ndef quicksort(items, lo, hi, pick, stats, depth=1):\n    if lo >= hi:\n        return\n    stats[\"depth\"] = max(stats[\"depth\"], depth)\n    stats[\"comparisons\"] += hi - lo\n    chosen = pick(items, lo, hi)\n    items[chosen], items[hi] = items[hi], items[chosen]\n    p = partition(items, lo, hi)\n    quicksort(items, lo, p - 1, pick, stats, depth + 1)\n    quicksort(items, p + 1, hi, pick, stats, depth + 1)\n\n\npicks = {\n    \"last item\": lambda items, lo, hi: hi,\n    \"middle item\": lambda items, lo, hi: (lo + hi) // 2,\n}\nn = 400\ninputs = {\"sorted\": list(range(n)), \"scrambled\": [(i * 157) % 1009 for i in range(n)]}\nfor kind, data in inputs.items():\n    for name, pick in picks.items():\n        items = data[:]\n        stats = {\"comparisons\": 0, \"depth\": 0}\n        quicksort(items, 0, n - 1, pick, stats)\n        assert items == sorted(data)\n        print(f\"{kind}, {name}: {stats['comparisons']:,} comparisons, depth {stats['depth']}\")\n",
+        "output": "sorted, last item: 79,800 comparisons, depth 399\nsorted, middle item: 2,698 comparisons, depth 8\nscrambled, last item: 3,781 comparisons, depth 19\nscrambled, middle item: 3,916 comparisons, depth 18",
+        "explanation": "On the sorted list, the last item is always the largest of its range. Every partition peels off one item, so the count is the full 79,800 and the calls nest 399 deep. A sorted list of more than a thousand items would pass Python's recursion limit and crash.\n\nThe middle item of a sorted range is its median, so the same list splits in half every time: 2,698 comparisons and a depth of 8. That is about 30 times less work from a one-line change.\n\nOn the scrambled list the two rules do about equally well. Any position is as good as any other when the order is arbitrary. The pivot rule matters for input that has a pattern, and real input usually does."
+      },
+      "practice": {
+        "title": "Median of three",
+        "prompt": "Give quicksort a better pivot rule: the median of the first, middle, and last items of the range.\n\nThe input is one number, the list size `n`. The starter sorts a sorted, a reversed, and a scrambled list of that size. All their values are different.\n\n1. Finish `median_of_three(items, lo, hi)`. Look at the items at `lo`, at `(lo + hi) // 2`, and at `hi`.\n2. Return the **index** of the one whose value is in the middle of the three.\n\nThe starter prints the comparisons and the depth for each list.\n\nInput:\n\n```text\n400\n```\n\nExpected output:\n\n```text\nsorted: 2,698 comparisons, depth 8\nreversed: 4,502 comparisons, depth 17\nscrambled: 3,188 comparisons, depth 13\n```",
+        "starter": "def median_of_three(items, lo, hi):\n    # TODO: return the index of the median of the first, middle, and last items\n    return hi\n\n\ndef partition(items, lo, hi):\n    pivot = items[hi]\n    boundary = lo\n    for j in range(lo, hi):\n        if items[j] < pivot:\n            items[j], items[boundary] = items[boundary], items[j]\n            boundary += 1\n    items[boundary], items[hi] = items[hi], items[boundary]\n    return boundary\n\n\ndef quicksort(items, lo, hi, stats, depth=1):\n    if lo >= hi:\n        return\n    stats[\"depth\"] = max(stats[\"depth\"], depth)\n    stats[\"comparisons\"] += hi - lo\n    chosen = median_of_three(items, lo, hi)\n    items[chosen], items[hi] = items[hi], items[chosen]\n    p = partition(items, lo, hi)\n    quicksort(items, lo, p - 1, stats, depth + 1)\n    quicksort(items, p + 1, hi, stats, depth + 1)\n\n\nn = int(input())\ninputs = {\n    \"sorted\": list(range(n)),\n    \"reversed\": list(range(n, 0, -1)),\n    \"scrambled\": [(i * 157) % 1009 for i in range(n)],\n}\nfor kind, items in inputs.items():\n    stats = {\"comparisons\": 0, \"depth\": 0}\n    quicksort(items, 0, n - 1, stats)\n    print(f\"{kind}: {stats['comparisons']:,} comparisons, depth {stats['depth']}\")\n",
+        "solution": "def median_of_three(items, lo, hi):\n    mid = (lo + hi) // 2\n    three = sorted([(items[lo], lo), (items[mid], mid), (items[hi], hi)])\n    return three[1][1]\n\n\ndef partition(items, lo, hi):\n    pivot = items[hi]\n    boundary = lo\n    for j in range(lo, hi):\n        if items[j] < pivot:\n            items[j], items[boundary] = items[boundary], items[j]\n            boundary += 1\n    items[boundary], items[hi] = items[hi], items[boundary]\n    return boundary\n\n\ndef quicksort(items, lo, hi, stats, depth=1):\n    if lo >= hi:\n        return\n    stats[\"depth\"] = max(stats[\"depth\"], depth)\n    stats[\"comparisons\"] += hi - lo\n    chosen = median_of_three(items, lo, hi)\n    items[chosen], items[hi] = items[hi], items[chosen]\n    p = partition(items, lo, hi)\n    quicksort(items, lo, p - 1, stats, depth + 1)\n    quicksort(items, p + 1, hi, stats, depth + 1)\n\n\nn = int(input())\ninputs = {\n    \"sorted\": list(range(n)),\n    \"reversed\": list(range(n, 0, -1)),\n    \"scrambled\": [(i * 157) % 1009 for i in range(n)],\n}\nfor kind, items in inputs.items():\n    stats = {\"comparisons\": 0, \"depth\": 0}\n    quicksort(items, 0, n - 1, stats)\n    print(f\"{kind}: {stats['comparisons']:,} comparisons, depth {stats['depth']}\")\n",
+        "tests": [
+          {
+            "stdin": "400\n",
+            "output": "sorted: 2,698 comparisons, depth 8\nreversed: 4,502 comparisons, depth 17\nscrambled: 3,188 comparisons, depth 13"
+          },
+          {
+            "stdin": "64\n",
+            "output": "sorted: 264 comparisons, depth 6\nreversed: 358 comparisons, depth 9\nscrambled: 337 comparisons, depth 10"
+          },
+          {
+            "stdin": "800\n",
+            "output": "sorted: 6,187 comparisons, depth 9\nreversed: 10,870 comparisons, depth 20\nscrambled: 7,792 comparisons, depth 18"
+          }
+        ],
+        "hints": [
+          "Make three `(value, index)` tuples and sort them. The middle tuple is `three[1]`, and its index is `three[1][1]`.",
+          "Sorting three tuples is a fixed, tiny cost. It does not change the Big-O.",
+          "The starter as given always returns `hi`, the last-item rule, so its sorted list costs 79,800 comparisons."
+        ]
+      }
+    },
+    {
+      "title": "Quickselect: the k-th smallest",
+      "body": "Sometimes you want one item of the sorted order, not the whole order: the median, or the cutoff for the top 10%. A partition already gives part of the answer. It puts the pivot at its final index `p`, so for the item that belongs at index `k`:\n\n- if `p == k`, the pivot is the answer\n- if `k < p`, the answer is in the left side\n- if `k > p`, it is in the right side\n\nOnly **one** side has to be looked at again. That is **quickselect**. With pivots that split evenly, the ranges shrink as n, n/2, n/4, and the total stays under 2n:\n\n```python\nn = 1024\ntotal = 0\nwhile n >= 1:\n    total += n\n    n //= 2\nprint(total)  # 2047\n```\n\nSo quickselect is **O(n)** on average, against O(n log n) for sorting first and reading index `k`. Like quicksort it has an O(n²) worst case when every pivot is bad. It needs no recursion: a loop that narrows `lo` and `hi` is enough.",
+      "example": {
+        "title": "The median without sorting",
+        "prompt": "Find the smallest item, the median, and the item at index 900 of a scrambled list of 1,001 items with quickselect, counting the comparisons of each search.",
+        "code": "import math\n\n\ndef partition(items, lo, hi):\n    mid = (lo + hi) // 2\n    items[mid], items[hi] = items[hi], items[mid]\n    pivot = items[hi]\n    boundary = lo\n    for j in range(lo, hi):\n        if items[j] < pivot:\n            items[j], items[boundary] = items[boundary], items[j]\n            boundary += 1\n    items[boundary], items[hi] = items[hi], items[boundary]\n    return boundary\n\n\ndef quickselect(items, k):\n    lo, hi = 0, len(items) - 1\n    comparisons = 0\n    while True:\n        comparisons += hi - lo\n        p = partition(items, lo, hi)\n        if p == k:\n            return items[p], comparisons\n        if k < p:\n            hi = p - 1\n        else:\n            lo = p + 1\n\n\nn = 1001\ndata = [(i * 157) % 1009 for i in range(n)]\nfor k in [0, 500, 900]:\n    value, comparisons = quickselect(data[:], k)\n    assert value == sorted(data)[k]\n    print(f\"index {k}: value {value}, {comparisons:,} comparisons\")\nprint(f\"n log2 n is {round(n * math.log2(n)):,}\")\n",
+        "output": "index 0: value 0, 3,565 comparisons\nindex 500: value 503, 2,913 comparisons\nindex 900: value 907, 1,474 comparisons\nn log2 n is 9,977",
+        "explanation": "`partition` here takes the middle item as the pivot, swaps it to the end, and then works as before. `quickselect` narrows the range to the side that holds index `k` and stops when a pivot lands exactly there.\n\nEach search takes between 1,400 and 3,600 comparisons, a small multiple of n. Real pivots do not split exactly in half, so a search can cost more than the ideal 2n. Sorting the same list would take about 10,000. The gap widens as n grows, because one cost grows like n and the other like n × log₂ n.\n\nThe `assert` compares every answer with `sorted(data)[k]`. Sorting is the slow, trusted way to get the k-th item, so it is the judge."
+      },
+      "practice": {
+        "title": "Cutoff scores",
+        "prompt": "Find the k-th smallest score for several values of k, without sorting the list.\n\nThe first input line holds the scores. The second holds the values of k, where k = 1 means the smallest.\n\n1. Finish `kth_smallest(items, k)`. The answer belongs at index `k - 1` of the sorted order.\n2. Start with `lo` and `hi` at the two ends. Partition the range with the starter's `partition`, which returns the pivot's final index `p`.\n3. Return `items[p]` when `p` is the index you want. Otherwise narrow the range to the side that holds it and partition again.\n\nThe starter prints one line per k.\n\nInput:\n\n```text\n72 45 88 91 60 53 79 66 84\n1 5 9\n```\n\nExpected output:\n\n```text\nk=1: 45\nk=5: 72\nk=9: 91\n```",
+        "starter": "def partition(items, lo, hi):\n    mid = (lo + hi) // 2\n    items[mid], items[hi] = items[hi], items[mid]\n    pivot = items[hi]\n    boundary = lo\n    for j in range(lo, hi):\n        if items[j] < pivot:\n            items[j], items[boundary] = items[boundary], items[j]\n            boundary += 1\n    items[boundary], items[hi] = items[hi], items[boundary]\n    return boundary\n\n\ndef kth_smallest(items, k):\n    # TODO: partition, then narrow lo and hi toward index k - 1\n    return None\n\n\nscores = [int(x) for x in input().split()]\nfor k in [int(x) for x in input().split()]:\n    print(f\"k={k}: {kth_smallest(scores[:], k)}\")\n",
+        "solution": "def partition(items, lo, hi):\n    mid = (lo + hi) // 2\n    items[mid], items[hi] = items[hi], items[mid]\n    pivot = items[hi]\n    boundary = lo\n    for j in range(lo, hi):\n        if items[j] < pivot:\n            items[j], items[boundary] = items[boundary], items[j]\n            boundary += 1\n    items[boundary], items[hi] = items[hi], items[boundary]\n    return boundary\n\n\ndef kth_smallest(items, k):\n    target = k - 1\n    lo, hi = 0, len(items) - 1\n    while True:\n        p = partition(items, lo, hi)\n        if p == target:\n            return items[p]\n        if target < p:\n            hi = p - 1\n        else:\n            lo = p + 1\n\n\nscores = [int(x) for x in input().split()]\nfor k in [int(x) for x in input().split()]:\n    print(f\"k={k}: {kth_smallest(scores[:], k)}\")\n",
+        "tests": [
+          {
+            "stdin": "72 45 88 91 60 53 79 66 84\n1 5 9\n",
+            "output": "k=1: 45\nk=5: 72\nk=9: 91"
+          },
+          {
+            "stdin": "30 10 20\n2\n",
+            "output": "k=2: 20"
+          },
+          {
+            "stdin": "7 7 3 9 7 1 5 7\n1 4 6 8\n",
+            "output": "k=1: 1\nk=4: 7\nk=6: 7\nk=8: 9"
+          }
+        ],
+        "hints": [
+          "Set `target = k - 1` once, then loop with `while True:` as the example does.",
+          "When `target < p` the answer is left of the pivot: `hi = p - 1`. Otherwise `lo = p + 1`."
+        ]
+      }
+    }
+  ],
+  "recap": "- A partition puts the pivot in its final place, with smaller items before it and larger items after it. The two sides are then sorted on their own, with no merge.\n- Partitioning in place needs one boundary index and swaps: n - 1 comparisons and no extra list.\n- A pivot that splits evenly gives O(n log n). A pivot that is always the smallest or largest gives n(n - 1)/2 comparisons and recursion n deep.\n- The last item is the worst pivot for sorted input. The middle item or the median of three avoids that.\n- Quickselect partitions and keeps only the side that holds index k: O(n) on average for the k-th smallest item."
+}

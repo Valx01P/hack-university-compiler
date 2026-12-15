@@ -1,0 +1,118 @@
+{
+  "id": "sorting-as-a-tool",
+  "title": "Sorting as a Tool",
+  "section": "Sorting",
+  "summary": "Sort first to turn a question about every pair into one about neighbors, sort small whole numbers without comparing, and measure Python's own sort.",
+  "intro": "You will almost never write a sort at work. You will call `sorted()`, which costs O(n log n), as the first step of something else. This lesson is about using sorting well. It shows what sorted order buys a later step, meets a sort that beats n log n by never comparing two items, and measures what Python's built-in sort does on inputs that are already in order.",
+  "steps": [
+    {
+      "title": "Sorting makes the answer local",
+      "body": "Take the question \"what is the smallest gap between any two numbers in a list?\". The brute force compares every pair: n(n - 1)/2 of them.\n\nSorted order gives a fact that rules most pairs out: **the two closest values are neighbors** in the sorted list. Suppose they were not. Then some other value sits between them, and it is closer to each of them than they are to each other. So the pair was not the closest after all.\n\nThat leaves only the n - 1 pairs of neighbors to check:\n\n```python\nnums = sorted([10, 100, 7])\nprint(nums)  # [7, 10, 100]\nprint([nums[i + 1] - nums[i] for i in range(len(nums) - 1)])  # [3, 90]\n```\n\nThe sort costs O(n log n) and the pass costs O(n), so the whole answer is O(n log n) where the brute force was O(n²).\n\nThis is the most common use of sorting. A question about any two items anywhere becomes a question about items that sit side by side. When a problem seems to need every pair, ask what would be true of neighbors if the data were sorted.",
+      "example": {
+        "title": "Closest pair of numbers",
+        "prompt": "Find the smallest gap in a list of 500 numbers by checking every pair and by sorting and checking neighbors, then compare the two functions on every list of four small numbers.",
+        "code": "from itertools import product\n\n\ndef min_gap_slow(nums):\n    best = float(\"inf\")\n    checks = 0\n    for i in range(len(nums)):\n        for j in range(i + 1, len(nums)):\n            checks += 1\n            best = min(best, abs(nums[i] - nums[j]))\n    return best, checks\n\n\ndef min_gap_fast(nums):\n    ordered = sorted(nums)\n    best = float(\"inf\")\n    checks = 0\n    for i in range(len(ordered) - 1):\n        checks += 1\n        best = min(best, ordered[i + 1] - ordered[i])\n    return best, checks\n\n\nnums = [(i * 7919) % 100_003 for i in range(500)]\ngap, checks = min_gap_slow(nums)\nprint(f\"every pair: gap {gap}, {checks:,} checks\")\ngap, checks = min_gap_fast(nums)\nprint(f\"sorted neighbors: gap {gap}, {checks:,} checks\")\n\nsmall = list(product(range(6), repeat=4))\nwrong = [t for t in small if min_gap_fast(t)[0] != min_gap_slow(t)[0]]\nprint(f\"disagreements on {len(small):,} small lists: {len(wrong)}\")\n",
+        "output": "every pair: gap 93, 124,750 checks\nsorted neighbors: gap 93, 499 checks\ndisagreements on 1,296 small lists: 0",
+        "explanation": "Both functions find the same gap. The brute force needs 124,750 checks for 500 numbers, and the sorted version needs 499 after its sort. The sort itself makes a few thousand comparisons, so the total is still far below the brute force, and the difference grows with n.\n\nThe last three lines are the check from the first lesson of this course. `product(range(6), repeat=4)` produces every list of four numbers from 0 to 5, all 1,296 of them, including lists with repeats. The two functions agree on every one. Lists with a repeated value have a gap of 0, and sorting puts the equal values side by side, so the neighbor pass finds that too."
+      },
+      "practice": {
+        "title": "Double booking",
+        "prompt": "Decide whether any two meetings in one room overlap. Two meetings overlap when each starts before the other ends. A meeting that starts exactly when another ends is fine.\n\nThe first input line is the number of meetings. Each line after it holds a start time and an end time.\n\n1. Finish `clash_fast(meetings)`. Sort the meetings by start time.\n2. Compare each meeting with the next one only, adding 1 to `checks` for each comparison. They overlap when the next meeting starts before this one ends.\n3. Return whether any overlap was found, and `checks`.\n\nAfter sorting, if any two meetings overlap then some pair of neighbors does. The starter prints the brute force's result and yours.\n\nInput:\n\n```text\n6\n13 14\n9 10\n15 17\n10 12\n16 18\n8 9\n```\n\nExpected output:\n\n```text\nevery pair: clash True, 15 checks\nsorted neighbors: clash True, 5 checks\n```",
+        "starter": "def clash_slow(meetings):\n    found = False\n    checks = 0\n    for i in range(len(meetings)):\n        for j in range(i + 1, len(meetings)):\n            checks += 1\n            if meetings[i][0] < meetings[j][1] and meetings[j][0] < meetings[i][1]:\n                found = True\n    return found, checks\n\n\ndef clash_fast(meetings):\n    found = False\n    checks = 0\n    # TODO: sort by start time, then compare each meeting with the next one\n    return found, checks\n\n\nmeetings = []\nfor _ in range(int(input())):\n    start, end = input().split()\n    meetings.append((int(start), int(end)))\n\nfound, checks = clash_slow(meetings)\nprint(f\"every pair: clash {found}, {checks} checks\")\nfound, checks = clash_fast(meetings)\nprint(f\"sorted neighbors: clash {found}, {checks} checks\")\n",
+        "solution": "def clash_slow(meetings):\n    found = False\n    checks = 0\n    for i in range(len(meetings)):\n        for j in range(i + 1, len(meetings)):\n            checks += 1\n            if meetings[i][0] < meetings[j][1] and meetings[j][0] < meetings[i][1]:\n                found = True\n    return found, checks\n\n\ndef clash_fast(meetings):\n    found = False\n    checks = 0\n    ordered = sorted(meetings)\n    for i in range(len(ordered) - 1):\n        checks += 1\n        if ordered[i + 1][0] < ordered[i][1]:\n            found = True\n    return found, checks\n\n\nmeetings = []\nfor _ in range(int(input())):\n    start, end = input().split()\n    meetings.append((int(start), int(end)))\n\nfound, checks = clash_slow(meetings)\nprint(f\"every pair: clash {found}, {checks} checks\")\nfound, checks = clash_fast(meetings)\nprint(f\"sorted neighbors: clash {found}, {checks} checks\")\n",
+        "tests": [
+          {
+            "stdin": "6\n13 14\n9 10\n15 17\n10 12\n16 18\n8 9\n",
+            "output": "every pair: clash True, 15 checks\nsorted neighbors: clash True, 5 checks"
+          },
+          {
+            "stdin": "5\n14 15\n9 10\n12 14\n10 12\n15 16\n",
+            "output": "every pair: clash False, 10 checks\nsorted neighbors: clash False, 4 checks"
+          },
+          {
+            "stdin": "4\n9 17\n10 11\n12 13\n14 15\n",
+            "output": "every pair: clash True, 6 checks\nsorted neighbors: clash True, 3 checks"
+          }
+        ],
+        "hints": [
+          "`sorted(meetings)` orders the `(start, end)` tuples by start time.",
+          "The next meeting's start is `ordered[i + 1][0]` and this one's end is `ordered[i][1]`.",
+          "Use `<`, not `<=`: a meeting may start at the moment the one before it ends."
+        ]
+      }
+    },
+    {
+      "title": "Counting sort: no comparisons",
+      "body": "Every sort so far learns the order by comparing two items at a time. It can be shown that any sort working that way needs about n × log₂ n comparisons in the worst case, so merge sort is as good as a comparison sort gets.\n\n**Counting sort** gets around the limit by never comparing. It works when the keys are whole numbers in a small range, 0 to k. Use each key as an index into a list of counters:\n\n```python\ncounts = [0] * 5\nfor x in [3, 1, 3, 0, 3]:\n    counts[x] += 1\nprint(counts)  # [1, 1, 0, 3, 0]\n```\n\nThe counters hold the whole answer: one 0, one 1, no 2s, three 3s. Walk them from 0 to k and write each value out as many times as it was counted.\n\nThat is n steps to count, k + 1 to walk the counters, and n to write: **O(n + k)**. For a million exam scores between 0 and 100 it is about two million steps.\n\nThe catch is the range. The list of counters needs O(k) memory, so keys up to 10^9 or keys that are not whole numbers rule it out.",
+      "example": {
+        "title": "Ten thousand exam scores",
+        "prompt": "Sort 10,000 scores between 0 and 100 with counting sort, count its steps, and print the value of n × log₂ n beside them.",
+        "code": "import math\n\n\ndef counting_sort(items, k):\n    counts = [0] * (k + 1)\n    steps = 0\n    for x in items:\n        counts[x] += 1\n        steps += 1\n    out = []\n    for value in range(k + 1):\n        steps += 1\n        out.extend([value] * counts[value])\n        steps += counts[value]\n    return out, steps\n\n\nn = 10_000\nscores = [(i * 37) % 101 for i in range(n)]\nresult, steps = counting_sort(scores, 100)\nprint(\"in order:\", result == sorted(scores))\nprint(\"lowest five:\", result[:5], \"highest five:\", result[-5:])\nprint(f\"steps: {steps:,}\")\nprint(f\"n log2 n: {round(n * math.log2(n)):,}\")\n",
+        "output": "in order: True\nlowest five: [0, 0, 0, 0, 0] highest five: [100, 100, 100, 100, 100]\nsteps: 20,101\nn log2 n: 132,877",
+        "explanation": "The function never compares two scores. It counts each one, then walks the 101 counters and writes every value out `counts[value]` times. The steps are 10,000 to count, 101 to walk, and 10,000 to write: 20,101, well under the 132,877 of n × log₂ n.\n\nThe result matches `sorted()`, which is the check that the shortcut is right.\n\nNotice what was lost. The output is built from the counters, not from the input items, so this version can sort bare numbers only. Sorting records by a small key takes one more step, which uses the counts to work out where each record goes. The idea is the same: the key is used as a position, not compared."
+      },
+      "practice": {
+        "title": "Star ratings, best first",
+        "prompt": "Sort product ratings from highest to lowest with counting sort.\n\nThe first input line is `k`, the highest possible rating. The second line holds the ratings, each from 0 to `k`.\n\n1. Finish `counting_sort_down(items, k)`. Make a list of `k + 1` counters and count every rating.\n2. Walk the counters from `k` **down** to 0, writing each value out as many times as it was counted.\n3. Return the sorted list and the counters.\n\nThe starter prints both.\n\nInput:\n\n```text\n5\n4 5 3 5 1 4 4 0 5 2 4\n```\n\nExpected output:\n\n```text\ncounts: 1 1 1 1 4 3\nsorted: 5 5 5 4 4 4 4 3 2 1 0\n```",
+        "starter": "def counting_sort_down(items, k):\n    counts = [0] * (k + 1)\n    out = []\n    # TODO: count every rating, then write the values out from k down to 0\n    return out, counts\n\n\nk = int(input())\nratings = [int(x) for x in input().split()]\nresult, counts = counting_sort_down(ratings, k)\nprint(\"counts:\", *counts)\nprint(\"sorted:\", *result)\n",
+        "solution": "def counting_sort_down(items, k):\n    counts = [0] * (k + 1)\n    out = []\n    for x in items:\n        counts[x] += 1\n    for value in range(k, -1, -1):\n        out.extend([value] * counts[value])\n    return out, counts\n\n\nk = int(input())\nratings = [int(x) for x in input().split()]\nresult, counts = counting_sort_down(ratings, k)\nprint(\"counts:\", *counts)\nprint(\"sorted:\", *result)\n",
+        "tests": [
+          {
+            "stdin": "5\n4 5 3 5 1 4 4 0 5 2 4\n",
+            "output": "counts: 1 1 1 1 4 3\nsorted: 5 5 5 4 4 4 4 3 2 1 0"
+          },
+          {
+            "stdin": "3\n2 2 2\n",
+            "output": "counts: 0 0 3 0\nsorted: 2 2 2"
+          },
+          {
+            "stdin": "9\n7 0 9 3 9 1 0 6\n",
+            "output": "counts: 2 1 0 1 0 0 1 1 0 2\nsorted: 9 9 7 6 3 1 0 0"
+          }
+        ],
+        "hints": [
+          "Counting is one line in a loop: `counts[x] += 1`.",
+          "`range(k, -1, -1)` walks from `k` down to 0.",
+          "`[value] * counts[value]` is a list holding `value` that many times, and `out.extend(...)` adds it."
+        ]
+      }
+    },
+    {
+      "title": "Measuring Python's sort",
+      "body": "`sorted()` and `list.sort()` run an algorithm called **Timsort**, built from two sorts you have written. It walks the list looking for **runs**, stretches that are already ascending or strictly descending. It reverses the descending ones, extends short runs with insertion sort, and merges the runs the way merge sort does. It is stable, O(n log n) in the worst case, and O(n) on a list that is one run.\n\nYou can watch it work. A sort only ever asks whether one item is less than another, and `<` on your own objects calls `__lt__`, the dunder method from Learn Python. Count the calls:\n\n```python\nclass Counted:\n    calls = 0\n\n    def __init__(self, value):\n        self.value = value\n\n    def __lt__(self, other):\n        Counted.calls += 1\n        return self.value < other.value\n\n\nsorted([Counted(3), Counted(1)])\nprint(Counted.calls)  # 1\n```\n\n`Counted.calls` is a class attribute, shared by every instance, so it totals the comparisons of a whole sort. A `key=` function is different: it is called once per item, before any comparing starts.",
+      "example": {
+        "title": "Comparisons on three inputs",
+        "prompt": "Count the comparisons Python's sort makes on a sorted, a reversed, and a scrambled list of 1,000 items, then count how many times a key function is called.",
+        "code": "import math\n\n\nclass Counted:\n    calls = 0\n\n    def __init__(self, value):\n        self.value = value\n\n    def __lt__(self, other):\n        Counted.calls += 1\n        return self.value < other.value\n\n\ndef comparisons(values):\n    Counted.calls = 0\n    sorted([Counted(v) for v in values])\n    return Counted.calls\n\n\nn = 1000\nscrambled = [(i * 7919) % 10007 for i in range(n)]\nprint(\"sorted:\", comparisons(range(n)))\nprint(\"reversed:\", comparisons(range(n, 0, -1)))\ncount = comparisons(scrambled)\nbound = round(n * math.log2(n))\nprint(f\"scrambled: more than n: {count > n}, less than n log2 n = {bound:,}: {count < bound}\")\n\nkey_calls = 0\n\n\ndef last_two_digits(x):\n    global key_calls\n    key_calls += 1\n    return x % 100\n\n\nsorted(scrambled, key=last_two_digits)\nprint(\"key calls:\", key_calls)\n",
+        "output": "sorted: 999\nreversed: 999\nscrambled: more than n: True, less than n log2 n = 9,966: True\nkey calls: 1000",
+        "explanation": "The sorted list costs 999 comparisons, n - 1. Timsort checks each item against the one before it, finds a single run, and is done. The reversed list also costs 999: one strictly descending run, reversed in place. Selection sort would make 499,500 comparisons on either.\n\nThe scrambled list has no long runs, so it gets the full treatment. On Python 3.12, which runs this course, its count is 8,629: above n and a little under n × log₂ n. Other Python versions differ by a few dozen, so the program prints the two tests and not the number.\n\nThe key function runs exactly 1,000 times. Python computes every key once, stores it, and compares the stored keys. So a slow key, like parsing a date, is paid n times, not n log n times."
+      },
+      "practice": {
+        "title": "One run or not",
+        "prompt": "Find out which lists Python's sort finishes in a single run. A list of n items that is one run costs exactly n - 1 comparisons.\n\nThe first input line is the number of lists. Each line after it holds one list.\n\n1. Finish `__lt__` in the `Counted` class. It adds 1 to `Counted.calls` and returns whether this object's `value` is less than the other's.\n2. Finish `comparisons(values)`. Set `Counted.calls` back to 0, wrap every value in a `Counted`, sort the wrapped list with `sorted()`, and return `Counted.calls`.\n\nThe starter prints one line per list.\n\nInput:\n\n```text\n4\n3 8 15 21 34 55 89\n90 70 50 40 20 10\n4 9 1 7 3 8 2 6\n5 5 5 5 5\n```\n\nExpected output:\n\n```text\n7 items, one run: comparisons 6\n6 items, one run: comparisons 5\n8 items, more than one run: comparisons above 7\n5 items, one run: comparisons 4\n```",
+        "starter": "class Counted:\n    calls = 0\n\n    def __init__(self, value):\n        self.value = value\n\n    def __lt__(self, other):\n        # TODO: count this comparison\n        return self.value < other.value\n\n\ndef comparisons(values):\n    # TODO: reset the counter, sort Counted copies of the values, return the count\n    return 0\n\n\nfor _ in range(int(input())):\n    values = [int(x) for x in input().split()]\n    n = len(values)\n    if comparisons(values) == n - 1:\n        print(f\"{n} items, one run: comparisons {n - 1}\")\n    else:\n        print(f\"{n} items, more than one run: comparisons above {n - 1}\")\n",
+        "solution": "class Counted:\n    calls = 0\n\n    def __init__(self, value):\n        self.value = value\n\n    def __lt__(self, other):\n        Counted.calls += 1\n        return self.value < other.value\n\n\ndef comparisons(values):\n    Counted.calls = 0\n    sorted([Counted(v) for v in values])\n    return Counted.calls\n\n\nfor _ in range(int(input())):\n    values = [int(x) for x in input().split()]\n    n = len(values)\n    if comparisons(values) == n - 1:\n        print(f\"{n} items, one run: comparisons {n - 1}\")\n    else:\n        print(f\"{n} items, more than one run: comparisons above {n - 1}\")\n",
+        "tests": [
+          {
+            "stdin": "4\n3 8 15 21 34 55 89\n90 70 50 40 20 10\n4 9 1 7 3 8 2 6\n5 5 5 5 5\n",
+            "output": "7 items, one run: comparisons 6\n6 items, one run: comparisons 5\n8 items, more than one run: comparisons above 7\n5 items, one run: comparisons 4"
+          },
+          {
+            "stdin": "2\n2 1 4 3 6 5 8 7 10 9\n1 2\n",
+            "output": "10 items, more than one run: comparisons above 9\n2 items, one run: comparisons 1"
+          },
+          {
+            "stdin": "3\n100 99 98 97\n1 3 5 7 9 2 4 6 8\n10 20 30 40 50 60 70 80 90\n",
+            "output": "4 items, one run: comparisons 3\n9 items, more than one run: comparisons above 8\n9 items, one run: comparisons 8"
+          }
+        ],
+        "hints": [
+          "Inside the method, the counter is `Counted.calls`, not `self.calls`: it belongs to the class.",
+          "Reset the counter at the start of `comparisons`, or the counts of earlier lists are added in.",
+          "A list of equal items counts as one ascending run, because no item is less than the one before it."
+        ]
+      }
+    }
+  ],
+  "recap": "- Sorting turns questions about any two items into questions about neighbors: the closest values, overlapping meetings, and duplicates all end up side by side.\n- Sort plus one pass is O(n log n), against O(n²) for comparing every pair.\n- A sort that works by comparing needs about n × log₂ n comparisons in the worst case. Counting sort avoids comparing: for whole-number keys from 0 to k it is O(n + k) time and O(k) space.\n- Python's sort is Timsort: it finds runs, extends them with insertion sort, and merges them. It is stable, O(n log n) at worst, and takes n - 1 comparisons on sorted or reversed input.\n- A `key=` function is called once per item, so its cost is paid n times.\n\n| Sort | Worst case | Already sorted input | Extra space | Stable |\n| --- | --- | --- | --- | --- |\n| Bubble, with early exit | O(n²) | O(n) | O(1) | yes |\n| Selection | O(n²) | O(n²) | O(1) | no |\n| Insertion | O(n²) | O(n) | O(1) | yes |\n| Merge | O(n log n) | O(n log n) | O(n) | yes |\n| Quicksort, in place | O(n²) | depends on the pivot | the call stack | no |\n| Counting | O(n + k) | O(n + k) | O(k) | this version sorts bare numbers |\n| Python's `sorted()` | O(n log n) | O(n) | O(n) | yes |"
+}

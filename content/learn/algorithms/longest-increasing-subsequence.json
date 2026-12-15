@@ -1,0 +1,130 @@
+{
+  "id": "longest-increasing-subsequence",
+  "title": "Longest Increasing Subsequence",
+  "section": "Dynamic Programming",
+  "summary": "Fill a table whose entries each scan every earlier one, rebuild the subsequence it found, and walk a grid table back into a route.",
+  "intro": "Some recurrences read one or two earlier entries. Others have to look at all of them, and then the work for one subproblem is a loop of its own. This lesson builds the classic case, the longest increasing subsequence, and prices it with the formula from memoization: subproblems times the work for each. Then it turns to the question a table leaves open. A table says how long or how cheap the best answer is. You will make it say which answer that is, first for the subsequence and then for a route through a grid.",
+  "steps": [
+    {
+      "title": "A recurrence that scans every earlier entry",
+      "body": "A **subsequence** keeps some items of a list in their original order, with gaps allowed. In `[5, 2, 8, 6, 3, 6, 9, 7]` the items 2, 3, 6, 9 form an increasing one. How long is the longest?\n\n- Meaning: `dp[i]` is the length of the longest increasing subsequence that ends exactly at index `i`.\n- Recurrence: the item just before `nums[i]` in it is some earlier, smaller item `nums[j]`. So `dp[i]` is 1 plus the largest `dp[j]` over every `j < i` with `nums[j] < nums[i]`.\n- Base case: an item with no smaller item before it stands alone, for a length of 1.\n\nThe answer is `max(dp)`, since the longest one ends somewhere.\n\n```python\nnums = [5, 2, 8, 6]\ndp = [1, 1, 2, 2]\ni = 3\nprint([dp[j] for j in range(i) if nums[j] < nums[i]])  # [1, 1]\n```\n\nThe 6 at index 3 can follow the 5 or the 2, and either gives length 2.\n\nThere are n subproblems, and subproblem `i` scans `i` earlier entries. That is n(n - 1)/2 comparisons in all: O(n²). Trying every subsequence would be 2^n.",
+      "example": {
+        "title": "Lengths ending at each index",
+        "prompt": "Fill the table for a list of 8 numbers, count the comparisons, and check the answer against a brute force over every subsequence for all lists of up to 5 values from 0 to 3.",
+        "code": "from itertools import combinations, product\n\n\ndef lis_table(nums):\n    dp = [1] * len(nums)\n    comparisons = 0\n    for i in range(len(nums)):\n        for j in range(i):\n            comparisons += 1\n            if nums[j] < nums[i] and dp[j] + 1 > dp[i]:\n                dp[i] = dp[j] + 1\n    return dp, comparisons\n\n\ndef lis_slow(nums):\n    for k in range(len(nums), 0, -1):\n        for sub in combinations(nums, k):\n            if all(a < b for a, b in zip(sub, sub[1:])):\n                return k\n    return 0\n\n\nnums = [5, 2, 8, 6, 3, 6, 9, 7]\ndp, comparisons = lis_table(nums)\nprint(\"dp:\", dp)\nprint(\"longest:\", max(dp), \"in\", comparisons, \"comparisons\")\n\nwrong = 0\nchecked = 0\nfor n in range(1, 6):\n    for small in product(range(4), repeat=n):\n        checked += 1\n        if max(lis_table(small)[0]) != lis_slow(small):\n            wrong += 1\nprint(f\"disagreements: {wrong} of {checked} lists\")\n",
+        "output": "dp: [1, 1, 2, 2, 2, 3, 4, 4]\nlongest: 4 in 28 comparisons\ndisagreements: 0 of 1364 lists",
+        "explanation": "Read `dp` under the list. The 5 and the 2 stand alone. The 8 and the first 6 can each follow one smaller item. The 3 follows the 2. The second 6 follows the 3 for length 3, and both the 9 and the 7 follow that 6 for length 4.\n\nEvery `dp[i]` starts at 1 and the inner loop raises it, so the base case needs no code of its own. The test is `<`, so the two 6s never follow each other.\n\nEight items took 28 comparisons, which is 8 × 7 / 2. A thousand items take 499,500. The brute force looks at up to 2^n subsequences, longest first, and agrees on all 1,364 small lists.\n\nO(n²) is fine up to a few thousand items. A faster O(n log n) method exists, built on binary search, for lists far longer than that."
+      },
+      "practice": {
+        "title": "The longest slide",
+        "prompt": "A shop logs a product's price each week. Find the length of the longest run of weeks, not necessarily next to each other, in which every price is lower than the one before: the longest strictly decreasing subsequence.\n\nThe input is one line of prices.\n\n1. Finish `longest_fall(prices)`. `dp[i]` is the length of the longest decreasing subsequence that ends at index `i`.\n2. For each `i`, scan every `j` before it, adding 1 to `comparisons` each time. When `prices[j]` is higher than `prices[i]` and `dp[j] + 1` beats `dp[i]`, raise `dp[i]`.\n3. Return `dp` and the comparisons.\n\nInput:\n\n```text\n50 48 52 45 47 40 44 39\n```\n\nExpected output:\n\n```text\ndp: 1 2 1 3 3 4 4 5\nlongest: 5\ncomparisons: 28\n```",
+        "starter": "def longest_fall(prices):\n    dp = [1] * len(prices)\n    comparisons = 0\n    # TODO: for each i, scan every earlier j\n    return dp, comparisons\n\n\nprices = [int(x) for x in input().split()]\ndp, comparisons = longest_fall(prices)\nprint(\"dp:\", *dp)\nprint(\"longest:\", max(dp))\nprint(\"comparisons:\", comparisons)\n",
+        "solution": "def longest_fall(prices):\n    dp = [1] * len(prices)\n    comparisons = 0\n    for i in range(len(prices)):\n        for j in range(i):\n            comparisons += 1\n            if prices[j] > prices[i] and dp[j] + 1 > dp[i]:\n                dp[i] = dp[j] + 1\n    return dp, comparisons\n\n\nprices = [int(x) for x in input().split()]\ndp, comparisons = longest_fall(prices)\nprint(\"dp:\", *dp)\nprint(\"longest:\", max(dp))\nprint(\"comparisons:\", comparisons)\n",
+        "tests": [
+          {
+            "stdin": "50 48 52 45 47 40 44 39\n",
+            "output": "dp: 1 2 1 3 3 4 4 5\nlongest: 5\ncomparisons: 28"
+          },
+          {
+            "stdin": "10 20 30 40\n",
+            "output": "dp: 1 1 1 1\nlongest: 1\ncomparisons: 6"
+          },
+          {
+            "stdin": "9 9 8 8 7\n",
+            "output": "dp: 1 1 2 2 3\nlongest: 3\ncomparisons: 10"
+          },
+          {
+            "stdin": "70\n",
+            "output": "dp: 1\nlongest: 1\ncomparisons: 0"
+          }
+        ],
+        "hints": [
+          "The loops are `for i in range(len(prices)):` and inside it `for j in range(i):`.",
+          "Count the comparison first, then test `prices[j] > prices[i]`.",
+          "Equal prices do not count as a fall, so the test is `>` and not `>=`."
+        ]
+      }
+    },
+    {
+      "title": "Rebuilding the subsequence",
+      "body": "A table of lengths says how long the longest increasing subsequence is, not which items are in it. Record one more fact while filling: `prev[i]`, the index `j` that `dp[i]` was built on, or -1 when item `i` starts its own subsequence.\n\nThen rebuild in three moves. Find the index with the largest `dp`. Follow `prev` from there until it reaches -1, collecting items. Reverse what you collected, because the walk runs from the end to the start.\n\n```python\nnums = [5, 2, 8, 6, 3]\nprev = [-1, -1, 0, 0, 1]\ni = 3\npicked = []\nwhile i != -1:\n    picked.append(nums[i])\n    i = prev[i]\nprint(picked[::-1])  # [5, 6]\n```\n\nThere can be several longest subsequences, and the walk returns one of them. Which one depends on how ties are broken. Raising `dp[i]` only for a strictly longer length keeps the first `j` that reached it, and `dp.index(max(dp))` starts from the first index that holds the largest length.\n\nThis is the same idea as the `last` list for fewest coins: store the choice behind each entry, then walk the choices backward.",
+      "example": {
+        "title": "Which items, not only how many",
+        "prompt": "Find a longest increasing subsequence of a list of 8 numbers and print its items along with the dp and prev lists.",
+        "code": "def lis(nums):\n    dp = [1] * len(nums)\n    prev = [-1] * len(nums)\n    for i in range(len(nums)):\n        for j in range(i):\n            if nums[j] < nums[i] and dp[j] + 1 > dp[i]:\n                dp[i] = dp[j] + 1\n                prev[i] = j\n    i = dp.index(max(dp))\n    picked = []\n    while i != -1:\n        picked.append(nums[i])\n        i = prev[i]\n    picked.reverse()\n    return picked, dp, prev\n\n\nnums = [5, 2, 8, 6, 3, 6, 9, 7]\npicked, dp, prev = lis(nums)\nprint(\"nums:\", nums)\nprint(\"dp:  \", dp)\nprint(\"prev:\", prev)\nprint(\"picked:\", picked)\n",
+        "output": "nums: [5, 2, 8, 6, 3, 6, 9, 7]\ndp:   [1, 1, 2, 2, 2, 3, 4, 4]\nprev: [-1, -1, 0, 0, 1, 4, 5, 5]\npicked: [2, 3, 6, 9]",
+        "explanation": "`prev[i]` is set on the same line that raises `dp[i]`, so the two always describe the same subsequence.\n\nThe largest `dp` is 4, first reached at index 6, the 9. Its `prev` is 5, the second 6. From there the walk goes to index 4, the 3, then to index 1, the 2, whose `prev` is -1. Collected backward that is 9, 6, 3, 2, and reversed it is 2, 3, 6, 9.\n\nThe 7 at index 7 also has length 4, so 2, 3, 6, 7 is just as long. The code returns the one ending at the 9 only because `index` finds the first largest entry. Both are right answers. When a problem can have several, either print the length alone or say which tie rule you used."
+      },
+      "practice": {
+        "title": "The tallest climb",
+        "prompt": "A hiker lists the heights of the peaks along a ridge, in the order they come. Pick the longest series of peaks, in ridge order, where each one is higher than the one before, and print them.\n\nThe input is one line of heights.\n\n1. Fill `dp` and `prev`. Raise `dp[i]` only when `dp[j] + 1` is strictly larger, and set `prev[i]` to `j` on the same line.\n2. Start at the first index with the largest `dp`. Follow `prev` until it is -1, appending each height to `picked`.\n3. Reverse `picked`.\n\nThe starter prints the length and the heights.\n\nInput:\n\n```text\n12 15 11 18 14 20 16 25\n```\n\nExpected output:\n\n```text\nlength: 5\npicked: 12 15 18 20 25\n```",
+        "starter": "heights = [int(x) for x in input().split()]\nn = len(heights)\n\ndp = [1] * n\nprev = [-1] * n\n# TODO: fill dp and prev\n\npicked = []\n# TODO: walk back from the first index with the largest dp, then reverse picked\n\nprint(\"length:\", len(picked))\nprint(\"picked:\", *picked)\n",
+        "solution": "heights = [int(x) for x in input().split()]\nn = len(heights)\n\ndp = [1] * n\nprev = [-1] * n\nfor i in range(n):\n    for j in range(i):\n        if heights[j] < heights[i] and dp[j] + 1 > dp[i]:\n            dp[i] = dp[j] + 1\n            prev[i] = j\n\npicked = []\ni = dp.index(max(dp))\nwhile i != -1:\n    picked.append(heights[i])\n    i = prev[i]\npicked.reverse()\n\nprint(\"length:\", len(picked))\nprint(\"picked:\", *picked)\n",
+        "tests": [
+          {
+            "stdin": "12 15 11 18 14 20 16 25\n",
+            "output": "length: 5\npicked: 12 15 18 20 25"
+          },
+          {
+            "stdin": "8 1 9 2 3 4\n",
+            "output": "length: 4\npicked: 1 2 3 4"
+          },
+          {
+            "stdin": "3 10 2 11 1 12\n",
+            "output": "length: 4\npicked: 3 10 11 12"
+          },
+          {
+            "stdin": "42\n",
+            "output": "length: 1\npicked: 42"
+          }
+        ],
+        "hints": [
+          "The fill is the two loops over `i` and every `j` before it, with `prev[i] = j` beside `dp[i] = dp[j] + 1`.",
+          "`dp.index(max(dp))` is the first index holding the largest length.",
+          "The walk is `while i != -1:` with `picked.append(heights[i])` and then `i = prev[i]`."
+        ]
+      }
+    },
+    {
+      "title": "Rebuilding a route through a grid",
+      "body": "Sometimes the table already holds the choices, and no second list is needed. Recall the cheapest path table from Learn Python: you cross a grid of costs moving only right or down, and `cost[r][c]` is the cheapest total to reach cell `(r, c)`. Each entry is the cell's own cost plus the smaller of the entry above and the entry to the left.\n\nThat `min` is a choice, and you can ask the finished table which way it went. Stand on a cell and compare the entry above with the entry to the left. The smaller one is where the cheapest path came from:\n\n```python\ncost = [[1, 4, 5],\n        [2, 7, 6]]\nr, c = 1, 2\nprint(\"up\" if cost[r - 1][c] <= cost[r][c - 1] else \"left\")  # up\n```\n\nSo start at the bottom-right corner and walk back to the top-left. In the top row the only way back is left, and in the left column it is up. Collect the cells and reverse them.\n\nThere are two ways to keep a DP's choices: store them while filling, as with `prev`, or work them out again from the table during the walk. The second costs no extra memory but needs the whole table kept.",
+      "example": {
+        "title": "The cheapest way across",
+        "prompt": "Fill the cheapest path table for a 3 by 4 grid, then walk back from the bottom-right corner and print the route and its total.",
+        "code": "def cheapest_route(grid):\n    rows, cols = len(grid), len(grid[0])\n    cost = [[0] * cols for _ in range(rows)]\n    for r in range(rows):\n        for c in range(cols):\n            if r == 0 and c == 0:\n                before = 0\n            elif r == 0:\n                before = cost[r][c - 1]\n            elif c == 0:\n                before = cost[r - 1][c]\n            else:\n                before = min(cost[r - 1][c], cost[r][c - 1])\n            cost[r][c] = grid[r][c] + before\n    r, c = rows - 1, cols - 1\n    route = [(r, c)]\n    while (r, c) != (0, 0):\n        if c == 0 or (r > 0 and cost[r - 1][c] <= cost[r][c - 1]):\n            r -= 1\n        else:\n            c -= 1\n        route.append((r, c))\n    route.reverse()\n    return cost, route\n\n\ngrid = [[3, 2, 9, 4], [8, 1, 7, 2], [5, 6, 1, 3]]\ncost, route = cheapest_route(grid)\nfor row in cost:\n    print(row)\nprint(\"route:\", route)\nprint(\"costs:\", [grid[r][c] for r, c in route], \"total\", cost[-1][-1])\n",
+        "output": "[3, 5, 14, 18]\n[11, 6, 13, 15]\n[16, 12, 13, 16]\nroute: [(0, 0), (0, 1), (1, 1), (2, 1), (2, 2), (2, 3)]\ncosts: [3, 2, 1, 6, 1, 3] total 16",
+        "explanation": "The first half fills the table row by row, so the entries above and to the left are ready when a cell needs them. The corner reads 16.\n\nThe walk starts at `(2, 3)`. Above it is 15 and to its left is 13, so the path came from the left. From `(2, 2)` the entry above is 13 and the one to the left is 12, left again. At `(2, 1)` the entry above, 6, beats 16, so the walk goes up, then up again, and finishes along the top row.\n\nReversed, the route visits costs 3, 2, 1, 6, 1, 3, which add up to the 16 in the corner. The walk takes rows + cols - 2 steps, one per move, however large the table is.\n\nThe condition handles the edges first: in column 0 the walk must go up, and in row 0 the `r > 0` test fails, so it goes left."
+      },
+      "practice": {
+        "title": "Directions across the grid",
+        "prompt": "Find the cheapest way across a grid of costs, moving only right or down from the top-left cell to the bottom-right one, and print it as moves: `D` for down and `R` for right.\n\nThe first input line is the number of rows, and each line after it is one row of costs.\n\nThe starter fills `cost`, where `cost[r][c]` is the cheapest total to reach that cell.\n\n1. Start at the bottom-right cell and walk back until you reach `(0, 0)`.\n2. Step up when you are in column 0, or when you are below row 0 and the entry above is no larger than the entry to the left. Append `D`, because the forward move was down. Otherwise step left and append `R`.\n3. Reverse `moves`.\n\nInput:\n\n```text\n4\n4 7 8 6\n6 7 3 9\n3 8 1 2\n7 1 7 3\n```\n\nExpected output:\n\n```text\ncost: 26\nmoves: D R R D R D\n```",
+        "starter": "rows = int(input())\ngrid = [[int(x) for x in input().split()] for _ in range(rows)]\ncols = len(grid[0])\n\ncost = [[0] * cols for _ in range(rows)]\nfor r in range(rows):\n    for c in range(cols):\n        if r == 0 and c == 0:\n            before = 0\n        elif r == 0:\n            before = cost[r][c - 1]\n        elif c == 0:\n            before = cost[r - 1][c]\n        else:\n            before = min(cost[r - 1][c], cost[r][c - 1])\n        cost[r][c] = grid[r][c] + before\n\nmoves = []\nr, c = rows - 1, cols - 1\n# TODO: walk back to (0, 0), appending \"D\" or \"R\", then reverse moves\n\nprint(\"cost:\", cost[-1][-1])\nprint(\"moves:\", *moves)\n",
+        "solution": "rows = int(input())\ngrid = [[int(x) for x in input().split()] for _ in range(rows)]\ncols = len(grid[0])\n\ncost = [[0] * cols for _ in range(rows)]\nfor r in range(rows):\n    for c in range(cols):\n        if r == 0 and c == 0:\n            before = 0\n        elif r == 0:\n            before = cost[r][c - 1]\n        elif c == 0:\n            before = cost[r - 1][c]\n        else:\n            before = min(cost[r - 1][c], cost[r][c - 1])\n        cost[r][c] = grid[r][c] + before\n\nmoves = []\nr, c = rows - 1, cols - 1\nwhile r > 0 or c > 0:\n    if c == 0 or (r > 0 and cost[r - 1][c] <= cost[r][c - 1]):\n        moves.append(\"D\")\n        r -= 1\n    else:\n        moves.append(\"R\")\n        c -= 1\nmoves.reverse()\n\nprint(\"cost:\", cost[-1][-1])\nprint(\"moves:\", *moves)\n",
+        "tests": [
+          {
+            "stdin": "4\n4 7 8 6\n6 7 3 9\n3 8 1 2\n7 1 7 3\n",
+            "output": "cost: 26\nmoves: D R R D R D"
+          },
+          {
+            "stdin": "3\n1 3 1\n1 5 1\n4 2 1\n",
+            "output": "cost: 7\nmoves: R R D D"
+          },
+          {
+            "stdin": "3\n2 8\n3 1\n9 4\n",
+            "output": "cost: 10\nmoves: D R D"
+          },
+          {
+            "stdin": "1\n6 2 5 1 3\n",
+            "output": "cost: 17\nmoves: R R R R"
+          }
+        ],
+        "hints": [
+          "Loop `while r > 0 or c > 0:`, which stops at the top-left cell.",
+          "Check `c == 0` first. In column 0 there is no entry to the left, and `cost[r][-1]` would read the far end of the row.",
+          "A step up in the walk is a `D` in the route, since the route is being read backward."
+        ]
+      }
+    }
+  ],
+  "recap": "- `dp[i]` is the length of the longest increasing subsequence ending at index `i`: 1 plus the largest `dp[j]` over earlier, smaller items. The answer is `max(dp)`.\n- The cost is subproblems times work each: n entries that each scan up to n earlier ones, O(n²), against 2^n subsequences.\n- To rebuild, store `prev[i]`, walk back from the best entry to -1, and reverse.\n- When several best answers exist, the tie rule decides which one a walk returns.\n- A grid table needs no extra list: compare the entries above and to the left to see where each cell came from, and walk back from the corner.\n- Storing choices costs memory while filling. Reading them back from the table costs nothing extra but needs the whole table."
+}

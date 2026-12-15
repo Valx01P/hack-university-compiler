@@ -1,0 +1,120 @@
+{
+  "id": "dp-recipe",
+  "title": "The Dynamic Programming Recipe",
+  "section": "Dynamic Programming",
+  "summary": "Build a table from three sentences: what an entry means, how it follows from earlier entries, and where it starts.",
+  "intro": "In Learn Python you filled tables for climbing stairs, a street of houses, and the fewest coins. In this course you counted what a memo saves: the cost drops to the number of distinct subproblems times the work for each one. **Dynamic programming**, DP for short, is that idea turned into a method. This lesson is the method itself: three sentences to say before you write any code, how to choose the first sentence when the obvious one leads nowhere, and how to shrink the table once it works.",
+  "steps": [
+    {
+      "title": "Meaning, recurrence, base cases",
+      "body": "A DP solution is three sentences, said in this order:\n\n1. **The meaning**: what one entry of the table holds, in words.\n2. **The recurrence**: how an entry follows from earlier entries.\n3. **The base cases**: the entries the recurrence cannot build.\n\nTake a message encoded with A = 1 up to Z = 26, its numbers written with no spaces. `1213` could be 1 2 1 3, or 12 13, or others. How many ways can it be read?\n\n- Meaning: `table[i]` is the number of ways to decode the first `i` digits.\n- Recurrence: the last letter used one digit or two. One digit works when it is not `0`, and leaves the first `i - 1` digits. Two digits work when they make 10 to 26, and leave the first `i - 2`. Add the cases that work.\n- Base case: `table[0]` is 1, the one way to decode nothing.\n\nEvery rule of the problem has to show up in the recurrence. Here the rules are the two tests:\n\n```python\ndigits = \"1213\"\ni = 4\nprint(digits[i - 1] != \"0\")              # True\nprint(10 <= int(digits[i - 2:i]) <= 26)  # True\n```\n\nYou can fill the table top down, with recursion and a memo, or bottom up, with a loop that starts at the base case. Both solve the same subproblems, once each.",
+      "example": {
+        "title": "Ways to read a message",
+        "prompt": "Count the ways to decode four messages, top down with a memo and bottom up with a table, and print the table.",
+        "code": "def top_down(digits, i, memo):\n    if i == 0:\n        return 1\n    if i in memo:\n        return memo[i]\n    ways = 0\n    if digits[i - 1] != \"0\":\n        ways += top_down(digits, i - 1, memo)\n    if i >= 2 and 10 <= int(digits[i - 2:i]) <= 26:\n        ways += top_down(digits, i - 2, memo)\n    memo[i] = ways\n    return ways\n\n\ndef bottom_up(digits):\n    table = [0] * (len(digits) + 1)\n    table[0] = 1\n    for i in range(1, len(digits) + 1):\n        if digits[i - 1] != \"0\":\n            table[i] += table[i - 1]\n        if i >= 2 and 10 <= int(digits[i - 2:i]) <= 26:\n            table[i] += table[i - 2]\n    return table\n\n\nfor digits in [\"1213\", \"2026\", \"1001\", \"11111111\"]:\n    table = bottom_up(digits)\n    print(f\"{digits}: top down {top_down(digits, len(digits), {})}, bottom up {table[-1]}, table {table}\")\n",
+        "output": "1213: top down 5, bottom up 5, table [1, 1, 2, 3, 5]\n2026: top down 2, bottom up 2, table [1, 1, 1, 1, 2]\n1001: top down 0, bottom up 0, table [1, 1, 1, 0, 0]\n11111111: top down 34, bottom up 34, table [1, 1, 2, 3, 5, 8, 13, 21, 34]",
+        "explanation": "The two functions hold the same recurrence, and they agree on every message. `top_down` starts at the full length and asks for smaller prefixes. `bottom_up` starts at `table[0]` and walks up, so the two entries it reads are always filled already. That loop order is the one thing bottom up asks you to get right, and in exchange it has no recursion depth to run out of.\n\nRead the table for `1213`: 1, 1, 2, 3, 5. The last entry is `table[3] + table[2]`, the readings that end in 3 plus the readings that end in 13.\n\n`1001` has 0 ways. Its third digit is a `0` that no letter can use, since 0 and 00 are not codes. The zero in the table then carries forward, because every later entry is built from it."
+      },
+      "practice": {
+        "title": "Broken steps",
+        "prompt": "A staircase has `n` steps. You climb 1 or 2 steps at a time and must never land on a broken step. Count the ways to reach step `n`.\n\nThe first input line is `n`. The second line lists the broken steps, and is empty when there are none.\n\nThe three sentences:\n\n- Meaning: `table[i]` is the number of ways to stand on step `i`.\n- Recurrence: a broken step has 0 ways. Any other step is reached from step `i - 1` or from step `i - 2`, so add those two entries.\n- Base case: `table[0]` is 1, for standing on the floor.\n\n1. Fill `table[1]` to `table[n]` in order. Step 1 has no step `i - 2` to read.\n\nThe starter prints the table and the answer.\n\nInput:\n\n```text\n6\n3\n```\n\nExpected output:\n\n```text\ntable: 1 1 2 0 2 2 4\nways: 4\n```",
+        "starter": "n = int(input())\nbroken = {int(x) for x in input().split()}\n\ntable = [0] * (n + 1)\ntable[0] = 1\n# TODO: fill table[1] to table[n]\n\nprint(\"table:\", *table)\nprint(\"ways:\", table[n])\n",
+        "solution": "n = int(input())\nbroken = {int(x) for x in input().split()}\n\ntable = [0] * (n + 1)\ntable[0] = 1\nfor i in range(1, n + 1):\n    if i in broken:\n        continue\n    table[i] = table[i - 1]\n    if i >= 2:\n        table[i] += table[i - 2]\n\nprint(\"table:\", *table)\nprint(\"ways:\", table[n])\n",
+        "tests": [
+          {
+            "stdin": "6\n3\n",
+            "output": "table: 1 1 2 0 2 2 4\nways: 4"
+          },
+          {
+            "stdin": "10\n\n",
+            "output": "table: 1 1 2 3 5 8 13 21 34 55 89\nways: 89"
+          },
+          {
+            "stdin": "7\n2 5\n",
+            "output": "table: 1 1 0 1 1 0 1 1\nways: 1"
+          }
+        ],
+        "hints": [
+          "Loop `for i in range(1, n + 1):`. A broken step keeps the 0 it already has, so `continue` past it.",
+          "Guard the second read with `if i >= 2:`. In Python `table[-1]` would not fail, it would read the last entry."
+        ]
+      }
+    },
+    {
+      "title": "Choosing the meaning",
+      "body": "The first sentence decides whether the other two exist. Take the largest sum of a **contiguous run** of a list, like the best stretch of days in a row of daily profits and losses.\n\nThe obvious meaning is \"the largest run sum in the first `i` items\". It gives no recurrence. Knowing the best run somewhere in the first `i` items does not say whether item `i` can extend it, because that run may have ended earlier.\n\nSo make the meaning say where the run ends:\n\n- Meaning: `end[i]` is the largest sum of a run that ends exactly at index `i`.\n- Recurrence: that run is item `i` alone, or item `i` added to the best run ending at `i - 1`. `end[i] = max(nums[i], end[i - 1] + nums[i])`.\n- Base case: `end[0]` is `nums[0]`.\n\n```python\nnums = [4, -6, 5]\nend = [4, max(-6, 4 - 6), max(5, -2 + 5)]\nprint(end)       # [4, -2, 5]\nprint(max(end))  # 5\n```\n\nThe best run ends somewhere, so the answer is `max(end)`. This is **Kadane's algorithm**. It is O(n), where trying every run is O(n²) or worse.\n\nWhen a recurrence will not come, make the meaning more specific: \"ends exactly here\", \"uses item `i`\", \"with this much room left\".",
+      "example": {
+        "title": "The best stretch of days",
+        "prompt": "Find the largest total of consecutive days in a list of daily profits, then check the algorithm against a brute force on every list of up to 5 values from -2 to 2.",
+        "code": "from itertools import product\n\n\ndef best_run(nums):\n    end = [nums[0]]\n    for i in range(1, len(nums)):\n        end.append(max(nums[i], end[i - 1] + nums[i]))\n    return max(end), end\n\n\ndef best_run_slow(nums):\n    n = len(nums)\n    return max(sum(nums[i:j]) for i in range(n) for j in range(i + 1, n + 1))\n\n\nprofits = [3, -4, 5, -1, 2, -6, 4]\nbest, end = best_run(profits)\nprint(\"end: \", end)\nprint(\"best:\", best)\n\nwrong = 0\nchecked = 0\nfor n in range(1, 6):\n    for nums in product(range(-2, 3), repeat=n):\n        checked += 1\n        if best_run(nums)[0] != best_run_slow(nums):\n            wrong += 1\nprint(f\"disagreements: {wrong} of {checked} lists\")\n",
+        "output": "end:  [3, -1, 5, 4, 6, 0, 4]\nbest: 6\ndisagreements: 0 of 3905 lists",
+        "explanation": "Read `end` from the left. It starts at 3. The -4 pulls the run down to -1, and at the 5 the recurrence drops that run: 5 alone beats -1 + 5. From there the run grows through -1 and 2 to reach 6, the answer, for the days 5, -1, 2. The -6 takes it to 0, and the last entry is 4 either way.\n\nThe rule in one line: a run that has gone negative is never worth extending, so the next item starts fresh.\n\nThe brute force sums every run of every list. On all 3,905 small lists the two never disagree, which includes the lists where every number is negative. There the answer is the largest single item, which is why `end[0]` starts at `nums[0]` and not at 0."
+      },
+      "practice": {
+        "title": "The worst stretch",
+        "prompt": "A hiker logs the height gained or lost on each section of a trail. Find the biggest total drop over consecutive sections: the most negative sum of a contiguous run.\n\nThe input is one line of numbers.\n\n- Meaning: `end[i]` is the lowest sum of a run that ends exactly at index `i`.\n- Recurrence: section `i` alone, or section `i` added to the lowest run ending at `i - 1`, whichever is lower.\n- Base case: `end[0]` is `nums[0]`.\n\n1. Finish `worst_run(nums)`. Fill `end` from left to right.\n2. Return the lowest entry of `end`, and `end` itself.\n\nInput:\n\n```text\n40 -30 -25 60 -10 -45 20\n```\n\nExpected output:\n\n```text\nend: 40 -30 -55 5 -10 -55 -35\nworst: -55\n```",
+        "starter": "def worst_run(nums):\n    end = [nums[0]]\n    # TODO: fill end[1] onward, then return the lowest entry and the list\n    return 0, end\n\n\nnums = [int(x) for x in input().split()]\nworst, end = worst_run(nums)\nprint(\"end:\", *end)\nprint(\"worst:\", worst)\n",
+        "solution": "def worst_run(nums):\n    end = [nums[0]]\n    for i in range(1, len(nums)):\n        end.append(min(nums[i], end[i - 1] + nums[i]))\n    return min(end), end\n\n\nnums = [int(x) for x in input().split()]\nworst, end = worst_run(nums)\nprint(\"end:\", *end)\nprint(\"worst:\", worst)\n",
+        "tests": [
+          {
+            "stdin": "40 -30 -25 60 -10 -45 20\n",
+            "output": "end: 40 -30 -55 5 -10 -55 -35\nworst: -55"
+          },
+          {
+            "stdin": "5 8 2\n",
+            "output": "end: 5 8 2\nworst: 2"
+          },
+          {
+            "stdin": "-3\n",
+            "output": "end: -3\nworst: -3"
+          },
+          {
+            "stdin": "10 -4 -4 9 -7 -2 -1 6\n",
+            "output": "end: 10 -4 -8 1 -7 -9 -10 -4\nworst: -10"
+          }
+        ],
+        "hints": [
+          "It is the example's loop with `min` in both places where the example has `max`.",
+          "When every section climbs, the worst run is the smallest single climb, a positive number."
+        ]
+      }
+    },
+    {
+      "title": "Keep only what the recurrence reads",
+      "body": "A table of n entries costs O(n) memory. Look at what the recurrence reads. In Kadane's algorithm, the best run ending at `i` reads only the best run ending at `i - 1`. Everything older is never looked at again. So keep one variable for the previous entry and one for the best seen so far:\n\n```python\nnums = [3, -4, 5, -1, 2]\nending = best = nums[0]\nfor x in nums[1:]:\n    ending = max(x, ending + x)\n    best = max(best, ending)\nprint(best)  # 6\n```\n\nIt is the same computation with the same answer, in O(1) extra space. A recurrence that reads two entries back needs two variables, moved along together with `a, b = b, new`. Climbing stairs and the street of houses from Learn Python are both like that.\n\nThe trick has two limits:\n\n- The recurrence must reach a fixed, short distance back. Fewest coins reads `table[a - coin]` for every coin, which can be far back, so its table stays.\n- It throws the history away. You can report the best value, but you can no longer walk back through the table to see which choices made it.",
+      "example": {
+        "title": "Two variables for a long message",
+        "prompt": "Count the ways to decode a digit message (A = 1 to Z = 26) with a full table and with two variables, and print how many numbers each one keeps.",
+        "code": "def decode_table(digits):\n    table = [0] * (len(digits) + 1)\n    table[0] = 1\n    for i in range(1, len(digits) + 1):\n        if digits[i - 1] != \"0\":\n            table[i] += table[i - 1]\n        if i >= 2 and 10 <= int(digits[i - 2:i]) <= 26:\n            table[i] += table[i - 2]\n    return table[-1], len(table)\n\n\ndef decode_two(digits):\n    before, last = 0, 1\n    for i in range(1, len(digits) + 1):\n        ways = 0\n        if digits[i - 1] != \"0\":\n            ways += last\n        if i >= 2 and 10 <= int(digits[i - 2:i]) <= 26:\n            ways += before\n        before, last = last, ways\n    return last\n\n\nfor digits in [\"1213\", \"2026\", \"12\" * 30]:\n    ways, kept = decode_table(digits)\n    print(f\"{len(digits)} digits: table {ways:,} keeping {kept}, two variables {decode_two(digits):,} keeping 2\")\n",
+        "output": "4 digits: table 5 keeping 5, two variables 5 keeping 2\n4 digits: table 2 keeping 5, two variables 2 keeping 2\n60 digits: table 2,504,730,781,961 keeping 61, two variables 2,504,730,781,961 keeping 2",
+        "explanation": "`table[i]` is the number of ways to decode the first `i` digits, and it reads `table[i - 1]` and `table[i - 2]`. In `decode_two`, `last` plays `table[i - 1]` and `before` plays `table[i - 2]`. They start as `table[0]`, which is 1, and an entry before it that counts as 0.\n\n`before, last = last, ways` moves both along in one statement. Python works out the whole right side first, so `last` is read before it is replaced. Two separate assignments in the wrong order would lose a value.\n\nThe answers match at every length. For 60 digits the table holds 61 numbers to produce one, and the two variables hold 2. At a million digits that is the difference between a million-entry list and none."
+      },
+      "practice": {
+        "title": "Broken steps in two variables",
+        "prompt": "A staircase has `n` steps. You climb 1 or 2 steps at a time and must never land on a broken step. Count the ways to reach step `n`, keeping two variables and no table.\n\nThe first input line is `n`. The second line lists the broken steps, and is empty when there are none.\n\nThe ways to stand on step `i` are 0 when it is broken. Otherwise they are the ways for step `i - 1` plus the ways for step `i - 2`.\n\n1. `last` holds the ways for the step just below and `before` the ways for the step under that. They start at 1, for the floor, and 0.\n2. For each step from 1 to `n`, work out its ways, then move both variables up one step.\n\nThe starter prints `last` at the end.\n\nInput:\n\n```text\n6\n3\n```\n\nExpected output:\n\n```text\nways: 4\n```",
+        "starter": "n = int(input())\nbroken = {int(x) for x in input().split()}\n\nbefore, last = 0, 1\n# TODO: for each step from 1 to n, compute its ways and move both variables\n\nprint(\"ways:\", last)\n",
+        "solution": "n = int(input())\nbroken = {int(x) for x in input().split()}\n\nbefore, last = 0, 1\nfor i in range(1, n + 1):\n    ways = 0 if i in broken else before + last\n    before, last = last, ways\n\nprint(\"ways:\", last)\n",
+        "tests": [
+          {
+            "stdin": "6\n3\n",
+            "output": "ways: 4"
+          },
+          {
+            "stdin": "90\n\n",
+            "output": "ways: 4660046610375530309"
+          },
+          {
+            "stdin": "50\n7 20 33\n",
+            "output": "ways: 430500096"
+          }
+        ],
+        "hints": [
+          "Inside the loop, `ways` is 0 for a broken step and `before + last` for any other.",
+          "Move both with one line: `before, last = last, ways`.",
+          "Step 1 needs no special case here: `before` starts at 0, so it adds nothing."
+        ]
+      }
+    }
+  ],
+  "recap": "- Say three sentences before writing a DP: what a table entry means, the recurrence that builds it from earlier entries, and the base cases.\n- Every rule of the problem must appear somewhere in the recurrence.\n- Top down, a recursion with a memo, and bottom up, a loop from the base cases, solve the same subproblems. Bottom up needs the right loop order and has no depth limit.\n- When no recurrence comes, make the meaning more specific. \"The best run ending exactly at `i`\" gives Kadane's algorithm: `end[i] = max(nums[i], end[i - 1] + nums[i])`, in O(n).\n- A recurrence that reads a fixed, short distance back needs only that many variables: O(1) space, at the price of the history."
+}

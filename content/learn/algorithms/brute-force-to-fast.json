@@ -1,0 +1,116 @@
+{
+  "id": "brute-force-to-fast",
+  "title": "From Brute Force to Fast",
+  "section": "Choosing an Algorithm",
+  "summary": "Take one new problem from a slow correct solution to an O(n) one: restate it, brute force it, sort it, store what you have seen, and check every step.",
+  "intro": "This last lesson is a method, used on a problem the course has not shown you. Restate the problem with a small example and its edge cases. Write the brute force and name its cost. Look for structure that rules work out: sorting makes related values neighbors, and a set or dict remembers what you have seen. Check each faster version against the brute force on every small input. Then state the time and the space. The examples take one problem through those steps, and your practice takes another.",
+  "steps": [
+    {
+      "title": "Restate it, then brute force it",
+      "body": "The problem: given a list of whole numbers in any order, find the length of the longest run of **consecutive values**. In `[100, 4, 200, 1, 3, 2]` the values 1, 2, 3, 4 form a run of 4. Position does not matter, only value.\n\nBefore any code, settle the edge cases with small examples. An empty list has no run, so the answer is 0. A repeated value counts once: `[5, 5, 6]` has a run of 2. Negative numbers are fine: `[-1, 0, 1]` is a run of 3.\n\nThe brute force follows the definition. From each value, keep asking whether the next value up is in the list:\n\n```python\nnums = [100, 4, 200, 1, 3, 2]\nx, length = 1, 1\nwhile x + length in nums:\n    length += 1\nprint(length)  # 4\n```\n\nThen name its cost. `in` on a list is a scan of up to n items, and the loop asks many times. Counting the lookups shows how many.",
+      "example": {
+        "title": "Longest run, the slow way",
+        "prompt": "Find the longest run of consecutive values by counting up from every value, and count the lookups on lists that are one long run.",
+        "code": "def longest_run_slow(nums):\n    best = 0\n    lookups = 0\n    for x in nums:\n        length = 1\n        lookups += 1\n        while x + length in nums:\n            length += 1\n            lookups += 1\n        best = max(best, length)\n    return best, lookups\n\n\nfor nums in [[100, 4, 200, 1, 3, 2], [], [5, 5, 6], [-1, 0, 1]]:\n    print(nums, \"->\", longest_run_slow(nums)[0])\n\nfor n in [50, 100, 200]:\n    best, lookups = longest_run_slow(list(range(n)))\n    print(f\"n={n}: run of {best}, {lookups:,} lookups, each a scan of up to {n} items\")\n",
+        "output": "[100, 4, 200, 1, 3, 2] -> 4\n[] -> 0\n[5, 5, 6] -> 2\n[-1, 0, 1] -> 3\nn=50: run of 50, 1,275 lookups, each a scan of up to 50 items\nn=100: run of 100, 5,050 lookups, each a scan of up to 100 items\nn=200: run of 200, 20,100 lookups, each a scan of up to 200 items",
+        "explanation": "The four small lists give 4, 0, 2, and 3, as the edge cases said they should.\n\nThe lists of 0 to n - 1 are the worst case: one run that holds everything. From the first value the loop counts up n times, from the second n - 1 times, and so on, which adds up to n(n + 1)/2 lookups: 1,275, then 5,050, then 20,100. Doubling n makes four times as many.\n\nEach lookup is itself a scan of the list, so the full cost is about n³/2 item checks. That is O(n³), and at n = 10,000 it would be around 5 × 10^11. The brute force is correct and far too slow, which is exactly what a brute force is for. It is now the judge for everything faster."
+      },
+      "practice": {
+        "title": "The first free ticket number",
+        "prompt": "Tickets are numbered from 1. Given the numbers already taken, in any order, find the smallest positive number that is free. Start with the brute force.\n\nEach input line holds one list of taken numbers. Numbers may repeat, and zero or negative numbers may appear and do not matter.\n\n1. Finish `first_free_slow(taken)`. Start a candidate at 1. While the candidate is in the list, move to the next one.\n2. Add 1 to `lookups` every time you ask whether a candidate is in the list, including the last time, when the answer is no.\n3. Return the candidate and the lookups.\n\nInput:\n\n```text\n3 1 2 6 5\n7 8 9\n1 1 2 2\n```\n\nExpected output:\n\n```text\nfirst free: 4 after 4 lookups in a list of 5\nfirst free: 1 after 1 lookups in a list of 3\nfirst free: 3 after 3 lookups in a list of 4\n```",
+        "starter": "import sys\n\n\ndef first_free_slow(taken):\n    candidate = 1\n    lookups = 0\n    # TODO: move the candidate up while it is taken, counting every lookup\n    return candidate, lookups\n\n\nfor line in sys.stdin:\n    taken = [int(x) for x in line.split()]\n    free, lookups = first_free_slow(taken)\n    print(f\"first free: {free} after {lookups} lookups in a list of {len(taken)}\")\n",
+        "solution": "import sys\n\n\ndef first_free_slow(taken):\n    candidate = 1\n    lookups = 1\n    while candidate in taken:\n        candidate += 1\n        lookups += 1\n    return candidate, lookups\n\n\nfor line in sys.stdin:\n    taken = [int(x) for x in line.split()]\n    free, lookups = first_free_slow(taken)\n    print(f\"first free: {free} after {lookups} lookups in a list of {len(taken)}\")\n",
+        "tests": [
+          {
+            "stdin": "3 1 2 6 5\n7 8 9\n1 1 2 2\n",
+            "output": "first free: 4 after 4 lookups in a list of 5\nfirst free: 1 after 1 lookups in a list of 3\nfirst free: 3 after 3 lookups in a list of 4"
+          },
+          {
+            "stdin": "2 0 -4 1 3 4 5\n1\n",
+            "output": "first free: 6 after 6 lookups in a list of 7\nfirst free: 2 after 2 lookups in a list of 1"
+          },
+          {
+            "stdin": "10 9 8 7 6 5 4 3 2 1\n-5 -1\n",
+            "output": "first free: 11 after 11 lookups in a list of 10\nfirst free: 1 after 1 lookups in a list of 2"
+          }
+        ],
+        "hints": [
+          "The loop is `while candidate in taken:` with `candidate += 1` inside.",
+          "The check that ends the loop is a lookup too. Starting `lookups` at 1 counts it."
+        ]
+      }
+    },
+    {
+      "title": "Sort it, and the answer is local",
+      "body": "The brute force asks a global question again and again: is this value anywhere in the list? Sorting turns it into a local one. In sorted order a value's successor, if it exists, is the very next item, so one pass that compares neighbors sees every run.\n\n```python\nnums = [100, 4, 200, 1, 3, 2]\nvalues = sorted(set(nums))\nprint(values)  # [1, 2, 3, 4, 100, 200]\n```\n\n`set` drops the repeats first, so equal neighbors cannot break a run. Then walk the sorted values with a running length: add 1 when a value is exactly one more than the value before it, and start again at 1 when it is not.\n\nThe cost is the sort, O(n log n), plus one pass. For 10,000 items that is on the order of 10^5 steps where the brute force needed 10^11.\n\nA rewrite like this is where bugs get in, so check it at once. The brute force is the judge: run both on every small list and count the disagreements.",
+      "example": {
+        "title": "Longest run by sorting",
+        "prompt": "Find the longest run with a sort and one pass over neighbors, and check it against the brute force on every list of up to 5 items with values from 0 to 5.",
+        "code": "from itertools import product\n\n\ndef longest_run_slow(nums):\n    best = 0\n    for x in nums:\n        length = 1\n        while x + length in nums:\n            length += 1\n        best = max(best, length)\n    return best\n\n\ndef longest_run_sorted(nums):\n    values = sorted(set(nums))\n    best = length = 0\n    for i, v in enumerate(values):\n        if i > 0 and v == values[i - 1] + 1:\n            length += 1\n        else:\n            length = 1\n        best = max(best, length)\n    return best\n\n\nprint(longest_run_sorted([100, 4, 200, 1, 3, 2]))\n\nchecked = wrong = 0\nfor n in range(6):\n    for nums in product(range(6), repeat=n):\n        checked += 1\n        if longest_run_sorted(list(nums)) != longest_run_slow(list(nums)):\n            wrong += 1\nprint(f\"checked {checked:,} lists: {wrong} disagreements\")\n",
+        "output": "4\nchecked 9,331 lists: 0 disagreements",
+        "explanation": "The pass keeps one invariant: `length` is the length of the run that ends at the current value. A value one above its left neighbor extends that run. Any other value starts a new run of 1. `best` remembers the longest one seen.\n\nThe check runs both functions on 9,331 lists: the empty list, every list of one value, and so on up to five values, each from 0 to 5. That covers repeats, single items, runs at both ends, and runs broken in the middle, and the two never disagree.\n\nThe loop starts `n` at 0 on purpose. The empty list is the edge case most often forgotten, and here it costs nothing to include."
+      },
+      "practice": {
+        "title": "First free ticket by sorting",
+        "prompt": "Find the smallest free ticket number with a sort and one pass, and check it against the brute force.\n\nEach input line holds one list of taken numbers.\n\n1. Finish `first_free_sorted(taken)`. Start `expected` at 1 and walk the numbers in sorted order.\n2. A number equal to `expected` is taken, so add 1 to `expected`. A number larger than `expected` means `expected` is free: stop. A smaller number, such as a repeat or a negative, changes nothing.\n3. Return `expected`.\n\nThe starter checks your function against the brute force on every list of up to 5 numbers with values from -1 to 4, then prints the answer for each input line.\n\nInput:\n\n```text\n3 1 2 6 5\n7 8 9\n1 1 2 2\n```\n\nExpected output:\n\n```text\nchecked 9,331 lists: 0 disagreements\nfirst free: 4\nfirst free: 1\nfirst free: 3\n```",
+        "starter": "import sys\nfrom itertools import product\n\n\ndef first_free_slow(taken):\n    candidate = 1\n    while candidate in taken:\n        candidate += 1\n    return candidate\n\n\ndef first_free_sorted(taken):\n    expected = 1\n    # TODO: walk sorted(taken), moving expected past every taken number\n    return expected\n\n\nchecked = wrong = 0\nfor n in range(6):\n    for taken in product(range(-1, 5), repeat=n):\n        checked += 1\n        if first_free_sorted(list(taken)) != first_free_slow(list(taken)):\n            wrong += 1\nprint(f\"checked {checked:,} lists: {wrong} disagreements\")\n\nfor line in sys.stdin:\n    taken = [int(x) for x in line.split()]\n    print(\"first free:\", first_free_sorted(taken))\n",
+        "solution": "import sys\nfrom itertools import product\n\n\ndef first_free_slow(taken):\n    candidate = 1\n    while candidate in taken:\n        candidate += 1\n    return candidate\n\n\ndef first_free_sorted(taken):\n    expected = 1\n    for x in sorted(taken):\n        if x == expected:\n            expected += 1\n        elif x > expected:\n            break\n    return expected\n\n\nchecked = wrong = 0\nfor n in range(6):\n    for taken in product(range(-1, 5), repeat=n):\n        checked += 1\n        if first_free_sorted(list(taken)) != first_free_slow(list(taken)):\n            wrong += 1\nprint(f\"checked {checked:,} lists: {wrong} disagreements\")\n\nfor line in sys.stdin:\n    taken = [int(x) for x in line.split()]\n    print(\"first free:\", first_free_sorted(taken))\n",
+        "tests": [
+          {
+            "stdin": "3 1 2 6 5\n7 8 9\n1 1 2 2\n",
+            "output": "checked 9,331 lists: 0 disagreements\nfirst free: 4\nfirst free: 1\nfirst free: 3"
+          },
+          {
+            "stdin": "2 0 -4 1 3 4 5\n1\n",
+            "output": "checked 9,331 lists: 0 disagreements\nfirst free: 6\nfirst free: 2"
+          },
+          {
+            "stdin": "10 9 8 7 6 5 4 3 2 1\n-5 -1\n",
+            "output": "checked 9,331 lists: 0 disagreements\nfirst free: 11\nfirst free: 1"
+          }
+        ],
+        "hints": [
+          "The loop is `for x in sorted(taken):` with an `if` and an `elif` inside.",
+          "A repeat such as the second 1 in `1 1 2` is smaller than `expected` by the time it comes up. Doing nothing for it is correct.",
+          "When the starter reports disagreements, try your function by hand on `[1, 1, 2]` and on `[-1, 2]`."
+        ]
+      }
+    },
+    {
+      "title": "Remember what you have seen",
+      "body": "Sorting did more than the problem needed: it put everything in order when the only question was \"is this value present?\". A set answers that in O(1), with no order at all.\n\nSwapping the list for a set is not enough by itself. On one long run the loop still counts up from every value, n(n + 1)/2 lookups in all. The second idea removes that: only count up from the **start** of a run. A value is a start when the value just below it is missing.\n\n```python\nvalues = {100, 4, 200, 1, 3, 2}\nstarts = sorted(x for x in values if x - 1 not in values)\nprint(starts)  # [1, 100, 200]\n```\n\nNow every value is counted in exactly one run, the one it belongs to. That is the argument from Data Structures for a loop inside a loop: bound the work done for each item over the whole run. Each value costs one lookup to test whether it is a start and is walked over at most once, so the total is O(n) time. The price is O(n) extra space for the set.",
+      "example": {
+        "title": "Longest run in one pass",
+        "prompt": "Find the longest run with a set, counting up only from the start of each run, then compare its lookups with the brute force and check it on every small list.",
+        "code": "from itertools import product\n\n\ndef longest_run_slow(nums):\n    best = 0\n    for x in nums:\n        length = 1\n        while x + length in nums:\n            length += 1\n        best = max(best, length)\n    return best\n\n\ndef longest_run_fast(nums):\n    values = set(nums)\n    best = 0\n    lookups = 0\n    for x in values:\n        lookups += 1\n        if x - 1 in values:\n            continue\n        length = 1\n        lookups += 1\n        while x + length in values:\n            length += 1\n            lookups += 1\n        best = max(best, length)\n    return best, lookups\n\n\nfor n in [200, 20_000, 200_000]:\n    best, lookups = longest_run_fast(list(range(n)))\n    print(f\"n={n:,}: run of {best:,}, {lookups:,} lookups\")\n\nwrong = 0\nfor n in range(6):\n    for nums in product(range(6), repeat=n):\n        if longest_run_fast(list(nums))[0] != longest_run_slow(list(nums)):\n            wrong += 1\nprint(\"disagreements:\", wrong)\n",
+        "output": "n=200: run of 200, 400 lookups\nn=20,000: run of 20,000, 40,000 lookups\nn=200,000: run of 200,000, 400,000 lookups\ndisagreements: 0",
+        "explanation": "On one long run, only the smallest value is a start. Every other value fails the start test after one lookup, and the single walk from the start covers the rest. The count is 2n lookups: 400 for 200 items, where the brute force made 20,100 lookups that were each a scan.\n\nAt 200,000 items it is still about 400,000 set lookups, and it finishes at once. The brute force at that size would need around 4 × 10^15 item checks.\n\nThe check against the brute force comes back with no disagreements. So the three versions give the same answers, and their costs are O(n³), O(n log n), and O(n). The last one pays for its speed with a set that holds every value."
+      },
+      "practice": {
+        "title": "First free ticket with a set",
+        "prompt": "Find the smallest free ticket number with a set, and count the lookups.\n\nEach input line holds one list of taken numbers.\n\n1. Finish `first_free_fast(taken)`. Put the numbers in a set, then move a candidate up from 1 while it is in the set.\n2. Count every lookup in the set, including the last one, as in the brute force.\n3. Return the candidate and the lookups.\n\nThe starter checks your function against the brute force on every small list, then prints the answer for each input line.\n\nInput:\n\n```text\n3 1 2 6 5\n7 8 9\n1 1 2 2\n```\n\nExpected output:\n\n```text\ndisagreements: 0\nfirst free: 4 after 4 set lookups for 5 numbers\nfirst free: 1 after 1 set lookups for 3 numbers\nfirst free: 3 after 3 set lookups for 4 numbers\n```",
+        "starter": "import sys\nfrom itertools import product\n\n\ndef first_free_slow(taken):\n    candidate = 1\n    while candidate in taken:\n        candidate += 1\n    return candidate\n\n\ndef first_free_fast(taken):\n    candidate = 1\n    lookups = 0\n    # TODO: build a set, then move the candidate up while it is in the set\n    return candidate, lookups\n\n\nwrong = 0\nfor n in range(6):\n    for taken in product(range(-1, 5), repeat=n):\n        if first_free_fast(list(taken))[0] != first_free_slow(list(taken)):\n            wrong += 1\nprint(\"disagreements:\", wrong)\n\nfor line in sys.stdin:\n    taken = [int(x) for x in line.split()]\n    free, lookups = first_free_fast(taken)\n    print(f\"first free: {free} after {lookups} set lookups for {len(taken)} numbers\")\n",
+        "solution": "import sys\nfrom itertools import product\n\n\ndef first_free_slow(taken):\n    candidate = 1\n    while candidate in taken:\n        candidate += 1\n    return candidate\n\n\ndef first_free_fast(taken):\n    seen = set(taken)\n    candidate = 1\n    lookups = 1\n    while candidate in seen:\n        candidate += 1\n        lookups += 1\n    return candidate, lookups\n\n\nwrong = 0\nfor n in range(6):\n    for taken in product(range(-1, 5), repeat=n):\n        if first_free_fast(list(taken))[0] != first_free_slow(list(taken)):\n            wrong += 1\nprint(\"disagreements:\", wrong)\n\nfor line in sys.stdin:\n    taken = [int(x) for x in line.split()]\n    free, lookups = first_free_fast(taken)\n    print(f\"first free: {free} after {lookups} set lookups for {len(taken)} numbers\")\n",
+        "tests": [
+          {
+            "stdin": "3 1 2 6 5\n7 8 9\n1 1 2 2\n",
+            "output": "disagreements: 0\nfirst free: 4 after 4 set lookups for 5 numbers\nfirst free: 1 after 1 set lookups for 3 numbers\nfirst free: 3 after 3 set lookups for 4 numbers"
+          },
+          {
+            "stdin": "2 0 -4 1 3 4 5\n1\n",
+            "output": "disagreements: 0\nfirst free: 6 after 6 set lookups for 7 numbers\nfirst free: 2 after 2 set lookups for 1 numbers"
+          },
+          {
+            "stdin": "10 9 8 7 6 5 4 3 2 1\n-5 -1\n",
+            "output": "disagreements: 0\nfirst free: 11 after 11 set lookups for 10 numbers\nfirst free: 1 after 1 set lookups for 2 numbers"
+          }
+        ],
+        "hints": [
+          "`seen = set(taken)` is one pass over the list. After it, `candidate in seen` costs O(1).",
+          "The loop is the brute force's loop with `seen` in place of `taken`."
+        ]
+      }
+    }
+  ],
+  "recap": "- Restate the problem with a small example, and settle the edge cases first: the empty input, repeats, negatives.\n- Write the brute force and count its work. It is the baseline to beat and the judge for every faster version.\n- Sorting makes related values neighbors, so a question about the whole list becomes one pass: O(n log n).\n- A set or dict remembers what you have seen in O(1) per lookup. Bound the work done for each item to show the total is O(n).\n- After every rewrite, run the new version against the brute force on every small input, starting from the empty one.\n- State both costs at the end. The longest run went from O(n³) time and O(1) space to O(n) time and O(n) space."
+}

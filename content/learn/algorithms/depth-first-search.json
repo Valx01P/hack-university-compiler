@@ -1,0 +1,117 @@
+{
+  "id": "depth-first-search",
+  "title": "Depth-First Search",
+  "section": "Graph Traversal",
+  "summary": "Count what a depth-first search costs, run it on an explicit stack in the same order as the recursion, and use the current path to find a cycle.",
+  "intro": "Almost every question about a graph starts with a **traversal**: follow the edges from a start and visit everything you can reach. Can this page be reached from that one? Which modules does this one pull in? Is there a loop in these dependencies? You met depth-first search in Learn Python, on grids and on adjacency lists. This lesson takes it apart: why the visited set makes it terminate, what it costs counted in nodes and edges, how to run it without recursion, and how to make it report a cycle.",
+  "steps": [
+    {
+      "title": "The visited set, counted",
+      "body": "**Depth-first search**, DFS, goes as deep as it can before it backs up. It enters a node, then fully explores that node's first neighbor before it looks at the second.\n\n```diagram dfs-graph\nEdges have a direction. B, D, and E form a cycle, and no edge leads to F.\n```\n\nA graph can loop back on itself, which the tree of calls in a backtracking search never does. Here E leads back to B. The **visited set** is what stops the search from going around forever: mark a node when you enter it, and never enter a marked node again.\n\n```python\nvisited = {\"A\", \"B\", \"D\", \"E\"}\nfor neighbor in [\"B\"]:\n    print(neighbor, \"already visited:\", neighbor in visited)  # B already visited: True\n```\n\nThe set also gives the cost. Each node is entered at most once, and its list of edges is scanned once, when it is entered. So the work is one step for each node reached plus one for each edge that leaves those nodes. With V nodes and E edges, that is **O(V + E)**.",
+      "example": {
+        "title": "Nodes entered and edges examined",
+        "prompt": "Run a depth-first search from A on the graph in the diagram, counting the nodes it enters and the edges it examines, then do the same on three generated graphs of growing size.",
+        "code": "def traverse(graph, start):\n    visited = set()\n    order = []\n    edges = 0\n\n    def dfs(node):\n        nonlocal edges\n        visited.add(node)\n        order.append(node)\n        for neighbor in graph[node]:\n            edges += 1\n            if neighbor not in visited:\n                dfs(neighbor)\n\n    dfs(start)\n    return order, edges\n\n\ngraph = {\"A\": [\"B\", \"C\"], \"B\": [\"D\"], \"C\": [\"E\"], \"D\": [\"E\"], \"E\": [\"B\"], \"F\": [\"A\"]}\norder, edges = traverse(graph, \"A\")\nprint(\"order:\", *order)\nprint(len(order), \"nodes entered,\", edges, \"edges examined\")\n\nfor n in [100, 200, 400]:\n    ladder = {i: [j for j in (i + 1, i + 2) if j < n] for i in range(n)}\n    order, edges = traverse(ladder, 0)\n    print(f\"n={n}: {len(order)} nodes entered, {edges} edges examined\")\n",
+        "output": "order: A B D E C\n5 nodes entered, 6 edges examined\nn=100: 100 nodes entered, 197 edges examined\nn=200: 200 nodes entered, 397 edges examined\nn=400: 400 nodes entered, 797 edges examined",
+        "explanation": "From A the search takes the first neighbor, B, and keeps going: D, then E. E's only edge leads to B, which is marked, so that edge is examined and not followed. The calls return all the way to A, which then tries C. C's edge to E is examined and not followed either.\n\nFive nodes are entered and six edges examined. F is never reached, so F and its edge cost nothing: the count covers only what the start can reach.\n\nIn the generated graphs each node has edges to the next two. Doubling the nodes doubles both counts, from 100 and 197 to 200 and 397 to 400 and 797. That is what O(V + E) looks like: no node is entered twice, and no edge is examined twice."
+      },
+      "practice": {
+        "title": "Pages a crawler reaches",
+        "prompt": "A crawler starts at one web page and follows links depth first. Print the order it visits pages in and count its work.\n\nThe first input line is the start page. Every other line is one link, `from to`. A page's links are followed in the order the input lists them.\n\n1. Finish `dfs(page)`. Mark the page visited and append it to `order`.\n2. For each link out of the page, add 1 to `links`. Follow the link only when its target is not visited yet.\n\nThe starter builds the graph, runs the search, and prints the order, the counts, and the pages never reached, sorted by name.\n\nInput:\n\n```text\nhome\nhome about\nhome blog\nabout team\nteam home\nblog post\npost blog\npost about\ndraft post\n```\n\nExpected output:\n\n```text\norder: home about team blog post\npages entered: 5\nlinks examined: 7\nnever reached: draft\n```",
+        "starter": "import sys\n\nstart = input()\ngraph = {}\nfor line in sys.stdin:\n    a, b = line.split()\n    graph.setdefault(a, []).append(b)\n    graph.setdefault(b, [])\n\nvisited = set()\norder = []\nlinks = 0\n\n\ndef dfs(page):\n    global links\n    # TODO: mark and record the page, then count and follow its links\n\n\ndfs(start)\nprint(\"order:\", *order)\nprint(\"pages entered:\", len(order))\nprint(\"links examined:\", links)\nprint(\"never reached:\", *sorted(set(graph) - visited))\n",
+        "solution": "import sys\n\nstart = input()\ngraph = {}\nfor line in sys.stdin:\n    a, b = line.split()\n    graph.setdefault(a, []).append(b)\n    graph.setdefault(b, [])\n\nvisited = set()\norder = []\nlinks = 0\n\n\ndef dfs(page):\n    global links\n    visited.add(page)\n    order.append(page)\n    for target in graph[page]:\n        links += 1\n        if target not in visited:\n            dfs(target)\n\n\ndfs(start)\nprint(\"order:\", *order)\nprint(\"pages entered:\", len(order))\nprint(\"links examined:\", links)\nprint(\"never reached:\", *sorted(set(graph) - visited))\n",
+        "tests": [
+          {
+            "stdin": "home\nhome about\nhome blog\nabout team\nteam home\nblog post\npost blog\npost about\ndraft post\n",
+            "output": "order: home about team blog post\npages entered: 5\nlinks examined: 7\nnever reached: draft"
+          },
+          {
+            "stdin": "a\na b\nb c\nc a\nc d\nd d\n",
+            "output": "order: a b c d\npages entered: 4\nlinks examined: 5\nnever reached:"
+          },
+          {
+            "stdin": "x\ny x\ny z\nz y\n",
+            "output": "order: x\npages entered: 1\nlinks examined: 0\nnever reached: y z"
+          }
+        ],
+        "hints": [
+          "The first two lines of the function are `visited.add(page)` and `order.append(page)`.",
+          "Count the link before the `if`, so links to visited pages are counted too. They are examined, only not followed."
+        ]
+      }
+    },
+    {
+      "title": "An explicit stack, in the same order",
+      "body": "Recursive DFS keeps its place on the call stack, and Python stops at about 1,000 frames deep. A graph shaped like a long chain goes one frame deeper for every node, so a few thousand nodes raise `RecursionError`. In Learn Python you fixed that with a list used as a stack, marking each node when it is pushed.\n\nThat version visits everything, but not in the order the recursion does. It pops the neighbor pushed last, so it explores a node's last neighbor first. When the order matters, two changes bring it back:\n\n```python\nneighbors = [\"B\", \"C\"]\nstack = []\nfor neighbor in reversed(neighbors):\n    stack.append(neighbor)\nprint(stack.pop())  # B\n```\n\nPush the neighbors in reverse, so the first one is on top. And mark a node when it is **popped**, not when it is pushed, because the recursion marks a node when it enters it. A node can then sit on the stack twice, pushed by two different neighbors, so skip a popped node that is already marked.\n\nThe cost is still O(V + E): each edge pushes at most one entry.",
+      "example": {
+        "title": "Three ways around one graph",
+        "prompt": "Visit the same graph with recursion, with a stack that marks on push, and with a stack that marks on pop and pushes in reverse. Then run the recursion and the stack on a chain of 50,000 nodes.",
+        "code": "def recursive(graph, node, visited, order):\n    visited.add(node)\n    order.append(node)\n    for neighbor in graph[node]:\n        if neighbor not in visited:\n            recursive(graph, neighbor, visited, order)\n    return order\n\n\ndef mark_on_push(graph, start):\n    visited = {start}\n    stack = [start]\n    order = []\n    while stack:\n        node = stack.pop()\n        order.append(node)\n        for neighbor in graph[node]:\n            if neighbor not in visited:\n                visited.add(neighbor)\n                stack.append(neighbor)\n    return order\n\n\ndef mark_on_pop(graph, start):\n    visited = set()\n    stack = [start]\n    order = []\n    while stack:\n        node = stack.pop()\n        if node in visited:\n            continue\n        visited.add(node)\n        order.append(node)\n        for neighbor in reversed(graph[node]):\n            if neighbor not in visited:\n                stack.append(neighbor)\n    return order\n\n\ngraph = {\"A\": [\"B\", \"C\"], \"B\": [\"D\"], \"C\": [\"E\"], \"D\": [\"E\"], \"E\": [\"B\"], \"F\": [\"A\"]}\nprint(\"recursion:   \", *recursive(graph, \"A\", set(), []))\nprint(\"mark on push:\", *mark_on_push(graph, \"A\"))\nprint(\"mark on pop: \", *mark_on_pop(graph, \"A\"))\n\nchain = {i: [i + 1] for i in range(49_999)}\nchain[49_999] = []\ntry:\n    print(\"recursion on the chain:\", len(recursive(chain, 0, set(), [])))\nexcept RecursionError:\n    print(\"recursion on the chain: RecursionError\")\nprint(\"stack on the chain:\", len(mark_on_pop(chain, 0)), \"nodes\")\n",
+        "output": "recursion:    A B D E C\nmark on push: A C E B D\nmark on pop:  A B D E C\nrecursion on the chain: RecursionError\nstack on the chain: 50000 nodes",
+        "explanation": "The recursion visits A B D E C. The stack that marks on push visits A C E B D: it pushed B and then C, popped C first, and reached E through C before B was ever explored. All five nodes are visited either way, which is all that reachability or counting needs.\n\nThe third version matches the recursion exactly. From A it pushes C and then B, so B comes off first, and nothing is marked until it is popped.\n\nOn the chain, the recursion needs 50,000 frames and Python refuses. The stack version holds one entry at a time there and visits all 50,000 nodes. A list can hold millions of entries, so depth stops being a limit."
+      },
+      "practice": {
+        "title": "The stack at its tallest",
+        "prompt": "Run a depth-first search with an explicit stack, in the same order a recursive one would visit, and record the most entries the stack ever holds.\n\nThe first input line is the start node. Every other line is a node, a colon, and its neighbors in order.\n\n1. Finish `dfs_stack(graph, start)`. Pop a node, and skip it when it is already visited. Otherwise mark it and append it to `order`.\n2. Push its unvisited neighbors in reverse order.\n3. After the pushes, update `peak` to the largest `len(stack)` seen.\n\nThe starter prints the order and the peak.\n\nInput:\n\n```text\n1\n1: 2 3 4\n2: 5 6\n3: 6\n4: 1\n5:\n6: 4\n```\n\nExpected output:\n\n```text\norder: 1 2 5 6 4 3\npeak stack: 4\n```",
+        "starter": "import sys\n\n\ndef dfs_stack(graph, start):\n    visited = set()\n    order = []\n    stack = [start]\n    peak = 1\n    while stack:\n        node = stack.pop()\n        # TODO: skip a visited node, otherwise mark it, record it,\n        # push its unvisited neighbors in reverse, and update peak\n    return order, peak\n\n\nstart = input()\ngraph = {}\nfor line in sys.stdin:\n    name, rest = line.split(\":\")\n    graph[name.strip()] = rest.split()\n\norder, peak = dfs_stack(graph, start)\nprint(\"order:\", *order)\nprint(\"peak stack:\", peak)\n",
+        "solution": "import sys\n\n\ndef dfs_stack(graph, start):\n    visited = set()\n    order = []\n    stack = [start]\n    peak = 1\n    while stack:\n        node = stack.pop()\n        if node in visited:\n            continue\n        visited.add(node)\n        order.append(node)\n        for neighbor in reversed(graph[node]):\n            if neighbor not in visited:\n                stack.append(neighbor)\n        peak = max(peak, len(stack))\n    return order, peak\n\n\nstart = input()\ngraph = {}\nfor line in sys.stdin:\n    name, rest = line.split(\":\")\n    graph[name.strip()] = rest.split()\n\norder, peak = dfs_stack(graph, start)\nprint(\"order:\", *order)\nprint(\"peak stack:\", peak)\n",
+        "tests": [
+          {
+            "stdin": "1\n1: 2 3 4\n2: 5 6\n3: 6\n4: 1\n5:\n6: 4\n",
+            "output": "order: 1 2 5 6 4 3\npeak stack: 4"
+          },
+          {
+            "stdin": "a\na: b\nb: c\nc: d\nd: a\n",
+            "output": "order: a b c d\npeak stack: 1"
+          },
+          {
+            "stdin": "hub\nhub: w x y z\nw: x\nx: y\ny: z\nz: w\n",
+            "output": "order: hub w x y z\npeak stack: 4"
+          }
+        ],
+        "hints": [
+          "Right after the pop: `if node in visited: continue`.",
+          "Loop over `reversed(graph[node])` and append each neighbor that is not in `visited`. Do not mark it there.",
+          "`peak = max(peak, len(stack))` goes after the loop over the neighbors, still inside the `while`."
+        ]
+      }
+    },
+    {
+      "title": "Finding a cycle",
+      "body": "Dependencies must not go in a circle: a module that imports itself through three others, a task that waits on its own result. To find such a loop in a directed graph, the visited set is not enough. Meeting a visited node only means two routes lead to it:\n\n```python\ngraph = {\"A\": [\"B\", \"C\"], \"B\": [\"D\"], \"C\": [\"D\"], \"D\": []}\nroutes = [[\"A\", \"B\", \"D\"], [\"A\", \"C\", \"D\"]]\nprint(len(routes), \"routes reach D, and no edge leads back\")\n```\n\nA cycle is something stronger: an edge that leads to a node **on the current path**, one whose own search has not finished yet. Following that edge would bring the search back to where it already is.\n\nSo keep the path as well as the visited set. Add a node to the path when the search enters it and take it off when the search leaves it, the same choose and undo as in backtracking. Each node is then in one of three states: not seen, on the path, or finished. An edge to a node on the path closes a cycle, and an edge to a finished node is harmless.",
+      "example": {
+        "title": "A diamond and a loop",
+        "prompt": "Search two graphs for a cycle: a diamond, where two routes meet at one node, and the lesson's graph, where E leads back to B. Print the cycle when there is one.",
+        "code": "def find_cycle(graph):\n    visited = set()\n    path = []\n    on_path = set()\n\n    def dfs(node):\n        visited.add(node)\n        path.append(node)\n        on_path.add(node)\n        for neighbor in graph[node]:\n            if neighbor in on_path:\n                return path[path.index(neighbor):] + [neighbor]\n            if neighbor not in visited:\n                cycle = dfs(neighbor)\n                if cycle:\n                    return cycle\n        path.pop()\n        on_path.remove(node)\n        return None\n\n    for start in graph:\n        if start not in visited:\n            cycle = dfs(start)\n            if cycle:\n                return cycle\n    return None\n\n\ndiamond = {\"A\": [\"B\", \"C\"], \"B\": [\"D\"], \"C\": [\"D\"], \"D\": []}\nlooped = {\"A\": [\"B\", \"C\"], \"B\": [\"D\"], \"C\": [\"E\"], \"D\": [\"E\"], \"E\": [\"B\"], \"F\": [\"A\"]}\nfor name, graph in [(\"diamond\", diamond), (\"looped\", looped)]:\n    cycle = find_cycle(graph)\n    if cycle:\n        print(f\"{name}: cycle\", \" -> \".join(cycle))\n    else:\n        print(f\"{name}: no cycle\")\n",
+        "output": "diamond: no cycle\nlooped: cycle B -> D -> E -> B",
+        "explanation": "In the diamond the search goes A, B, D, then backs out of D and B before it tries C. When C looks at D, D is visited but no longer on the path, so nothing is reported. Two routes into one node are not a cycle.\n\nIn the second graph the path is A, B, D, E when E looks at B. B is still on the path, so the edge closes a loop. The slice from B's position to the end of the path, plus B again, is the cycle: B, D, E, B.\n\n`on_path` holds the same nodes as `path`, as a set, so the test is one lookup. The outer loop starts a search from every node not yet visited, because a cycle may sit in a part of the graph the first start cannot reach. The cost is still O(V + E)."
+      },
+      "practice": {
+        "title": "Circular imports",
+        "prompt": "Each input line names a module, a colon, and the modules it imports. Report a circular import if there is one.\n\n1. Finish `dfs(module)`. Mark it visited, append it to `path`, and add it to `on_path`.\n2. For each import: when it is on the path, return the cycle, `path[path.index(dep):] + [dep]`. When it is not visited, search it, and return the cycle if that search found one.\n3. After the loop, take the module off `path` and `on_path` and return `None`.\n\nThe starter searches from every module in input order and prints the first cycle found, or `no circular imports`.\n\nInput:\n\n```text\napp: views models\nviews: forms models\nforms: models utils\nmodels: utils signals\nsignals: forms\nutils:\n```\n\nExpected output:\n\n```text\ncircular import: forms -> models -> signals -> forms\n6 of 6 modules checked\n```",
+        "starter": "import sys\n\ngraph = {}\nfor line in sys.stdin:\n    name, rest = line.split(\":\")\n    graph[name.strip()] = rest.split()\nfor deps in list(graph.values()):\n    for dep in deps:\n        graph.setdefault(dep, [])\n\nvisited = set()\npath = []\non_path = set()\n\n\ndef dfs(module):\n    # TODO: enter the module, check each import, then leave the module\n    return None\n\n\nfound = None\nfor module in graph:\n    if module not in visited and found is None:\n        found = dfs(module)\n\nif found:\n    print(\"circular import:\", \" -> \".join(found))\nelse:\n    print(\"no circular imports\")\nprint(len(visited), \"of\", len(graph), \"modules checked\")\n",
+        "solution": "import sys\n\ngraph = {}\nfor line in sys.stdin:\n    name, rest = line.split(\":\")\n    graph[name.strip()] = rest.split()\nfor deps in list(graph.values()):\n    for dep in deps:\n        graph.setdefault(dep, [])\n\nvisited = set()\npath = []\non_path = set()\n\n\ndef dfs(module):\n    visited.add(module)\n    path.append(module)\n    on_path.add(module)\n    for dep in graph[module]:\n        if dep in on_path:\n            return path[path.index(dep):] + [dep]\n        if dep not in visited:\n            cycle = dfs(dep)\n            if cycle:\n                return cycle\n    path.pop()\n    on_path.remove(module)\n    return None\n\n\nfound = None\nfor module in graph:\n    if module not in visited and found is None:\n        found = dfs(module)\n\nif found:\n    print(\"circular import:\", \" -> \".join(found))\nelse:\n    print(\"no circular imports\")\nprint(len(visited), \"of\", len(graph), \"modules checked\")\n",
+        "tests": [
+          {
+            "stdin": "app: views models\nviews: forms models\nforms: models utils\nmodels: utils signals\nsignals: forms\nutils:\n",
+            "output": "circular import: forms -> models -> signals -> forms\n6 of 6 modules checked"
+          },
+          {
+            "stdin": "app: views models\nviews: forms models\nforms: models utils\nmodels: utils\nutils:\n",
+            "output": "no circular imports\n5 of 5 modules checked"
+          },
+          {
+            "stdin": "cli: core\ncore: log\nlog:\nplugin: plugin\n",
+            "output": "circular import: plugin -> plugin\n4 of 4 modules checked"
+          }
+        ],
+        "hints": [
+          "Entering takes three lines: `visited.add`, `path.append`, `on_path.add`. Leaving takes two: `path.pop()` and `on_path.remove(module)`.",
+          "Test `dep in on_path` before `dep not in visited`. A module on the path is visited too, so the order of the two tests matters.",
+          "When the search of an import returns a cycle, return it straight away without leaving the module."
+        ]
+      }
+    }
+  ],
+  "recap": "- DFS enters a node, then fully explores its first neighbor before looking at the second.\n- The visited set makes it terminate on a graph with cycles: mark a node on entry and never enter it twice.\n- Each reachable node is entered once and each of its edges examined once, so the cost is O(V + E).\n- An explicit stack removes the recursion limit. To match the recursive order, push neighbors in reverse and mark a node when it is popped.\n- Meeting a visited node is not a cycle. An edge to a node on the current path is.\n- Track the path like backtracking state: add a node on the way in, take it off on the way out."
+}

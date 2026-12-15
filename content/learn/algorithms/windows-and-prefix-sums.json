@@ -1,0 +1,117 @@
+{
+  "id": "windows-and-prefix-sums",
+  "title": "Windows, Prefix Sums, and Their Limits",
+  "section": "Two Pointers and Running Totals",
+  "summary": "Find the input that breaks a sliding window, fix it with running totals in a dict, and turn range updates into two writes each.",
+  "intro": "Learn Python gave you two tools for questions about runs of neighbors: the sliding window and the prefix sum. Data Structures showed that a window is O(n) because every item enters once and leaves once. Neither said when a window gives the wrong answer, and it can. This lesson finds the inputs that break a window, shows why running totals in a dict do not break on them, and then runs the prefix sum idea backward to make range updates cheap.",
+  "steps": [
+    {
+      "title": "A window needs totals that only grow",
+      "body": "Take the shortest run of neighbors whose total reaches a target. A window grows on the right, and while its total is at or above the target it records its length and drops items from the left. Once it has dropped a start position, it never tries that start again.\n\nThat skip rests on an assumption: dropping an item can only lower the total, and adding one can only raise it. It holds when no number is negative. With a negative number it fails:\n\n```python\nnums = [1, -1, 2]\nprint(sum(nums[0:3]), sum(nums[1:3]), sum(nums[2:3]))  # 2 1 2\n```\n\nFor a target of 2 the window holding all three items qualifies, with length 3. It drops the 1, sees a total of 1, and stops shrinking. It never drops the -1, which would bring the total back up to 2 with a single item. The right answer is 1 and the window says 3.\n\nYou do not have to spot inputs like this by eye. The brute force, which tries every start and every end, finds them for you.",
+      "example": {
+        "title": "Finding the input that breaks it",
+        "prompt": "Compare a sliding window with a brute force for the shortest run that reaches a target, on every short list of values from 0 to 3 and then on every short list of values from -2 to 3.",
+        "code": "from itertools import product\n\n\ndef shortest_brute(nums, target):\n    best = 0\n    for i in range(len(nums)):\n        total = 0\n        for j in range(i, len(nums)):\n            total += nums[j]\n            if total >= target and (best == 0 or j - i + 1 < best):\n                best = j - i + 1\n    return best\n\n\ndef shortest_window(nums, target):\n    best = 0\n    left = total = 0\n    for right, x in enumerate(nums):\n        total += x\n        while total >= target:\n            if best == 0 or right - left + 1 < best:\n                best = right - left + 1\n            total -= nums[left]\n            left += 1\n    return best\n\n\ndef disagreements(values):\n    wrong = []\n    for n in range(1, 5):\n        for nums in product(values, repeat=n):\n            for target in range(1, 7):\n                if shortest_window(nums, target) != shortest_brute(nums, target):\n                    wrong.append((list(nums), target))\n    return wrong\n\n\nfor values in [range(0, 4), range(-2, 4)]:\n    wrong = disagreements(values)\n    print(f\"values {values[0]} to {values[-1]}: {len(wrong)} disagreements\")\n    if wrong:\n        nums, target = wrong[0]\n        print(\"first:\", nums, \"target\", target)\n        print(\"window says\", shortest_window(nums, target), \"and brute force says\", shortest_brute(nums, target))\n",
+        "output": "values 0 to 3: 0 disagreements\nvalues -2 to 3: 1025 disagreements\nfirst: [-2, 1] target 1\nwindow says 0 and brute force says 1",
+        "explanation": "Both functions return the length of the shortest run, or 0 when no run reaches the target. `product(values, repeat=n)` yields every list of `n` items drawn from `values`, so the check covers every list of 1 to 4 items with every target from 1 to 6.\n\nWith values from 0 to 3 the window is never wrong. With negative values allowed it is wrong on 1,025 inputs, and the first is `[-2, 1]` with a target of 1: the window answers 0, meaning no run, and the true answer is 1, the single 1 at the end. The window never reached the target, so it never shrank, and it carried the -2 the whole way.\n\nA window is correct when the thing it measures moves in one direction as the window grows: a total of non-negative numbers, a count, a set of distinct items. Check that before you use one."
+      },
+      "practice": {
+        "title": "Be the judge",
+        "prompt": "The starter has a sliding window for the longest run whose total is at most a budget, and a check that compares it with `longest_brute` on every short list. Write the brute force, so the check can tell where the window is wrong.\n\nThe input is one line with the lowest and highest value a list may hold.\n\n1. In `longest_brute`, try every start `i` and every end `j` from `i` on, keeping a running total of `nums[i]` through `nums[j]`.\n2. When the total is at most the budget, keep the longer of `best` and the run's length, `j - i + 1`.\n\nThe starter prints how many inputs disagree, and the first one when there is one.\n\nInput:\n\n```text\n-2 2\n```\n\nExpected output:\n\n```text\nvalues -2 to 2: 459 disagreements\nfirst: [1, -2] budget 0\nwindow says 1 and brute force says 2\n```",
+        "starter": "from itertools import product\n\n\ndef longest_window(nums, budget):\n    best = 0\n    left = total = 0\n    for right, x in enumerate(nums):\n        total += x\n        while total > budget:\n            total -= nums[left]\n            left += 1\n        best = max(best, right - left + 1)\n    return best\n\n\ndef longest_brute(nums, budget):\n    best = 0\n    # TODO: try every start and every end, keeping a running total\n    return best\n\n\nlow, high = map(int, input().split())\nwrong = []\nfor n in range(1, 5):\n    for nums in product(range(low, high + 1), repeat=n):\n        for budget in range(5):\n            if longest_window(nums, budget) != longest_brute(nums, budget):\n                wrong.append((list(nums), budget))\n\nprint(f\"values {low} to {high}: {len(wrong)} disagreements\")\nif wrong:\n    nums, budget = wrong[0]\n    print(\"first:\", nums, \"budget\", budget)\n    print(\"window says\", longest_window(nums, budget), \"and brute force says\", longest_brute(nums, budget))\n",
+        "solution": "from itertools import product\n\n\ndef longest_window(nums, budget):\n    best = 0\n    left = total = 0\n    for right, x in enumerate(nums):\n        total += x\n        while total > budget:\n            total -= nums[left]\n            left += 1\n        best = max(best, right - left + 1)\n    return best\n\n\ndef longest_brute(nums, budget):\n    best = 0\n    for i in range(len(nums)):\n        total = 0\n        for j in range(i, len(nums)):\n            total += nums[j]\n            if total <= budget:\n                best = max(best, j - i + 1)\n    return best\n\n\nlow, high = map(int, input().split())\nwrong = []\nfor n in range(1, 5):\n    for nums in product(range(low, high + 1), repeat=n):\n        for budget in range(5):\n            if longest_window(nums, budget) != longest_brute(nums, budget):\n                wrong.append((list(nums), budget))\n\nprint(f\"values {low} to {high}: {len(wrong)} disagreements\")\nif wrong:\n    nums, budget = wrong[0]\n    print(\"first:\", nums, \"budget\", budget)\n    print(\"window says\", longest_window(nums, budget), \"and brute force says\", longest_brute(nums, budget))\n",
+        "tests": [
+          {
+            "stdin": "-2 2\n",
+            "output": "values -2 to 2: 459 disagreements\nfirst: [1, -2] budget 0\nwindow says 1 and brute force says 2"
+          },
+          {
+            "stdin": "0 3\n",
+            "output": "values 0 to 3: 0 disagreements"
+          },
+          {
+            "stdin": "-1 2\n",
+            "output": "values -1 to 2: 147 disagreements\nfirst: [1, -1] budget 0\nwindow says 1 and brute force says 2"
+          }
+        ],
+        "hints": [
+          "The two loops are the example's `shortest_brute`: `for i in range(len(nums)):`, set `total = 0`, then `for j in range(i, len(nums)):` and `total += nums[j]`.",
+          "Do not stop the inner loop when the total goes over the budget. With negative numbers a longer run can come back under it."
+        ]
+      }
+    },
+    {
+      "title": "Running totals do not care about signs",
+      "body": "The tool that survives negative numbers is the prefix sum. In Learn Python you kept a running total and a dict of the totals seen so far: a run ending at index `i` adds up to `k` exactly when some earlier running total equals `total - k`. Nothing in that sentence assumes totals grow.\n\nThere you counted runs. To find the **longest** run with total `k`, you want the earliest place each running total appeared, so store each total's first index and never overwrite it:\n\n```python\nnums = [3, -1, -2, 4]\nfirst = {0: -1}\ntotal = 0\nfor i, x in enumerate(nums):\n    total += x\n    if total not in first:\n        first[total] = i\nprint(first)  # {0: -1, 3: 0, 2: 1, 4: 3}\n```\n\nThe entry `0: -1` says the total was 0 before the list began, so runs that start at index 0 are found too. The running totals are 3, 2, 0, 4. The 0 at index 2 is not stored, because 0 was first seen at -1. It is used: the run from just after index -1 through index 2 adds up to 0 and has length 3.",
+      "example": {
+        "title": "Longest stretch with a net change",
+        "prompt": "An account's balance goes up and down each day. Find the longest stretch of days whose changes add up to exactly k, and check the function against a brute force on every short list with negative values.",
+        "code": "from itertools import product\n\n\ndef longest_exact(nums, k):\n    first = {0: -1}\n    best = 0\n    total = 0\n    for i, x in enumerate(nums):\n        total += x\n        if total - k in first:\n            best = max(best, i - first[total - k])\n        if total not in first:\n            first[total] = i\n    return best\n\n\ndef longest_brute(nums, k):\n    best = 0\n    for i in range(len(nums)):\n        total = 0\n        for j in range(i, len(nums)):\n            total += nums[j]\n            if total == k:\n                best = max(best, j - i + 1)\n    return best\n\n\nchanges = [40, -15, 25, -60, 10, 35, -20, 5, 90, -30]\nfor k in [0, 50, 500]:\n    print(f\"net {k}: longest stretch is {longest_exact(changes, k)} days\")\n\nwrong = 0\nfor n in range(1, 6):\n    for nums in product(range(-2, 3), repeat=n):\n        for k in range(-3, 4):\n            if longest_exact(nums, k) != longest_brute(nums, k):\n                wrong += 1\nprint(\"disagreements:\", wrong)\n",
+        "output": "net 0: longest stretch is 5 days\nnet 50: longest stretch is 3 days\nnet 500: longest stretch is 0 days\ndisagreements: 0",
+        "explanation": "At each index the function asks whether `total - k` was a running total before. If it was first seen at index `p`, the run from `p + 1` through `i` adds up to `k`, and its length is `i - p`. Using the first index gives the longest run that ends here.\n\nThe changes hold a stretch of 5 days with a net of 0, the first five, and a stretch of 3 days with a net of 50. No stretch adds up to 500, so the answer there is 0.\n\nThe check runs every list of 1 to 5 values from -2 to 2 with every `k` from -3 to 3, and nothing disagrees. That is the same kind of input that broke the window. The cost is one pass, O(n) time, and O(n) space for the dict, where the window needed O(1)."
+      },
+      "practice": {
+        "title": "Breaking even",
+        "prompt": "A shop records each day's profit or loss. Find the longest stretch of days that breaks even, where the profits and losses add up to exactly 0.\n\nThe input is one line of numbers.\n\n1. Loop over the days, keeping a running `total`.\n2. When `total` is already in `first`, the stretch from index `first[total] + 1` through `i` adds up to 0. When it is longer than `best`, store its length in `best` and its first index in `start`.\n3. When `total` is not in `first`, store `i` as its first index.\n\nThe starter prints the length and the stretch. For stretches of the same length, keep the one found first.\n\nInput:\n\n```text\n120 -50 30 -80 100 -20 45 -75 60\n```\n\nExpected output:\n\n```text\nlongest: 6\ndays: [30, -80, 100, -20, 45, -75]\n```",
+        "starter": "nums = [int(x) for x in input().split()]\n\nfirst = {0: -1}\nbest = 0\nstart = 0\ntotal = 0\n# TODO: one pass, looking up each running total's first index\n\nprint(\"longest:\", best)\nprint(\"days:\", nums[start:start + best])\n",
+        "solution": "nums = [int(x) for x in input().split()]\n\nfirst = {0: -1}\nbest = 0\nstart = 0\ntotal = 0\nfor i, x in enumerate(nums):\n    total += x\n    if total in first:\n        if i - first[total] > best:\n            best = i - first[total]\n            start = first[total] + 1\n    else:\n        first[total] = i\n\nprint(\"longest:\", best)\nprint(\"days:\", nums[start:start + best])\n",
+        "tests": [
+          {
+            "stdin": "120 -50 30 -80 100 -20 45 -75 60\n",
+            "output": "longest: 6\ndays: [30, -80, 100, -20, 45, -75]"
+          },
+          {
+            "stdin": "5 10 15\n",
+            "output": "longest: 0\ndays: []"
+          },
+          {
+            "stdin": "7 -7 3 -3 2 -2 9\n",
+            "output": "longest: 6\ndays: [7, -7, 3, -3, 2, -2]"
+          }
+        ],
+        "hints": [
+          "With `k` equal to 0, the total to look up is `total - 0`, which is `total` itself.",
+          "Use `>` when you compare with `best`, so an earlier stretch of the same length is kept.",
+          "A total that is already in `first` must not be stored again. Its first index is the one that gives the longest stretch."
+        ]
+      }
+    },
+    {
+      "title": "Difference arrays: range updates in two writes",
+      "body": "A prefix sum makes many range **reads** cheap. Run the idea backward and many range **writes** become cheap.\n\nSay you must add 5 to every item from index 1 through index 3, and there are thousands of updates like that. Writing every item of every range costs O(n) for each update. A **difference array** records only where a change starts and where it stops: add 5 at the first index, and subtract 5 just past the last one. When all the updates are in, one running total rebuilds the real values:\n\n```python\ndiff = [0] * 6\ndiff[1] += 5\ndiff[4] -= 5\nvalues = []\ntotal = 0\nfor d in diff[:5]:\n    total += d\n    values.append(total)\nprint(values)  # [0, 5, 5, 5, 0]\n```\n\n```diagram difference-array\nTwo marks record the whole update. The running total carries the 5 from index 1 until the -5 cancels it.\n```\n\nEach update is two writes, whatever its length, so q updates on n items cost O(q + n) where the direct way costs O(q × n). The array has one extra slot, so a range that ends at the last index still has somewhere to put its stop mark.",
+      "example": {
+        "title": "Passengers on each leg",
+        "prompt": "A train line has 2,000 legs, and each of 500 bookings adds passengers to a range of legs. Load the train one leg at a time and with a difference array, and count the writes.",
+        "code": "from itertools import accumulate\n\n\ndef load_slow(n, bookings):\n    seats = [0] * n\n    writes = 0\n    for first, last, people in bookings:\n        for leg in range(first, last + 1):\n            seats[leg] += people\n            writes += 1\n    return seats, writes\n\n\ndef load_fast(n, bookings):\n    diff = [0] * (n + 1)\n    writes = 0\n    for first, last, people in bookings:\n        diff[first] += people\n        diff[last + 1] -= people\n        writes += 2\n    seats = list(accumulate(diff))[:n]\n    return seats, writes + n\n\n\nn = 2000\nbookings = []\nfor b in range(500):\n    first = (b * 37) % n\n    last = min(n - 1, first + (b * 91) % 800)\n    bookings.append((first, last, 1 + b % 4))\n\nslow, slow_writes = load_slow(n, bookings)\nfast, fast_writes = load_fast(n, bookings)\nprint(\"same seats:\", slow == fast)\nprint(f\"one leg at a time: {slow_writes:,} writes\")\nprint(f\"difference array: {fast_writes:,} writes\")\nprint(\"busiest leg carries\", max(fast), \"passengers\")\n",
+        "output": "same seats: True\none leg at a time: 173,228 writes\ndifference array: 3,000 writes\nbusiest leg carries 273 passengers",
+        "explanation": "Each booking is `(first leg, last leg, people)`. `load_slow` adds the people to every leg of the range, 173,228 writes in all. `load_fast` makes two writes for each booking, then `accumulate`, the running total from Learn Python, turns the marks into seat counts: 1,000 writes for the bookings and 2,000 for the final pass.\n\nBoth produce the same list. The slow count depends on how long the bookings are, and the fast count does not. Bookings that each covered the whole line would cost a million writes one way and still 3,000 the other.\n\nThe trade is that the values are not known until the final pass. A difference array fits when all the updates come first and the reads come after."
+      },
+      "practice": {
+        "title": "Rooms booked each night",
+        "prompt": "A hotel takes bookings for a stretch of nights. Work out how many rooms are in use each night, with a difference array.\n\nThe first input line holds the number of nights `n` and the number of bookings. Each line after it is one booking: its first night, its last night, and the number of rooms, with nights numbered from 0.\n\n1. For each booking, add its rooms at `diff[first]` and subtract them at `diff[last + 1]`.\n2. Fill `rooms` with the running total of the first `n` entries of `diff`.\n\nThe starter prints the rooms for each night and the busiest night.\n\nInput:\n\n```text\n7 4\n0 2 3\n1 5 2\n4 6 4\n2 2 1\n```\n\nExpected output:\n\n```text\nrooms: 3 5 6 2 6 6 4\npeak: 6\n```",
+        "starter": "n, count = map(int, input().split())\nbookings = [tuple(map(int, input().split())) for _ in range(count)]\n\ndiff = [0] * (n + 1)\n# TODO: two writes for each booking\n\nrooms = []\n# TODO: the running total of the first n entries of diff\n\nprint(\"rooms:\", *rooms)\nprint(\"peak:\", max(rooms, default=0))\n",
+        "solution": "n, count = map(int, input().split())\nbookings = [tuple(map(int, input().split())) for _ in range(count)]\n\ndiff = [0] * (n + 1)\nfor first, last, booked in bookings:\n    diff[first] += booked\n    diff[last + 1] -= booked\n\nrooms = []\ntotal = 0\nfor d in diff[:n]:\n    total += d\n    rooms.append(total)\n\nprint(\"rooms:\", *rooms)\nprint(\"peak:\", max(rooms, default=0))\n",
+        "tests": [
+          {
+            "stdin": "7 4\n0 2 3\n1 5 2\n4 6 4\n2 2 1\n",
+            "output": "rooms: 3 5 6 2 6 6 4\npeak: 6"
+          },
+          {
+            "stdin": "5 1\n0 4 10\n",
+            "output": "rooms: 10 10 10 10 10\npeak: 10"
+          },
+          {
+            "stdin": "10 5\n3 3 1\n0 9 2\n5 8 6\n8 9 3\n1 4 5\n",
+            "output": "rooms: 2 7 7 8 7 8 8 8 11 5\npeak: 11"
+          }
+        ],
+        "hints": [
+          "Unpack each booking in the loop: `for first, last, booked in bookings:`.",
+          "The stop mark goes one slot past the last night, at `diff[last + 1]`. That is why `diff` has `n + 1` slots.",
+          "For the running total, keep a `total` that starts at 0, add each entry of `diff[:n]` to it, and append it to `rooms`."
+        ]
+      }
+    }
+  ],
+  "recap": "- A sliding window skips start positions it has dropped. That is safe only when the measured value moves one way as the window grows, such as a total of non-negative numbers.\n- With negative numbers a window can give a wrong answer. Checking it against a brute force on every short list finds the failing inputs.\n- A dict of running totals does not assume anything about signs. A run ending at `i` has total `k` when `total - k` was a running total before.\n- For the longest run, store each running total's first index and never overwrite it. Start with `{0: -1}`.\n- A difference array turns a range update into two writes: add at the start, subtract just past the end. One running total at the end rebuilds the values, for O(q + n) in place of O(q × n)."
+}

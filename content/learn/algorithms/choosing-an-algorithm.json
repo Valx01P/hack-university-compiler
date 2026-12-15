@@ -1,0 +1,116 @@
+{
+  "id": "choosing-an-algorithm",
+  "title": "Choosing an Algorithm",
+  "section": "Choosing an Algorithm",
+  "summary": "Read the cues in a problem: what it asks for, how big the input is, and how the moves cost, then pick and combine the algorithms that fit.",
+  "intro": "You now have a toolbox: binary search, the sorts, two pointers, recursion, backtracking, the graph searches, greedy rules, and dynamic programming. A new problem never says which tool it wants. It leaves cues: a word such as \"every\" or \"fewest\", the size of the input, a rule about which moves are allowed. This lesson practices reading three of those cues on problems where the answer is two tools working together. The recap has the full table.",
+  "steps": [
+    {
+      "title": "Count them or list them",
+      "body": "The same situation can be asked two ways, and the verb decides the algorithm.\n\n\"**List every** arrangement\" wants each one written out. The output alone is as large as the number of arrangements, so nothing can beat visiting them all. That is backtracking, and it is only possible when the count is small.\n\n\"**How many** arrangements\" wants one number. Dynamic programming can produce it without ever building an arrangement, by counting how many partial ones end in each state.\n\nThe input size confirms the reading. A limit of 15 or 20 items says that trying everything is expected. A limit in the thousands says it is impossible, so the problem must be asking for a count or a best value.\n\n```python\nprint(2**20)   # 1048576\nprint(2**60)   # 1152921504606846976\n```\n\nA million leaves can be visited. The second number cannot even be counted to. When you can do both, do both on small sizes: the length of the list has to equal the count, which checks the fast one against the slow one.",
+      "example": {
+        "title": "Seats with a gap",
+        "prompt": "A row has n seats, and no two people may sit next to each other. List every way to fill a row of 4 as a string of 1s and 0s, count the ways for longer rows without listing them, and check that the two agree.",
+        "code": "def list_rows(n):\n    rows = []\n\n    def explore(row):\n        if len(row) == n:\n            rows.append(row)\n            return\n        explore(row + \"0\")\n        if not row.endswith(\"1\"):\n            explore(row + \"1\")\n\n    explore(\"\")\n    return rows\n\n\ndef count_rows(n):\n    empty_end, taken_end = 1, 0\n    for _ in range(n):\n        empty_end, taken_end = empty_end + taken_end, empty_end\n    return empty_end + taken_end\n\n\nprint(\" \".join(list_rows(4)))\nagree = all(len(list_rows(n)) == count_rows(n) for n in range(1, 15))\nprint(\"list and count agree for rows up to 14:\", agree)\nfor n in [4, 14, 60]:\n    print(f\"rows of {n}: {count_rows(n):,}\")\n",
+        "output": "0000 0001 0010 0100 0101 1000 1001 1010\nlist and count agree for rows up to 14: True\nrows of 4: 8\nrows of 14: 987\nrows of 60: 4,052,739,537,881",
+        "explanation": "`list_rows` is backtracking: at each seat it tries empty, then taken when the seat before is not taken. It builds every legal row, 8 of them for 4 seats.\n\n`count_rows` is a table with two entries: how many legal rows so far end in an empty seat, and how many end in a taken one. An empty seat can follow anything. A taken seat can only follow an empty one. Sixty passes of that update count 4,052,739,537,881 rows, a number no program could list.\n\nThe check in the middle is the habit from the first lesson. For every length up to 14 the list has exactly as many rows as the count says."
+      },
+      "practice": {
+        "title": "Tiling a strip",
+        "prompt": "A strip is `n` squares long. It is covered with short tiles `S`, 1 square long, and long tiles `L`, 3 squares long. The starter already lists every tiling of a short strip. Count the tilings of a strip without listing them.\n\nThe input is one line with two numbers: a short length to list and a long length to count.\n\n1. Finish `count_tilings(n)`. Let `ways[i]` be the number of tilings of a strip of length `i`. The empty strip has one tiling: `ways[0] = 1`.\n2. A tiling of length `i` ends in an `S` after a tiling of length `i - 1`, or in an `L` after a tiling of length `i - 3` when `i` is at least 3. Add the two.\n3. Return `ways[n]`.\n\nInput:\n\n```text\n6 100\n```\n\nExpected output:\n\n```text\nSSSSSS SSSL SSLS SLSS LSSS LL\nlisted 6, counted 6\ntilings of length 100: 24,382,819,596,721,629\n```",
+        "starter": "def list_tilings(n):\n    tilings = []\n\n    def explore(tiles, length):\n        if length == n:\n            tilings.append(tiles)\n            return\n        explore(tiles + \"S\", length + 1)\n        if length + 3 <= n:\n            explore(tiles + \"L\", length + 3)\n\n    explore(\"\", 0)\n    return tilings\n\n\ndef count_tilings(n):\n    ways = [0] * (n + 1)\n    ways[0] = 1\n    # TODO: fill ways[1] to ways[n]\n    return ways[n]\n\n\nshort, long = map(int, input().split())\nfound = list_tilings(short)\nprint(\" \".join(found))\nprint(f\"listed {len(found)}, counted {count_tilings(short)}\")\nprint(f\"tilings of length {long}: {count_tilings(long):,}\")\n",
+        "solution": "def list_tilings(n):\n    tilings = []\n\n    def explore(tiles, length):\n        if length == n:\n            tilings.append(tiles)\n            return\n        explore(tiles + \"S\", length + 1)\n        if length + 3 <= n:\n            explore(tiles + \"L\", length + 3)\n\n    explore(\"\", 0)\n    return tilings\n\n\ndef count_tilings(n):\n    ways = [0] * (n + 1)\n    ways[0] = 1\n    for i in range(1, n + 1):\n        ways[i] = ways[i - 1]\n        if i >= 3:\n            ways[i] += ways[i - 3]\n    return ways[n]\n\n\nshort, long = map(int, input().split())\nfound = list_tilings(short)\nprint(\" \".join(found))\nprint(f\"listed {len(found)}, counted {count_tilings(short)}\")\nprint(f\"tilings of length {long}: {count_tilings(long):,}\")\n",
+        "tests": [
+          {
+            "stdin": "6 100\n",
+            "output": "SSSSSS SSSL SSLS SLSS LSSS LL\nlisted 6, counted 6\ntilings of length 100: 24,382,819,596,721,629"
+          },
+          {
+            "stdin": "4 30\n",
+            "output": "SSSS SL LS\nlisted 3, counted 3\ntilings of length 30: 58,425"
+          },
+          {
+            "stdin": "8 200\n",
+            "output": "SSSSSSSS SSSSSL SSSSLS SSSLSS SSLSSS SSLL SLSSSS SLSL SLLS LSSSSS LSSL LSLS LLSS\nlisted 13, counted 13\ntilings of length 200: 972,248,041,367,800,504,724,352,407,998,099"
+          }
+        ],
+        "hints": [
+          "Loop `i` from 1 to `n`. Every entry the recurrence reads is to the left of `ways[i]`, so it is already filled.",
+          "Start with `ways[i] = ways[i - 1]`, then add `ways[i - 3]` only when `i >= 3`."
+        ]
+      }
+    },
+    {
+      "title": "The largest value that still works",
+      "body": "Some problems ask for \"the largest X such that the job can still be done\" or \"the smallest X that is enough\". Nothing in the wording says search, but the shape does: one number is wanted, and for any given number you can **check** whether it works.\n\nThat is binary search on the answer, the fences from the Searching section. The check is its own small algorithm, and very often it is a greedy pass.\n\nTake seats along a bench at given positions and k people who want to sit as far apart as possible. Finding the best arrangement directly is hard. Checking one gap is easy:\n\n```python\npositions = [1, 2, 4, 8, 9]\ngap = 3\nplaced = [positions[0]]\nfor p in positions[1:]:\n    if p - placed[-1] >= gap:\n        placed.append(p)\nprint(placed)  # [1, 4, 8]\n```\n\nSeat the first person at the first position, then each next person at the first position far enough from the last one. Taking the earliest position that fits never hurts, because it leaves the most room for everyone after. A bigger gap can only seat fewer people, so the test flips once.",
+      "example": {
+        "title": "Seats far apart",
+        "prompt": "Given seat positions and a number of people, find the largest gap such that everyone can sit at least that far from their neighbors, and confirm it by trying every choice of seats.",
+        "code": "from itertools import combinations\n\n\ndef can_seat(positions, people, gap):\n    count, last = 1, positions[0]\n    for p in positions[1:]:\n        if p - last >= gap:\n            count += 1\n            last = p\n    return count >= people\n\n\ndef widest_gap(positions, people):\n    positions = sorted(positions)\n    lo, hi = 0, positions[-1] - positions[0] + 1\n    while hi - lo > 1:\n        mid = (lo + hi) // 2\n        if can_seat(positions, people, mid):\n            lo = mid\n        else:\n            hi = mid\n    return lo\n\n\ndef widest_gap_slow(positions, people):\n    best = 0\n    for seats in combinations(sorted(positions), people):\n        best = max(best, min(b - a for a, b in zip(seats, seats[1:])))\n    return best\n\n\npositions = [1, 2, 4, 8, 9, 15, 21, 22, 30]\nfor people in [2, 3, 4, 6]:\n    fast, slow = widest_gap(positions, people), widest_gap_slow(positions, people)\n    print(f\"{people} people: gap {fast} (brute force says {slow})\")\n",
+        "output": "2 people: gap 29 (brute force says 29)\n3 people: gap 14 (brute force says 14)\n4 people: gap 8 (brute force says 8)\n6 people: gap 3 (brute force says 3)",
+        "explanation": "`widest_gap` keeps `lo` at a gap that works and `hi` at one that does not. A gap of 0 always works. A gap one larger than the whole span cannot fit even two people.\n\n`can_seat` is the greedy pass: one loop over the sorted positions. The search calls it about log₂ of the span times, so the whole thing is a sort plus a few passes.\n\n`widest_gap_slow` is the brute force: every choice of seats, with the smallest neighbor gap of each. For 6 people out of 9 seats that is 84 choices. For 20 people out of 1,000 seats it would never finish, and the search would still need only a few dozen passes. On this input the two agree every time."
+      },
+      "practice": {
+        "title": "Planting trees",
+        "prompt": "A road has marked spots where a tree may go. Plant a given number of trees so that the smallest distance between neighboring trees is as large as possible.\n\nThe first input line holds the spots and the second holds the numbers of trees to try, each at least 2.\n\n1. Finish `fits(spots, trees, gap)`. The spots are sorted. Plant the first tree at the first spot, then each next tree at the first spot that is at least `gap` past the last tree. Return whether at least `trees` were planted.\n2. Finish `widest_spacing(spots, trees)`. Keep `lo` at a gap that fits and `hi` at one that does not, starting from 0 and from the whole span plus 1. Move them together and return `lo`.\n\nInput:\n\n```text\n1 2 4 8 9\n3 2 5\n```\n\nExpected output:\n\n```text\n3 trees: spacing 3\n2 trees: spacing 8\n5 trees: spacing 1\n```",
+        "starter": "def fits(spots, trees, gap):\n    # TODO: greedy pass over the sorted spots\n    return False\n\n\ndef widest_spacing(spots, trees):\n    spots = sorted(spots)\n    lo, hi = 0, spots[-1] - spots[0] + 1\n    # TODO: binary search with fits as the test\n    return lo\n\n\nspots = [int(x) for x in input().split()]\nfor trees in [int(x) for x in input().split()]:\n    print(f\"{trees} trees: spacing {widest_spacing(spots, trees)}\")\n",
+        "solution": "def fits(spots, trees, gap):\n    count, last = 1, spots[0]\n    for s in spots[1:]:\n        if s - last >= gap:\n            count += 1\n            last = s\n    return count >= trees\n\n\ndef widest_spacing(spots, trees):\n    spots = sorted(spots)\n    lo, hi = 0, spots[-1] - spots[0] + 1\n    while hi - lo > 1:\n        mid = (lo + hi) // 2\n        if fits(spots, trees, mid):\n            lo = mid\n        else:\n            hi = mid\n    return lo\n\n\nspots = [int(x) for x in input().split()]\nfor trees in [int(x) for x in input().split()]:\n    print(f\"{trees} trees: spacing {widest_spacing(spots, trees)}\")\n",
+        "tests": [
+          {
+            "stdin": "1 2 4 8 9\n3 2 5\n",
+            "output": "3 trees: spacing 3\n2 trees: spacing 8\n5 trees: spacing 1"
+          },
+          {
+            "stdin": "40 10 25 70 55 5 90\n2 3 4 7\n",
+            "output": "2 trees: spacing 85\n3 trees: spacing 35\n4 trees: spacing 20\n7 trees: spacing 5"
+          },
+          {
+            "stdin": "0 1000000000\n2\n",
+            "output": "2 trees: spacing 1000000000"
+          }
+        ],
+        "hints": [
+          "In `fits`, keep a count that starts at 1 and the position of the last tree planted.",
+          "The search loop is `while hi - lo > 1:`. A middle gap that fits becomes `lo`, one that does not becomes `hi`."
+        ]
+      }
+    },
+    {
+      "title": "Moves with costs: a table or a heap",
+      "body": "\"Find the cheapest route across a grid of costs\" can be two different problems. The cue is the rule about moves.\n\nIf the route may only go **right or down**, a cell is reached from the cell above or the cell to its left, and both are filled before it when you go row by row. That is a dynamic programming table.\n\nIf the route may go in **any of four directions**, the cheapest way into a cell might come from below or from the right, around an expensive wall. No fill order has every needed cell ready, so the table is the wrong tool. Treat the cells as nodes of a graph and it is a shortest path problem: Dijkstra's algorithm with a heap.\n\n| The moves | The tool |\n| --- | --- |\n| Only forward, so cells have an order | A table filled in that order |\n| Any direction, every move costs the same | Breadth-first search |\n| Any direction, costs differ and none is negative | Dijkstra |\n\nThe second algorithm is never wrong where the first is right, only slower. The first is wrong where the second is needed.",
+      "example": {
+        "title": "Around the wall",
+        "prompt": "Find the cheapest route from the top left to the bottom right of a grid of costs, first moving only right or down with a table, then moving in any direction with Dijkstra.",
+        "code": "import heapq\n\n\ndef right_down_only(grid):\n    rows, cols = len(grid), len(grid[0])\n    best = [[0] * cols for _ in range(rows)]\n    for r in range(rows):\n        for c in range(cols):\n            if r == 0 and c == 0:\n                before = 0\n            elif r == 0:\n                before = best[r][c - 1]\n            elif c == 0:\n                before = best[r - 1][c]\n            else:\n                before = min(best[r - 1][c], best[r][c - 1])\n            best[r][c] = before + grid[r][c]\n    return best[-1][-1]\n\n\ndef any_direction(grid):\n    rows, cols = len(grid), len(grid[0])\n    dist = {(0, 0): grid[0][0]}\n    heap = [(grid[0][0], 0, 0)]\n    while heap:\n        d, r, c = heapq.heappop(heap)\n        if d > dist[(r, c)]:\n            continue\n        for nr, nc in [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)]:\n            if 0 <= nr < rows and 0 <= nc < cols:\n                nd = d + grid[nr][nc]\n                if nd < dist.get((nr, nc), float(\"inf\")):\n                    dist[(nr, nc)] = nd\n                    heapq.heappush(heap, (nd, nr, nc))\n    return dist[(rows - 1, cols - 1)]\n\n\ngrid = [\n    [1, 9, 1, 1, 1],\n    [1, 9, 1, 9, 1],\n    [1, 1, 1, 9, 1],\n]\nprint(\"right and down only:\", right_down_only(grid))\nprint(\"any direction:\", any_direction(grid))\n",
+        "output": "right and down only: 15\nany direction: 11",
+        "explanation": "The 9s form two walls. A route that may only go right and down has to cross one of them, and the best it can do is 15. A route that may turn back up goes down the left side, along the bottom, up the middle column, along the top, and down the right side: eleven cells that cost 1 each.\n\nThe table cannot find that route. When it fills the cell at the top of the middle column, it only looks up and left, and the cheap way in comes from below.\n\n`any_direction` is the Dijkstra you know with cells for nodes. A cell's four neighbors are computed, not stored, and the cost of a move is the cost of the cell it enters. The line that skips an entry whose distance is out of date is the same as on any graph."
+      },
+      "practice": {
+        "title": "Across the marsh",
+        "prompt": "A hiker crosses a marsh from the top left square to the bottom right. Each square has a cost in minutes, and the first square counts too. The starter already finds the best route that only goes right or down. Find the best route that may go in any of the four directions.\n\nThe input is the grid, one row per line.\n\n1. Finish `any_direction(grid)`. Start `dist` with the top left square at its own cost and push `(cost, row, col)` on the heap.\n2. Pop the closest square. Skip it when its distance is larger than the one recorded for it.\n3. For each neighbor inside the grid, the new distance is the popped distance plus the neighbor's cost. When that beats the neighbor's recorded distance, record it and push it.\n4. Return the distance of the bottom right square.\n\nInput:\n\n```text\n1 7 1 1 1\n1 7 1 7 1\n1 1 1 7 1\n```\n\nExpected output:\n\n```text\nright and down only: 13\nany direction: 11\n```",
+        "starter": "import heapq\nimport sys\n\n\ndef right_down_only(grid):\n    rows, cols = len(grid), len(grid[0])\n    best = [[0] * cols for _ in range(rows)]\n    for r in range(rows):\n        for c in range(cols):\n            if r == 0 and c == 0:\n                before = 0\n            elif r == 0:\n                before = best[r][c - 1]\n            elif c == 0:\n                before = best[r - 1][c]\n            else:\n                before = min(best[r - 1][c], best[r][c - 1])\n            best[r][c] = before + grid[r][c]\n    return best[-1][-1]\n\n\ndef any_direction(grid):\n    rows, cols = len(grid), len(grid[0])\n    dist = {(0, 0): grid[0][0]}\n    heap = [(grid[0][0], 0, 0)]\n    # TODO: Dijkstra over the squares\n    return dist.get((rows - 1, cols - 1), 0)\n\n\ngrid = [[int(x) for x in line.split()] for line in sys.stdin if line.strip()]\nprint(\"right and down only:\", right_down_only(grid))\nprint(\"any direction:\", any_direction(grid))\n",
+        "solution": "import heapq\nimport sys\n\n\ndef right_down_only(grid):\n    rows, cols = len(grid), len(grid[0])\n    best = [[0] * cols for _ in range(rows)]\n    for r in range(rows):\n        for c in range(cols):\n            if r == 0 and c == 0:\n                before = 0\n            elif r == 0:\n                before = best[r][c - 1]\n            elif c == 0:\n                before = best[r - 1][c]\n            else:\n                before = min(best[r - 1][c], best[r][c - 1])\n            best[r][c] = before + grid[r][c]\n    return best[-1][-1]\n\n\ndef any_direction(grid):\n    rows, cols = len(grid), len(grid[0])\n    dist = {(0, 0): grid[0][0]}\n    heap = [(grid[0][0], 0, 0)]\n    while heap:\n        d, r, c = heapq.heappop(heap)\n        if d > dist[(r, c)]:\n            continue\n        for nr, nc in [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)]:\n            if 0 <= nr < rows and 0 <= nc < cols:\n                nd = d + grid[nr][nc]\n                if nd < dist.get((nr, nc), float(\"inf\")):\n                    dist[(nr, nc)] = nd\n                    heapq.heappush(heap, (nd, nr, nc))\n    return dist[(rows - 1, cols - 1)]\n\n\ngrid = [[int(x) for x in line.split()] for line in sys.stdin if line.strip()]\nprint(\"right and down only:\", right_down_only(grid))\nprint(\"any direction:\", any_direction(grid))\n",
+        "tests": [
+          {
+            "stdin": "1 7 1 1 1\n1 7 1 7 1\n1 1 1 7 1\n",
+            "output": "right and down only: 13\nany direction: 11"
+          },
+          {
+            "stdin": "1 2 3\n4 5 6\n7 8 9\n",
+            "output": "right and down only: 21\nany direction: 21"
+          },
+          {
+            "stdin": "2 2 2 2 2\n30 30 30 30 2\n2 2 2 2 2\n2 30 30 30 30\n2 2 2 2 2\n",
+            "output": "right and down only: 46\nany direction: 34"
+          }
+        ],
+        "hints": [
+          "The loop is `while heap:` with `d, r, c = heapq.heappop(heap)` as its first line.",
+          "A stale entry has `d > dist[(r, c)]`. Skip it with `continue`.",
+          "`dist.get((nr, nc), float(\"inf\"))` treats a square never reached as infinitely far, so the first route to it always wins."
+        ]
+      }
+    }
+  ],
+  "recap": "- The verb picks the tool: \"list every\" is backtracking and needs a small input, \"how many\" and \"the best\" point to dynamic programming.\n- \"The largest X that still works\" is binary search on the answer, and its test is often a greedy pass.\n- Moves that only go forward allow a table. Moves in any direction need a graph search: breadth-first when every move costs the same, Dijkstra when costs differ.\n- When two tools both apply, run both on small inputs and compare.\n\n| The problem says | Reach for |\n| --- | --- |\n| sorted data, or a test that flips once | binary search |\n| the smallest or largest value that works | binary search on the answer |\n| pairs or neighbors in a list | sort first, then two pointers or one pass |\n| a contiguous run, range totals | a window, prefix sums |\n| every subset, order, or board | backtracking with pruning |\n| fewest moves, all moves equal | breadth-first search |\n| reach, regions, cycles | depth-first search |\n| cheapest route, costs differ | Dijkstra |\n| must come before | topological sort |\n| count or best over choices that affect each other | dynamic programming |\n| one obvious choice at each step | greedy, after hunting for a counterexample |"
+}

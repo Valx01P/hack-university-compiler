@@ -1,0 +1,117 @@
+{
+  "id": "decision-trees",
+  "title": "Backtracking and the Tree of Choices",
+  "section": "Backtracking",
+  "summary": "See backtracking as a walk over a tree of decisions: count its nodes, carry state down it two ways, and prune branches that cannot hold an answer.",
+  "intro": "Some problems ask for every arrangement, or for the best one among all of them: every subset, every order, every way to fill a board. In Learn Python you built subsets by backtracking: choose with `append`, explore with a recursive call, unchoose with `pop`. This lesson looks at what that code walks, which is a tree of decisions. The size of the tree is the cost of the search. So the questions are how big the tree is, how to carry state through it safely, and how to skip the parts that cannot matter.",
+  "steps": [
+    {
+      "title": "In or out: the tree of choices",
+      "body": "Backtracking walks a **decision tree**. Each level asks one question, here \"is this item in or out?\", and each answer is a branch. A path from the root to a leaf answers every question, so each leaf is one subset.\n\n```diagram subsets-tree\nTwo items make two levels of in or out. The four leaves are the four subsets.\n```\n\nEvery call of the recursive function is one node of this tree. With n items there are n levels and two answers at each, so the tree has 2^n leaves. Counting every level, 1 + 2 + 4 and so on up to 2^n, it has 2^(n+1) - 1 nodes.\n\n```python\nn = 3\nprint(2 ** n, 2 ** (n + 1) - 1)  # 8 15\n```\n\nThat count is the cost, and it doubles with every item added. Ten items make 1,024 leaves, 20 make about a million, and 40 make about 10^12. Plain backtracking is for small inputs. Before you write one, work out the size of its tree.",
+      "example": {
+        "title": "Walking the subsets tree",
+        "prompt": "Generate every subset of a list, printing the path at each call indented by its depth for two items, then count the leaves and the calls for 3, 10, and 15 items.",
+        "code": "def subsets(items, trace):\n    found = []\n    path = []\n    calls = 0\n\n    def explore(i):\n        nonlocal calls\n        calls += 1\n        if trace:\n            print(\"  \" * i + str(path))\n        if i == len(items):\n            found.append(path[:])\n            return\n        path.append(items[i])\n        explore(i + 1)\n        path.pop()\n        explore(i + 1)\n\n    explore(0)\n    return found, calls\n\n\nfound, calls = subsets([\"a\", \"b\"], True)\nprint(len(found), \"leaves,\", calls, \"calls\")\nfor n in [3, 10, 15]:\n    found, calls = subsets(list(range(n)), False)\n    print(f\"n={n}: {len(found):,} leaves, {calls:,} calls\")\n",
+        "output": "[]\n  ['a']\n    ['a', 'b']\n    ['a']\n  []\n    ['b']\n    []\n4 leaves, 7 calls\nn=3: 8 leaves, 15 calls\nn=10: 1,024 leaves, 2,047 calls\nn=15: 32,768 leaves, 65,535 calls",
+        "explanation": "`explore(i)` decides item `i` both ways: it appends the item and explores, then pops it and explores again. The trace is the tree turned on its side. Each line is one call, and the indent is its depth. The first branch runs all the way down to `['a', 'b']` before the walk backs up, which is the depth-first order every backtracking search follows.\n\nTwo items give 4 leaves and 7 calls. Three give 8 and 15, ten give 1,024 and 2,047, and fifteen give 32,768 and 65,535. The calls are always one less than twice the leaves, so the leaf count alone tells you the cost.\n\n`calls` lives in the outer function, and `nonlocal` lets the inner one add to it."
+      },
+      "practice": {
+        "title": "Answer sheets",
+        "prompt": "A quiz has `n` questions, and each answer is `A`, `B`, or `C`. Generate every possible answer sheet and count the calls.\n\nThe input is one line of values for `n`.\n\n1. Finish `explore(i)`, which decides question `i`. When `i == n`, every question is answered: add `\"\".join(path)` to `found` and return.\n2. Otherwise try each letter of `\"ABC\"` in order: append it to `path`, call `explore(i + 1)`, then pop it.\n\nThe starter counts the calls and prints, for each `n`, the totals and then the first six sheets. This tree has three branches at every node, so it has 3^n leaves.\n\nInput:\n\n```text\n1 2 3\n```\n\nExpected output:\n\n```text\n1 questions: 3 sheets, 4 calls\nA B C\n2 questions: 9 sheets, 13 calls\nAA AB AC BA BB BC\n3 questions: 27 sheets, 40 calls\nAAA AAB AAC ABA ABB ABC\n```",
+        "starter": "def sheets(n):\n    found = []\n    path = []\n    calls = 0\n\n    def explore(i):\n        nonlocal calls\n        calls += 1\n        # TODO: at i == n save the sheet, otherwise try A, B, and C\n\n    explore(0)\n    return found, calls\n\n\nfor n in [int(x) for x in input().split()]:\n    found, calls = sheets(n)\n    print(f\"{n} questions: {len(found)} sheets, {calls} calls\")\n    print(*found[:6])\n",
+        "solution": "def sheets(n):\n    found = []\n    path = []\n    calls = 0\n\n    def explore(i):\n        nonlocal calls\n        calls += 1\n        if i == n:\n            found.append(\"\".join(path))\n            return\n        for letter in \"ABC\":\n            path.append(letter)\n            explore(i + 1)\n            path.pop()\n\n    explore(0)\n    return found, calls\n\n\nfor n in [int(x) for x in input().split()]:\n    found, calls = sheets(n)\n    print(f\"{n} questions: {len(found)} sheets, {calls} calls\")\n    print(*found[:6])\n",
+        "tests": [
+          {
+            "stdin": "1 2 3\n",
+            "output": "1 questions: 3 sheets, 4 calls\nA B C\n2 questions: 9 sheets, 13 calls\nAA AB AC BA BB BC\n3 questions: 27 sheets, 40 calls\nAAA AAB AAC ABA ABB ABC"
+          },
+          {
+            "stdin": "4 8\n",
+            "output": "4 questions: 81 sheets, 121 calls\nAAAA AAAB AAAC AABA AABB AABC\n8 questions: 6561 sheets, 9841 calls\nAAAAAAAA AAAAAAAB AAAAAAAC AAAAAABA AAAAAABB AAAAAABC"
+          },
+          {
+            "stdin": "5\n",
+            "output": "5 questions: 243 sheets, 364 calls\nAAAAA AAAAB AAAAC AAABA AAABB AAABC"
+          }
+        ],
+        "hints": [
+          "The base case comes first: `if i == n:` save the joined path and `return`.",
+          "A `for letter in \"ABC\":` loop replaces the example's two branches. Its body is append, explore, pop.",
+          "The pop goes inside the loop, after the recursive call, so each letter starts from the same path."
+        ]
+      }
+    },
+    {
+      "title": "State passed down and state shared",
+      "body": "A search carries state through the tree: the path so far, a running total, a count. There are two ways to carry it, and they have different rules.\n\n**Shared state** is one object that every call changes in place, like the `path` list. Whatever a branch adds, it must take out before the next branch starts, or that branch begins with leftovers. That is the job of the `pop` after the recursive call.\n\n**State passed down** is an argument. `explore(i + 1, total + nums[i])` computes a new number for the call below, and the caller's own `total` never changes. There is nothing to undo:\n\n```python\ndef child(total):\n    total += 5\n    print(\"child sees\", total)  # child sees 15\n\n\ntotal = 10\nchild(total)\nprint(\"parent still has\", total)  # parent still has 10\n```\n\nPass small values down: a total, a count, an index. Share what is expensive to copy, like the path, and undo every change to it. A list passed as an argument is still shared when the callee changes it in place.",
+      "example": {
+        "title": "Gift cards that add up",
+        "prompt": "Find every set of gift cards whose values add up to exactly 45, passing the running total down as an argument and sharing the path.",
+        "code": "def sets_with_total(nums, target):\n    found = []\n    path = []\n\n    def explore(i, total):\n        if i == len(nums):\n            if total == target:\n                found.append(path[:])\n            return\n        path.append(nums[i])\n        explore(i + 1, total + nums[i])\n        path.pop()\n        explore(i + 1, total)\n\n    explore(0, 0)\n    return found\n\n\ncards = [5, 10, 15, 20, 25, 40]\nfound = sets_with_total(cards, 45)\nfor chosen in found:\n    print(\" + \".join(str(x) for x in chosen))\nprint(len(found), \"sets\")\n",
+        "output": "5 + 15 + 25\n5 + 40\n10 + 15 + 20\n20 + 25\n4 sets",
+        "explanation": "The two recursive calls differ in what they pass: `total + nums[i]` when the card is taken and `total` when it is skipped. Each call gets its own number, so no line ever subtracts a card's value back out. The `path` is one shared list, so it needs its `pop` between the two calls.\n\nEvery leaf is still reached: 6 cards make 64 leaves. The base case filters them, and only the 4 leaves whose total is 45 save a copy of the path. The copy `path[:]` matters for the same reason the `pop` does: there is one list, and it keeps changing after the leaf."
+      },
+      "practice": {
+        "title": "Exactly k items",
+        "prompt": "Find every way to pick exactly `k` of the given numbers so that they add up to a target.\n\nThe first input line holds the numbers. The second holds the target and `k`.\n\n1. Finish `explore(i, total, picked)`. `total` is the sum of the numbers taken so far and `picked` is how many were taken. Both are passed down.\n2. At a leaf, when `i == len(nums)`, save a copy of `path` if `total == target` and `picked == k`. Then return.\n3. Otherwise take `nums[i]` and explore, then undo and explore without it.\n\nThe starter prints each set found and then the count.\n\nInput:\n\n```text\n2 3 5 7 8 10\n15 2\n```\n\nExpected output:\n\n```text\n5 + 10\n7 + 8\n2 ways\n```",
+        "starter": "def picks(nums, target, k):\n    found = []\n    path = []\n\n    def explore(i, total, picked):\n        # TODO: save at a matching leaf, otherwise take nums[i] or skip it\n        return\n\n    explore(0, 0, 0)\n    return found\n\n\nnums = [int(x) for x in input().split()]\ntarget, k = [int(x) for x in input().split()]\nfound = picks(nums, target, k)\nfor chosen in found:\n    print(\" + \".join(str(x) for x in chosen))\nprint(len(found), \"ways\")\n",
+        "solution": "def picks(nums, target, k):\n    found = []\n    path = []\n\n    def explore(i, total, picked):\n        if i == len(nums):\n            if total == target and picked == k:\n                found.append(path[:])\n            return\n        path.append(nums[i])\n        explore(i + 1, total + nums[i], picked + 1)\n        path.pop()\n        explore(i + 1, total, picked)\n\n    explore(0, 0, 0)\n    return found\n\n\nnums = [int(x) for x in input().split()]\ntarget, k = [int(x) for x in input().split()]\nfound = picks(nums, target, k)\nfor chosen in found:\n    print(\" + \".join(str(x) for x in chosen))\nprint(len(found), \"ways\")\n",
+        "tests": [
+          {
+            "stdin": "2 3 5 7 8 10\n15 2\n",
+            "output": "5 + 10\n7 + 8\n2 ways"
+          },
+          {
+            "stdin": "1 2 3 4 5 6 7 8\n12 3\n",
+            "output": "1 + 3 + 8\n1 + 4 + 7\n1 + 5 + 6\n2 + 3 + 7\n2 + 4 + 6\n3 + 4 + 5\n6 ways"
+          },
+          {
+            "stdin": "4 4 4\n8 2\n",
+            "output": "4 + 4\n4 + 4\n4 + 4\n3 ways"
+          }
+        ],
+        "hints": [
+          "The take branch passes `total + nums[i]` and `picked + 1`. The skip branch passes both unchanged.",
+          "Only `path` is shared, so only `path` needs an undo: one `pop` between the two calls."
+        ]
+      }
+    },
+    {
+      "title": "Pruning with a bound",
+      "body": "The tree's size is the cost, so the only way to speed a search up is to leave parts of the tree unwalked. **Pruning** returns from a node early, when no leaf below it can be an answer. It is the same move as in the first lesson of this course: a fact about the problem rules candidates out, and an argument shows that skipping them is safe.\n\nFor totals of positive numbers the fact is that taking more items only raises the total. So once the total is over the target, every leaf below is over it too:\n\n```python\ntotal, target = 12, 10\nrest = [3, 4, 8]\nprint(total > target, total + min(rest) > target)  # True True\n```\n\nOne `if total > target: return` at the top of the function cuts that whole subtree. A cut near the root removes a large share of the leaves at once.\n\nThe argument needs every number to be positive. With a negative number in the list, a total over the target could come back down, and the prune would cut real answers. A prune also changes nothing when it never fires, so the worst case stays 2^n.",
+      "example": {
+        "title": "The calls a prune saves",
+        "prompt": "Count the subsets of the numbers 1 to 15 that add up to a target, with and without the prune, for three targets, counting the calls each search makes.",
+        "code": "def count_sets(nums, target, prune):\n    ways = 0\n    calls = 0\n\n    def explore(i, total):\n        nonlocal ways, calls\n        calls += 1\n        if prune and total > target:\n            return\n        if i == len(nums):\n            if total == target:\n                ways += 1\n            return\n        explore(i + 1, total + nums[i])\n        explore(i + 1, total)\n\n    explore(0, 0)\n    return ways, calls\n\n\nnums = list(range(1, 16))\nfor target in [15, 60, 120]:\n    plain = count_sets(nums, target, False)\n    pruned = count_sets(nums, target, True)\n    print(f\"target {target}: ways {plain[0]}, plain {plain[1]:,} calls, pruned {pruned[1]:,} calls\")\n",
+        "output": "target 15: ways 27, plain 65,535 calls, pruned 2,087 calls\ntarget 60: ways 722, plain 65,535 calls, pruned 52,383 calls\ntarget 120: ways 1, plain 65,535 calls, pruned 65,535 calls",
+        "explanation": "Both searches find the same number of ways for every target, which is the first thing to check after adding a prune. The plain search always makes 65,535 calls, one for every node of the tree.\n\nWith a target of 15 the pruned search makes 2,087 calls, about 3% of the tree: almost every branch goes over 15 within a few items and is cut. With a target of 60 it saves about a fifth of the tree. With a target of 120, the sum of all fifteen numbers, no total can ever go over, the prune never fires, and the count is back to 65,535.\n\nSo a prune helps as much as the input lets it. The Dynamic Programming section comes back to subset totals with a table, whose size does not double with each item."
+      },
+      "practice": {
+        "title": "Loading a truck",
+        "prompt": "A truck carries at most `cap` kilograms. Find the heaviest load of boxes that fits, by trying every subset, and count the calls with and without a prune.\n\nThe first input line holds the box weights, all positive. The second holds `cap`.\n\n1. Finish `explore(i, total)`. When `prune` is on and `total` is over `cap`, return at once.\n2. At a leaf, when `i == len(weights)`, a load that fits (`total <= cap`) and is heavier than `best` becomes the new `best`. Then return.\n3. Otherwise explore with box `i` and then without it.\n\nThe starter runs the search both ways and prints the best load and the calls of each.\n\nInput:\n\n```text\n23 31 29 44 53 38 63 85 89 82\n165\n```\n\nExpected output:\n\n```text\nplain: best load 165 in 2047 calls\npruned: best load 165 in 857 calls\n```",
+        "starter": "def best_load(weights, cap, prune):\n    best = 0\n    calls = 0\n\n    def explore(i, total):\n        nonlocal best, calls\n        calls += 1\n        # TODO: prune, then handle a leaf, then explore with and without box i\n\n    explore(0, 0)\n    return best, calls\n\n\nweights = [int(x) for x in input().split()]\ncap = int(input())\nfor name, prune in [(\"plain\", False), (\"pruned\", True)]:\n    best, calls = best_load(weights, cap, prune)\n    print(f\"{name}: best load {best} in {calls} calls\")\n",
+        "solution": "def best_load(weights, cap, prune):\n    best = 0\n    calls = 0\n\n    def explore(i, total):\n        nonlocal best, calls\n        calls += 1\n        if prune and total > cap:\n            return\n        if i == len(weights):\n            if total <= cap and total > best:\n                best = total\n            return\n        explore(i + 1, total + weights[i])\n        explore(i + 1, total)\n\n    explore(0, 0)\n    return best, calls\n\n\nweights = [int(x) for x in input().split()]\ncap = int(input())\nfor name, prune in [(\"plain\", False), (\"pruned\", True)]:\n    best, calls = best_load(weights, cap, prune)\n    print(f\"{name}: best load {best} in {calls} calls\")\n",
+        "tests": [
+          {
+            "stdin": "23 31 29 44 53 38 63 85 89 82\n165\n",
+            "output": "plain: best load 165 in 2047 calls\npruned: best load 165 in 857 calls"
+          },
+          {
+            "stdin": "5 5 5 5\n100\n",
+            "output": "plain: best load 20 in 31 calls\npruned: best load 20 in 31 calls"
+          },
+          {
+            "stdin": "70 60 50 40 30 20 10 9 8 7 6 5\n45\n",
+            "output": "plain: best load 45 in 8191 calls\npruned: best load 45 in 311 calls"
+          }
+        ],
+        "hints": [
+          "The order inside `explore` is the example's: the prune first, then the leaf, then the two recursive calls.",
+          "The leaf still needs `total <= cap`, because the plain search reaches leaves that are over the limit.",
+          "Both searches must print the same best load. If they differ, the prune is cutting something it should not."
+        ]
+      }
+    }
+  ],
+  "recap": "- Backtracking walks a decision tree. Every call is a node, every level decides one thing, and every leaf is one complete candidate.\n- In-or-out choices over n items make 2^n leaves and 2^(n+1) - 1 calls. Work out the tree's size before writing the search.\n- Shared state changed in place, like `path`, must be undone after each branch. State passed down as an argument needs no undo.\n- Save a copy of the path at a leaf, because the one shared list keeps changing.\n- A prune returns early from a node when an argument shows no leaf below it can be an answer. For positive numbers, a total over the target is such a node.\n- After adding a prune, check that the answers did not change. The worst case is still the whole tree."
+}

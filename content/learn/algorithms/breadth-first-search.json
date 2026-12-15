@@ -1,0 +1,121 @@
+{
+  "id": "breadth-first-search",
+  "title": "Breadth-First Search",
+  "section": "Graph Traversal",
+  "summary": "See why breadth-first search reaches every node by a shortest route, search a puzzle's states with no stored graph, and compare it with DFS.",
+  "intro": "\"What is the fewest number of steps?\" is one of the most common questions a program gets asked: the fewest moves to solve a puzzle, the fewest flights between two cities, the fewest clicks between two pages. When every step costs the same, breadth-first search answers it. You wrote BFS in Learn Python with a deque. This lesson is about why its answer is always a shortest one, how to run it on a graph that exists only as a rule for making moves, and what it costs you compared with depth-first search.",
+  "steps": [
+    {
+      "title": "Layers, and why the first arrival is shortest",
+      "body": "**Breadth-first search**, BFS, visits nodes in order of their distance from the start: first the start, then every node one edge away, then every node two edges away. Each of those groups is a **layer**.\n\n```diagram bfs-layers\nEach column is one layer. BFS finishes a column before it starts the next.\n```\n\nThe queue is what keeps the order. Nodes leave it in the order they joined, and a node joins when a node of the layer before it is taken out. Record each node's distance in a dict as it joins, and the dict is the visited set too:\n\n```python\ndist = {\"ana\": 0}\ndist[\"bo\"] = dist[\"ana\"] + 1\nprint(dist, \"cy\" in dist)  # {'ana': 0, 'bo': 1} False\n```\n\nWhy is that distance the shortest? Say a node gets distance d + 1 from a node at distance d. A shorter route would have to arrive from a node at a distance below d. That node left the queue earlier, and it would have recorded this node then. It did not, so no shorter route exists.",
+      "example": {
+        "title": "Friends of friends",
+        "prompt": "Find how many introductions separate ana from everyone in a small network, and print the people layer by layer.",
+        "code": "from collections import deque\n\n\ndef distances(graph, start):\n    dist = {start: 0}\n    queue = deque([start])\n    while queue:\n        node = queue.popleft()\n        for neighbor in graph[node]:\n            if neighbor not in dist:\n                dist[neighbor] = dist[node] + 1\n                queue.append(neighbor)\n    return dist\n\n\nfriends = {\n    \"ana\": [\"bo\", \"cy\"],\n    \"bo\": [\"ana\", \"cy\", \"dee\"],\n    \"cy\": [\"ana\", \"bo\", \"eli\", \"fay\"],\n    \"dee\": [\"bo\", \"gus\"],\n    \"eli\": [\"cy\"],\n    \"fay\": [\"cy\", \"gus\"],\n    \"gus\": [\"dee\", \"fay\"],\n    \"hal\": [],\n}\ndist = distances(friends, \"ana\")\nfor d in range(max(dist.values()) + 1):\n    print(f\"distance {d}:\", *[name for name in dist if dist[name] == d])\nprint(\"not reachable:\", *[name for name in friends if name not in dist])\n",
+        "output": "distance 0: ana\ndistance 1: bo cy\ndistance 2: dee eli fay\ndistance 3: gus\nnot reachable: hal",
+        "explanation": "The dict fills in layer order: ana at 0, bo and cy at 1, then dee, eli, and fay at 2, and gus at 3. A dict keeps the order its keys were added in, so printing it by distance also shows the order the nodes were reached.\n\nGus can be reached through dee or through fay. Dee leaves the queue first and records gus at 3. When fay's turn comes, gus is already in the dict and is left alone. The edge between bo and cy joins two nodes of the same layer, so it never shortens anything.\n\nHal has no friends in the network and never joins the queue, so hal has no entry in the dict. A missing key is how this BFS says \"no route\"."
+      },
+      "practice": {
+        "title": "Fewest flights",
+        "prompt": "Find the fewest flights from one airport to every other airport.\n\nThe first input line is the starting airport. Every other line is a route between two airports, and planes fly it in both directions.\n\n1. Finish `fewest_flights(routes, start)`. Start `dist` with the start at 0 and put the start in a deque.\n2. Take airports from the left of the deque. Give each neighbor that has no distance yet the current airport's distance plus 1, and add it to the deque.\n3. Return `dist`.\n\nThe starter builds the graph and prints the airports at each distance, sorted by name, then the airports that cannot be reached.\n\nInput:\n\n```text\nLIS\nLIS MAD\nLIS LHR\nMAD CDG\nLHR CDG\nLHR JFK\nCDG DXB\nJFK SFO\nSYD AKL\n```\n\nExpected output:\n\n```text\ndistance 0: LIS\ndistance 1: LHR MAD\ndistance 2: CDG JFK\ndistance 3: DXB SFO\nno route: AKL SYD\n```",
+        "starter": "import sys\nfrom collections import deque\n\n\ndef fewest_flights(routes, start):\n    dist = {start: 0}\n    # TODO: breadth-first search that fills dist\n    return dist\n\n\nstart = input()\nroutes = {start: []}\nfor line in sys.stdin:\n    a, b = line.split()\n    routes.setdefault(a, []).append(b)\n    routes.setdefault(b, []).append(a)\n\ndist = fewest_flights(routes, start)\nfor d in range(max(dist.values()) + 1):\n    print(f\"distance {d}:\", *sorted(name for name in dist if dist[name] == d))\nprint(\"no route:\", *sorted(name for name in routes if name not in dist))\n",
+        "solution": "import sys\nfrom collections import deque\n\n\ndef fewest_flights(routes, start):\n    dist = {start: 0}\n    queue = deque([start])\n    while queue:\n        airport = queue.popleft()\n        for neighbor in routes[airport]:\n            if neighbor not in dist:\n                dist[neighbor] = dist[airport] + 1\n                queue.append(neighbor)\n    return dist\n\n\nstart = input()\nroutes = {start: []}\nfor line in sys.stdin:\n    a, b = line.split()\n    routes.setdefault(a, []).append(b)\n    routes.setdefault(b, []).append(a)\n\ndist = fewest_flights(routes, start)\nfor d in range(max(dist.values()) + 1):\n    print(f\"distance {d}:\", *sorted(name for name in dist if dist[name] == d))\nprint(\"no route:\", *sorted(name for name in routes if name not in dist))\n",
+        "tests": [
+          {
+            "stdin": "LIS\nLIS MAD\nLIS LHR\nMAD CDG\nLHR CDG\nLHR JFK\nCDG DXB\nJFK SFO\nSYD AKL\n",
+            "output": "distance 0: LIS\ndistance 1: LHR MAD\ndistance 2: CDG JFK\ndistance 3: DXB SFO\nno route: AKL SYD"
+          },
+          {
+            "stdin": "A\nA B\nB C\nC D\nD E\nE A\n",
+            "output": "distance 0: A\ndistance 1: B E\ndistance 2: C D\nno route:"
+          },
+          {
+            "stdin": "HUB\nX Y\n",
+            "output": "distance 0: HUB\nno route: X Y"
+          }
+        ],
+        "hints": [
+          "`queue = deque([start])`, then `while queue:` with `queue.popleft()`.",
+          "`if neighbor not in dist:` is the visited test. Record the distance before appending the neighbor."
+        ]
+      }
+    },
+    {
+      "title": "States as nodes",
+      "body": "BFS does not need a graph stored in a dict. It needs two things: something to stand for a node, and a way to list a node's neighbors. Many puzzles give you both.\n\nA **state** is everything that describes where the puzzle stands right now. A move turns one state into another. So the states are the nodes, the moves are the edges, and the fewest moves is a shortest route.\n\nTake two jugs that hold 3 and 5 liters. A state is the pair of amounts in them, and a move fills a jug, empties one, or pours one into the other until it is empty or the other is full:\n\n```python\na, b = 3, 4\nroom = 5 - b\npoured = min(a, room)\nprint((a - poured, b + poured))  # (2, 5)\n```\n\nWrite the state as a tuple, so it can be a dict key. The dict of states seen is what keeps the search finite: two jugs have at most 4 × 6 = 24 states, however long you keep pouring. The graph is never built. Each state's neighbors are computed when it leaves the queue.",
+      "example": {
+        "title": "Four liters from two jugs",
+        "prompt": "With a 3 liter jug and a 5 liter jug, both empty, find the fewest moves that leave exactly 4 liters in one of them, and print the states along the way.",
+        "code": "from collections import deque\n\n\ndef measure(cap_a, cap_b, goal):\n    start = (0, 0)\n    parent = {start: None}\n    queue = deque([start])\n    while queue:\n        a, b = queue.popleft()\n        if a == goal or b == goal:\n            route = []\n            state = (a, b)\n            while state is not None:\n                route.append(state)\n                state = parent[state]\n            return route[::-1], len(parent)\n        a_to_b = min(a, cap_b - b)\n        b_to_a = min(b, cap_a - a)\n        moves = [(cap_a, b), (a, cap_b), (0, b), (a, 0),\n                 (a - a_to_b, b + a_to_b), (a + b_to_a, b - b_to_a)]\n        for state in moves:\n            if state not in parent:\n                parent[state] = (a, b)\n                queue.append(state)\n    return None, len(parent)\n\n\nroute, seen = measure(3, 5, 4)\nprint(len(route) - 1, \"moves:\", *route)\nprint(seen, \"states seen\")\nroute, seen = measure(4, 6, 3)\nprint(route, \"after\", seen, \"states\")\n",
+        "output": "6 moves: (0, 0) (0, 5) (3, 2) (0, 2) (2, 0) (2, 5) (3, 4)\n15 states seen\nNone after 10 states",
+        "explanation": "`moves` lists the six things you can do from `(a, b)`: fill either jug, empty either jug, or pour one into the other. A move that changes nothing gives a state already in `parent` and is skipped like any visited node.\n\nThe answer is 6 moves: fill the 5, pour it into the 3, empty the 3, pour the remaining 2 across, fill the 5 again, and top up the 3, which leaves 4. BFS reached that state after seeing 15 states, and because it works in layers no route of 5 moves or fewer exists.\n\n`parent` records the state each new state was reached from, as in Learn Python, and doubles as the visited set. With jugs of 4 and 6 every amount stays even, so 3 liters is impossible. The queue runs empty after 10 states and the function returns `None`."
+      },
+      "practice": {
+        "title": "Double or subtract one",
+        "prompt": "A broken calculator has two working keys: one doubles the number on the screen and one subtracts 1. Find the fewest key presses that turn `start` into `target`.\n\nThe input is one line with `start` and `target`, both at least 1.\n\n1. Finish the search in `presses(start, target)`. Take numbers from the left of the deque, and stop when the number is `target`.\n2. The next states of `x` are `x * 2` and `x - 1`. Keep one only when it is between 1 and `limit` and is not in `parent` yet. Record `x` as its parent and add it to the deque.\n\nThe starter caps the numbers at `limit`, twice the larger of the two inputs, since doubling a number that is already past the target only adds subtractions. It rebuilds the route from `parent` and prints it.\n\nInput:\n\n```text\n3 10\n```\n\nExpected output:\n\n```text\n3 presses: 3 -> 6 -> 5 -> 10\n10 numbers seen\n```",
+        "starter": "from collections import deque\n\n\ndef presses(start, target):\n    limit = 2 * max(start, target)\n    parent = {start: None}\n    queue = deque([start])\n    # TODO: breadth-first search over the numbers, filling parent\n    return parent\n\n\nstart, target = [int(x) for x in input().split()]\nparent = presses(start, target)\nroute = []\nx = target if target in parent else None\nwhile x is not None:\n    route.append(x)\n    x = parent[x]\nprint(len(route) - 1, \"presses:\", \" -> \".join(str(x) for x in route[::-1]))\nprint(len(parent), \"numbers seen\")\n",
+        "solution": "from collections import deque\n\n\ndef presses(start, target):\n    limit = 2 * max(start, target)\n    parent = {start: None}\n    queue = deque([start])\n    while queue:\n        x = queue.popleft()\n        if x == target:\n            break\n        for state in (x * 2, x - 1):\n            if 1 <= state <= limit and state not in parent:\n                parent[state] = x\n                queue.append(state)\n    return parent\n\n\nstart, target = [int(x) for x in input().split()]\nparent = presses(start, target)\nroute = []\nx = target if target in parent else None\nwhile x is not None:\n    route.append(x)\n    x = parent[x]\nprint(len(route) - 1, \"presses:\", \" -> \".join(str(x) for x in route[::-1]))\nprint(len(parent), \"numbers seen\")\n",
+        "tests": [
+          {
+            "stdin": "3 10\n",
+            "output": "3 presses: 3 -> 6 -> 5 -> 10\n10 numbers seen"
+          },
+          {
+            "stdin": "4 31\n",
+            "output": "4 presses: 4 -> 8 -> 16 -> 32 -> 31\n20 numbers seen"
+          },
+          {
+            "stdin": "10 1\n",
+            "output": "9 presses: 10 -> 9 -> 8 -> 7 -> 6 -> 5 -> 4 -> 3 -> 2 -> 1\n20 numbers seen"
+          },
+          {
+            "stdin": "1 100\n",
+            "output": "10 presses: 1 -> 2 -> 4 -> 8 -> 7 -> 14 -> 13 -> 26 -> 25 -> 50 -> 100\n115 numbers seen"
+          }
+        ],
+        "hints": [
+          "The loop is `while queue:` with `x = queue.popleft()` and `if x == target: break`.",
+          "Loop over the two next states with `for state in (x * 2, x - 1):`.",
+          "A chained comparison checks the range: `1 <= state <= limit`."
+        ]
+      }
+    },
+    {
+      "title": "BFS against DFS",
+      "body": "BFS and DFS are one loop with one difference. Both keep a container of nodes that have been discovered and not yet explored. BFS takes the oldest one out, and DFS takes the newest:\n\n```python\nfrom collections import deque\n\nbox = deque([\"first\", \"second\", \"third\"])\nprint(box.popleft(), box.pop())  # first third\n```\n\nBoth visit every reachable node once, in O(V + E). What differs is the order, and two things follow from it.\n\n**The route.** BFS reaches each node by a shortest route. DFS reaches it by whatever route it happened to dive down first, which can be many times longer.\n\n**The memory.** The container holds what is waiting. For BFS that is a frontier between two layers, which is small in a long narrow graph and huge in one that fans out. For DFS it is the branches left behind along one deep path, which is small in a graph that fans out and large in a long winding one.\n\nUse BFS when the question is \"how few steps\". Use DFS when you only need to reach everything, or when you need the path you are on, as in cycle detection and backtracking.",
+      "example": {
+        "title": "One loop, two orders",
+        "prompt": "Run one search function as BFS and as DFS on an open 20 by 20 grid and on a tree where every node has three children, and compare the route found and the most nodes waiting at once.",
+        "code": "from collections import deque\n\n\ndef search(graph, start, goal, breadth):\n    parent = {start: None}\n    box = deque([start])\n    peak = 1\n    while box:\n        node = box.popleft() if breadth else box.pop()\n        if node == goal:\n            break\n        for neighbor in graph[node]:\n            if neighbor not in parent:\n                parent[neighbor] = node\n                box.append(neighbor)\n        peak = max(peak, len(box))\n    steps = 0\n    while parent[node] is not None:\n        node = parent[node]\n        steps += 1\n    return steps, peak\n\n\nn = 20\ngrid = {}\nfor r in range(n):\n    for c in range(n):\n        around = [(r, c + 1), (r + 1, c), (r, c - 1), (r - 1, c)]\n        grid[(r, c)] = [(y, x) for y, x in around if 0 <= y < n and 0 <= x < n]\n\ntree = {i: [3 * i + 1, 3 * i + 2, 3 * i + 3] if i < 364 else [] for i in range(1093)}\n\nfor name, graph, start, goal in [(\"grid\", grid, (0, 0), (n - 1, n - 1)), (\"tree\", tree, 0, 1092)]:\n    for label, breadth in [(\"BFS\", True), (\"DFS\", False)]:\n        steps, peak = search(graph, start, goal, breadth)\n        print(f\"{name} {label}: route of {steps} steps, at most {peak} waiting\")\n",
+        "output": "grid BFS: route of 38 steps, at most 20 waiting\ngrid DFS: route of 190 steps, at most 191 waiting\ntree BFS: route of 6 steps, at most 729 waiting\ntree DFS: route of 6 steps, at most 13 waiting",
+        "explanation": "On the grid, BFS finds a route of 38 steps from corner to corner, which is the shortest there is: 19 across and 19 down. DFS also arrives, by a route of 190 steps that snakes back and forth across the rows. BFS never has more than 20 cells waiting, one diagonal of the grid. DFS has up to 191, one for almost every step of its long path.\n\nOn the tree the roles swap. There is only one route to any node, so both find the same 6 steps. But BFS has to hold a whole level at once, up to 729 nodes, where DFS holds 13: the siblings it has not yet tried along one path down.\n\nSo neither is cheaper in general. The shape of the graph decides the memory, and only BFS promises the short route."
+      },
+      "practice": {
+        "title": "Two ways through a maze",
+        "prompt": "Search a maze from `S` to `G` twice, once breadth first and once depth first, and compare the routes.\n\nThe input is the maze: `#` is a wall and every other character is open. `G` can always be reached.\n\n1. Finish `search(maze, start, goal, breadth)`. While `box` is not empty, take a cell from the left when `breadth` is true and from the right when it is false. Stop when the cell is the goal.\n2. For each cell that `neighbors` returns and that is not in `parent`, record its parent and append it to `box`.\n3. After the neighbors, update `peak` to the largest `len(box)` seen.\n\nThe starter finds `S` and `G`, counts the steps of each route by walking back through `parent`, and prints both results.\n\nInput:\n\n```text\nS......\n.##.##.\n.......\n.##.##.\n......G\n```\n\nExpected output:\n\n```text\nBFS: route of 10 steps, at most 4 waiting\nDFS: route of 18 steps, at most 7 waiting\n```",
+        "starter": "import sys\nfrom collections import deque\n\n\ndef neighbors(maze, r, c):\n    out = []\n    for nr, nc in [(r, c + 1), (r + 1, c), (r, c - 1), (r - 1, c)]:\n        if 0 <= nr < len(maze) and 0 <= nc < len(maze[nr]) and maze[nr][nc] != \"#\":\n            out.append((nr, nc))\n    return out\n\n\ndef search(maze, start, goal, breadth):\n    parent = {start: None}\n    box = deque([start])\n    peak = 1\n    # TODO: the search loop, filling parent and updating peak\n    return parent, peak\n\n\nmaze = [line.rstrip(\"\\n\") for line in sys.stdin]\ncells = {ch: (r, c) for r, row in enumerate(maze) for c, ch in enumerate(row)}\nfor label, breadth in [(\"BFS\", True), (\"DFS\", False)]:\n    parent, peak = search(maze, cells[\"S\"], cells[\"G\"], breadth)\n    steps = -1\n    cell = cells[\"G\"] if cells[\"G\"] in parent else None\n    while cell is not None:\n        cell = parent[cell]\n        steps += 1\n    print(f\"{label}: route of {steps} steps, at most {peak} waiting\")\n",
+        "solution": "import sys\nfrom collections import deque\n\n\ndef neighbors(maze, r, c):\n    out = []\n    for nr, nc in [(r, c + 1), (r + 1, c), (r, c - 1), (r - 1, c)]:\n        if 0 <= nr < len(maze) and 0 <= nc < len(maze[nr]) and maze[nr][nc] != \"#\":\n            out.append((nr, nc))\n    return out\n\n\ndef search(maze, start, goal, breadth):\n    parent = {start: None}\n    box = deque([start])\n    peak = 1\n    while box:\n        cell = box.popleft() if breadth else box.pop()\n        if cell == goal:\n            break\n        for nxt in neighbors(maze, cell[0], cell[1]):\n            if nxt not in parent:\n                parent[nxt] = cell\n                box.append(nxt)\n        peak = max(peak, len(box))\n    return parent, peak\n\n\nmaze = [line.rstrip(\"\\n\") for line in sys.stdin]\ncells = {ch: (r, c) for r, row in enumerate(maze) for c, ch in enumerate(row)}\nfor label, breadth in [(\"BFS\", True), (\"DFS\", False)]:\n    parent, peak = search(maze, cells[\"S\"], cells[\"G\"], breadth)\n    steps = -1\n    cell = cells[\"G\"] if cells[\"G\"] in parent else None\n    while cell is not None:\n        cell = parent[cell]\n        steps += 1\n    print(f\"{label}: route of {steps} steps, at most {peak} waiting\")\n",
+        "tests": [
+          {
+            "stdin": "S......\n.##.##.\n.......\n.##.##.\n......G\n",
+            "output": "BFS: route of 10 steps, at most 4 waiting\nDFS: route of 18 steps, at most 7 waiting"
+          },
+          {
+            "stdin": "S...#...\n..#...#.\n..#.#.#.\n....#..G\n",
+            "output": "BFS: route of 10 steps, at most 3 waiting\nDFS: route of 16 steps, at most 5 waiting"
+          },
+          {
+            "stdin": "S#G\n.#.\n...\n",
+            "output": "BFS: route of 6 steps, at most 1 waiting\nDFS: route of 6 steps, at most 1 waiting"
+          }
+        ],
+        "hints": [
+          "One line picks the order: `cell = box.popleft() if breadth else box.pop()`.",
+          "`neighbors(maze, cell[0], cell[1])` gives the open cells around `cell`.",
+          "Update `peak` after the loop over the neighbors, inside the `while`."
+        ]
+      }
+    }
+  ],
+  "recap": "- BFS visits nodes in layers: the start, then everything one edge away, then two. A queue keeps that order.\n- A `dist` dict filled as nodes join the queue is the visited set and the answer.\n- The first arrival is by a shortest route, because any shorter route would come from a node that left the queue earlier and would have claimed the node then.\n- States can be nodes: a tuple that describes the puzzle, and moves computed when a state leaves the queue. No graph is stored.\n- BFS and DFS differ in one line: take the oldest waiting node or the newest. Both cost O(V + E).\n- BFS promises the fewest steps when every step costs the same. Which one holds less in memory depends on the shape of the graph."
+}

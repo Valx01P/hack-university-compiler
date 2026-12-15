@@ -1,0 +1,115 @@
+{
+  "id": "brute-force-first",
+  "title": "Brute Force First",
+  "section": "Analysis in Practice",
+  "summary": "Solve a problem by trying every candidate, count what that costs, find a better idea, and check the two against each other.",
+  "intro": "In Data Structures you counted the steps of code and gave the counts names like O(n) and O(log n). This course is about **algorithms**: step-by-step procedures that turn an input into the answer a problem asks for. Two things are asked of every algorithm. It must be correct on every input, and it must be cheap enough to finish. Each lesson builds a classic algorithm, shows why it is correct, and counts what it costs. This first lesson starts where every solution starts, with the slow one that is obviously right.",
+  "steps": [
+    {
+      "title": "Try every candidate",
+      "body": "A **brute force** algorithm lists every candidate answer and tests each one. It needs no clever idea, only a clear statement of what the candidates are and what the test is.\n\nTake the question \"is n a prime number?\". A prime is a whole number above 1 that no smaller number except 1 divides. So the candidates are the possible divisors 2, 3, up to n - 1, and the test is one remainder:\n\n```python\nn = 91\nfor d in range(2, n):\n    if n % d == 0:\n        print(d, \"divides\", n)  # 7 divides 91\n        break\n```\n\nIf any candidate divides n, the answer is no and the loop can stop. If none does, the answer is yes, and the loop had to try them all to be sure.\n\nBrute force is always the first version to write. It is easy to get right, it tells you what the problem really asks, and its step count is the number every better idea has to beat.",
+      "example": {
+        "title": "Prime by trial",
+        "prompt": "Test four numbers for primality by trying every possible divisor, and count the divisions each test takes.",
+        "code": "def is_prime_slow(n):\n    steps = 0\n    if n < 2:\n        return False, steps\n    for d in range(2, n):\n        steps += 1\n        if n % d == 0:\n            return False, steps\n    return True, steps\n\n\nfor n in [91, 97, 7919, 1_000_003]:\n    prime, steps = is_prime_slow(n)\n    print(f\"{n:,}: prime {prime}, {steps:,} divisions\")\n",
+        "output": "91: prime False, 6 divisions\n97: prime True, 95 divisions\n7,919: prime True, 7,917 divisions\n1,000,003: prime True, 1,000,001 divisions",
+        "explanation": "91 is 7 × 13, so the loop stops at 7 after 6 divisions. The other three are prime, and a prime is this algorithm's worst case: every candidate from 2 to n - 1 fails, so the count is n - 2.\n\nThat makes the test O(n) in the value of n. A million divisions still finish quickly, but a 12-digit prime would need about 10^12 of them, which is hours of work for one answer."
+      },
+      "practice": {
+        "title": "Every divisor",
+        "prompt": "List the divisors of a number by trying every candidate, and count the checks.\n\nThe input is one line of numbers.\n\n1. Finish `divisors(n)`. Try every `d` from 1 to `n`, add 1 to `checks` for each one, and collect the ones that divide `n`.\n2. Return the list and the number of checks.\n\nThe starter prints one line per number.\n\nInput:\n\n```text\n28 36 97\n```\n\nExpected output:\n\n```text\n28: 6 divisors in 28 checks: 1 2 4 7 14 28\n36: 9 divisors in 36 checks: 1 2 3 4 6 9 12 18 36\n97: 2 divisors in 97 checks: 1 97\n```",
+        "starter": "def divisors(n):\n    found = []\n    checks = 0\n    # TODO: try every d from 1 to n, counting each check\n    return found, checks\n\n\nfor n in [int(x) for x in input().split()]:\n    found, checks = divisors(n)\n    print(f\"{n}: {len(found)} divisors in {checks} checks:\", *found)\n",
+        "solution": "def divisors(n):\n    found = []\n    checks = 0\n    for d in range(1, n + 1):\n        checks += 1\n        if n % d == 0:\n            found.append(d)\n    return found, checks\n\n\nfor n in [int(x) for x in input().split()]:\n    found, checks = divisors(n)\n    print(f\"{n}: {len(found)} divisors in {checks} checks:\", *found)\n",
+        "tests": [
+          {
+            "stdin": "28 36 97\n",
+            "output": "28: 6 divisors in 28 checks: 1 2 4 7 14 28\n36: 9 divisors in 36 checks: 1 2 3 4 6 9 12 18 36\n97: 2 divisors in 97 checks: 1 97"
+          },
+          {
+            "stdin": "1 2 100\n",
+            "output": "1: 1 divisors in 1 checks: 1\n2: 2 divisors in 2 checks: 1 2\n100: 9 divisors in 100 checks: 1 2 4 5 10 20 25 50 100"
+          },
+          {
+            "stdin": "360\n",
+            "output": "360: 24 divisors in 360 checks: 1 2 3 4 5 6 8 9 10 12 15 18 20 24 30 36 40 45 60 72 90 120 180 360"
+          }
+        ],
+        "hints": [
+          "The candidates are `range(1, n + 1)`, so that both 1 and `n` itself are tried.",
+          "There is no early exit here: the question asks for every divisor, so every candidate must be tested."
+        ]
+      }
+    },
+    {
+      "title": "A better idea beats a faster computer",
+      "body": "A brute force gets faster when you find a reason that most candidates cannot matter. That reason is a fact about the problem, and it has to be argued, not hoped for.\n\nHere is one for primes. Divisors come in pairs: if `d` divides n, so does `n // d`, and the two multiply back to n.\n\n```python\nn = 36\nfor d in [1, 2, 3, 4, 6]:\n    print(d, \"pairs with\", n // d)\n```\n\nBoth members of a pair cannot be larger than the square root of n, or their product would be larger than n. So every pair has a member that is at most √n. If no number from 2 up to √n divides n, there is no pair at all, and n is prime.\n\nThat cuts the candidates from n to about √n. Test `d * d <= n` to stop at the square root without any floats. For a number near a million that is 1,000 candidates in place of 1,000,000.",
+      "example": {
+        "title": "Stopping at the square root",
+        "prompt": "Test the same four numbers with a loop that stops once d × d passes n, and print its division count beside the brute force count of n - 2.",
+        "code": "def is_prime_fast(n):\n    steps = 0\n    if n < 2:\n        return False, steps\n    d = 2\n    while d * d <= n:\n        steps += 1\n        if n % d == 0:\n            return False, steps\n        d += 1\n    return True, steps\n\n\nfor n in [91, 97, 7919, 1_000_003]:\n    prime, steps = is_prime_fast(n)\n    print(f\"{n:,}: prime {prime}, {steps:,} divisions, brute force up to {n - 2:,}\")\n",
+        "output": "91: prime False, 6 divisions, brute force up to 89\n97: prime True, 8 divisions, brute force up to 95\n7,919: prime True, 87 divisions, brute force up to 7,917\n1,000,003: prime True, 999 divisions, brute force up to 1,000,001",
+        "explanation": "The answers are the same as the brute force gave. The counts are not: 97 needs 8 divisions (2 through 9), 7,919 needs 87, and 1,000,003 needs 999 where the brute force needed 1,000,001.\n\nThe count is now about √n, written O(√n). When n grows 100 times, the brute force does 100 times the work and this loop does 10 times. No faster computer closes a gap that keeps widening. The speedup came from one fact about divisors, and from an argument that the skipped candidates could not change the answer."
+      },
+      "practice": {
+        "title": "Divisors in pairs",
+        "prompt": "Count the divisors of a number by finding them in pairs, and count the checks.\n\nThe input is one line of numbers.\n\n1. Finish `count_divisors(n)`. Try every `d` with `d * d <= n`, adding 1 to `checks` for each.\n2. When `d` divides `n`, it stands for the pair `d` and `n // d`: add 2 to `count`. When the two are the same number, which happens when `d * d == n`, add 1.\n3. Return the count and the checks.\n\nThe starter prints one line per number.\n\nInput:\n\n```text\n28 36 97\n```\n\nExpected output:\n\n```text\n28: 6 divisors in 5 checks\n36: 9 divisors in 6 checks\n97: 2 divisors in 9 checks\n```",
+        "starter": "def count_divisors(n):\n    count = 0\n    checks = 0\n    d = 1\n    # TODO: try every d with d * d <= n, counting pairs\n    return count, checks\n\n\nfor n in [int(x) for x in input().split()]:\n    count, checks = count_divisors(n)\n    print(f\"{n:,}: {count} divisors in {checks:,} checks\")\n",
+        "solution": "def count_divisors(n):\n    count = 0\n    checks = 0\n    d = 1\n    while d * d <= n:\n        checks += 1\n        if n % d == 0:\n            if d * d == n:\n                count += 1\n            else:\n                count += 2\n        d += 1\n    return count, checks\n\n\nfor n in [int(x) for x in input().split()]:\n    count, checks = count_divisors(n)\n    print(f\"{n:,}: {count} divisors in {checks:,} checks\")\n",
+        "tests": [
+          {
+            "stdin": "28 36 97\n",
+            "output": "28: 6 divisors in 5 checks\n36: 9 divisors in 6 checks\n97: 2 divisors in 9 checks"
+          },
+          {
+            "stdin": "1 2 1000000\n",
+            "output": "1: 1 divisors in 1 checks\n2: 2 divisors in 1 checks\n1,000,000: 49 divisors in 1,000 checks"
+          },
+          {
+            "stdin": "360 5040 999983\n",
+            "output": "360: 24 divisors in 18 checks\n5,040: 60 divisors in 70 checks\n999,983: 2 divisors in 999 checks"
+          }
+        ],
+        "hints": [
+          "The loop is the example's `while d * d <= n:` with `d += 1` as its last line, starting from 1.",
+          "36 has the pair 6 and 6. Counting it as 2 would give 10 divisors, and 36 has 9."
+        ]
+      }
+    },
+    {
+      "title": "Check the fast one against the slow one",
+      "body": "A fast algorithm that is wrong is worth nothing, and clever code breaks in small ways: a `<` that should be `<=`, a forgotten special case. The brute force is slow but easy to trust, so use it as the judge. Run both on **every small input** and collect the inputs where they disagree:\n\n```python\ndef slow(n):\n    return n % 2 == 0\n\n\ndef fast(n):\n    return n in [0, 2, 4, 6]\n\n\nwrong = [n for n in range(10) if fast(n) != slow(n)]\nprint(wrong)  # [8]\n```\n\nSmall inputs are the right place to look. They run in no time, and they are where the special cases live: 0, 1, the smallest size at which something repeats. A list of disagreements that comes back empty is not a proof. It is strong evidence, and it costs three lines. A list that is not empty hands you the exact input to debug.\n\nYou will use this check all through the course. Whenever a lesson replaces a slow algorithm with a fast one, the slow one stays useful as its test.",
+      "example": {
+        "title": "One character wrong",
+        "prompt": "Compare the brute force prime test with a square root version that has a bug, then with the fixed version, on every number below 400.",
+        "code": "def is_prime_slow(n):\n    if n < 2:\n        return False\n    for d in range(2, n):\n        if n % d == 0:\n            return False\n    return True\n\n\ndef is_prime_buggy(n):\n    if n < 2:\n        return False\n    d = 2\n    while d * d < n:\n        if n % d == 0:\n            return False\n        d += 1\n    return True\n\n\ndef is_prime_fast(n):\n    if n < 2:\n        return False\n    d = 2\n    while d * d <= n:\n        if n % d == 0:\n            return False\n        d += 1\n    return True\n\n\ndef disagreements(fast, limit):\n    return [n for n in range(limit) if fast(n) != is_prime_slow(n)]\n\n\nprint(\"buggy:\", disagreements(is_prime_buggy, 400))\nprint(\"fixed:\", disagreements(is_prime_fast, 400))\n",
+        "output": "buggy: [4, 9, 25, 49, 121, 169, 289, 361]\nfixed: []",
+        "explanation": "The buggy version loops `while d * d < n`, so it stops one candidate early when n is a perfect square. For 4, 9, 25, and the other squares of primes, the only divisor it needed to find was the square root itself, and it calls them prime.\n\nThe bug is right on 392 of the 400 inputs, so a few hand-picked tests could easily miss it. Trying every small input finds all eight failures at once, and their pattern points straight at the cause. With `<=` the list is empty.\n\n`disagreements` takes the function to test as an argument, so the same three lines check any version."
+      },
+      "practice": {
+        "title": "Which shortcut is wrong",
+        "prompt": "Two fast ways to count divisors are given, with the brute force. Find the inputs where each one is wrong.\n\nThe input is one number, `limit`.\n\n1. Finish `disagreements(fast, limit)`. It returns the list of every `n` from 1 to `limit` where `fast(n)` and `count_slow(n)` differ.\n\nThe starter calls it for both fast versions and prints what it returns.\n\nInput:\n\n```text\n60\n```\n\nExpected output:\n\n```text\ncount_pairs is wrong on: 1 4 9 16 25 36 49\ncount_ends is wrong on: 1\n```",
+        "starter": "def count_slow(n):\n    return len([d for d in range(1, n + 1) if n % d == 0])\n\n\ndef count_pairs(n):\n    count = 0\n    d = 1\n    while d * d <= n:\n        if n % d == 0:\n            count += 2\n        d += 1\n    return count\n\n\ndef count_ends(n):\n    count = 2\n    for d in range(2, n // 2 + 1):\n        if n % d == 0:\n            count += 1\n    return count\n\n\ndef disagreements(fast, limit):\n    # TODO: every n from 1 to limit where fast(n) differs from count_slow(n)\n    return []\n\n\nlimit = int(input())\nprint(\"count_pairs is wrong on:\", *disagreements(count_pairs, limit))\nprint(\"count_ends is wrong on:\", *disagreements(count_ends, limit))\n",
+        "solution": "def count_slow(n):\n    return len([d for d in range(1, n + 1) if n % d == 0])\n\n\ndef count_pairs(n):\n    count = 0\n    d = 1\n    while d * d <= n:\n        if n % d == 0:\n            count += 2\n        d += 1\n    return count\n\n\ndef count_ends(n):\n    count = 2\n    for d in range(2, n // 2 + 1):\n        if n % d == 0:\n            count += 1\n    return count\n\n\ndef disagreements(fast, limit):\n    return [n for n in range(1, limit + 1) if fast(n) != count_slow(n)]\n\n\nlimit = int(input())\nprint(\"count_pairs is wrong on:\", *disagreements(count_pairs, limit))\nprint(\"count_ends is wrong on:\", *disagreements(count_ends, limit))\n",
+        "tests": [
+          {
+            "stdin": "60\n",
+            "output": "count_pairs is wrong on: 1 4 9 16 25 36 49\ncount_ends is wrong on: 1"
+          },
+          {
+            "stdin": "150\n",
+            "output": "count_pairs is wrong on: 1 4 9 16 25 36 49 64 81 100 121 144\ncount_ends is wrong on: 1"
+          },
+          {
+            "stdin": "3\n",
+            "output": "count_pairs is wrong on: 1\ncount_ends is wrong on: 1"
+          }
+        ],
+        "hints": [
+          "It is the example's list comprehension with `range(1, limit + 1)` and `count_slow` as the judge.",
+          "Call the argument, not a fixed function: `fast(n) != count_slow(n)`."
+        ]
+      }
+    }
+  ],
+  "recap": "- An algorithm must be correct on every input and cheap enough to finish.\n- Brute force tries every candidate and tests each one. Write it first: it is easy to trust, and its step count is the one to beat.\n- A faster algorithm comes from a fact about the problem that rules candidates out, with an argument that skipping them cannot change the answer.\n- Trying divisors only up to √n turns an O(n) prime test into O(√n): 999 divisions in place of 1,000,001.\n- Keep the brute force as a judge. Run the fast version against it on every small input and look at the disagreements."
+}

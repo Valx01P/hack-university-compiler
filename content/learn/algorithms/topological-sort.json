@@ -1,0 +1,118 @@
+{
+  "id": "topological-sort",
+  "title": "Topological Sort and Schedules",
+  "section": "Weighted Graphs and Ordering",
+  "summary": "Order tasks that depend on each other, find what a cycle leaves stuck, group the work into waves, and compute the earliest time each task can finish.",
+  "intro": "Courses have prerequisites, build steps need other steps done first, and a spreadsheet cell can depend on other cells. Each of these is a directed graph, with an edge from a thing to whatever needs it, and each asks for the same thing: an order in which every edge points forward. That is a **topological order**. You wrote Kahn's algorithm for it in Learn Python. This lesson looks at what its in-degree counts are really tracking, and uses them to answer three questions a plain order does not: what is stuck, what can run at the same time, and how long the whole job takes.",
+  "steps": [
+    {
+      "title": "In-degrees and what a cycle leaves stuck",
+      "body": "Six courses, with an arrow from each course to the ones that need it:\n\n```diagram prerequisite-graph\nArrows run from a course to the courses that need it. Each column holds the courses that become ready together.\n```\n\nA node's **in-degree** is the number of arrows coming into it. Kahn's algorithm treats it as a count of prerequisites still missing. A node at 0 is ready, so it goes into a queue. Taking a node out lowers the count of everything it points to, and whatever reaches 0 joins the queue. The invariant: a node enters the queue only after every one of its prerequisites is in the order. That is why the order is valid.\n\n```python\ngraph = {\"a\": [\"b\", \"c\"], \"b\": [\"c\"], \"c\": []}\nindegree = {node: 0 for node in graph}\nfor node in graph:\n    for nxt in graph[node]:\n        indegree[nxt] += 1\nprint(indegree)  # {'a': 0, 'b': 1, 'c': 2}\n```\n\nNow suppose the graph has a cycle. Each node on it waits for another node on it, so none of their counts ever reaches 0. The loop does not hang or crash. The queue runs empty early, and the nodes left with a count above 0 are the ones that can never be done: the cycle itself, and everything that depends on it.",
+      "example": {
+        "title": "A course plan, then a mistake in it",
+        "prompt": "Order six courses by their prerequisites. Then add a bad rule, that interviews must come before structures, and print which courses can no longer be taken.",
+        "code": "from collections import deque\n\n\ndef kahn(graph):\n    indegree = {node: 0 for node in graph}\n    for node in graph:\n        for nxt in graph[node]:\n            indegree[nxt] += 1\n    queue = deque(node for node in graph if indegree[node] == 0)\n    order = []\n    while queue:\n        node = queue.popleft()\n        order.append(node)\n        for nxt in graph[node]:\n            indegree[nxt] -= 1\n            if indegree[nxt] == 0:\n                queue.append(nxt)\n    stuck = [node for node in graph if indegree[node] > 0]\n    return order, stuck\n\n\ncourses = {\n    \"python\": [\"structures\", \"math\"],\n    \"structures\": [\"algorithms\", \"databases\"],\n    \"math\": [\"algorithms\"],\n    \"algorithms\": [\"interviews\"],\n    \"databases\": [\"interviews\"],\n    \"interviews\": [],\n}\nfor change in [\"as planned\", \"with interviews before structures\"]:\n    order, stuck = kahn(courses)\n    print(change)\n    print(\"  order:\", \" -> \".join(order))\n    print(\"  stuck:\", \", \".join(stuck) if stuck else \"nothing\")\n    courses[\"interviews\"].append(\"structures\")\n",
+        "output": "as planned\n  order: python -> structures -> math -> databases -> algorithms -> interviews\n  stuck: nothing\nwith interviews before structures\n  order: python -> math\n  stuck: structures, algorithms, databases, interviews",
+        "explanation": "As planned, all six courses come out. `algorithms` starts with an in-degree of 2, drops to 1 when `structures` is taken, and joins the queue only when `math` brings it to 0. It could not have come out before both.\n\nThe bad rule closes a cycle: structures, algorithms, interviews, and back to structures. Only `python` and `math` come out. Four courses are stuck, and one of them, `databases`, is not on the cycle at all. It waits for `structures`, which waits forever.\n\nSo the leftover counts say more than \"there is a cycle\". They list every node the cycle blocks. A build tool uses exactly this to report a circular dependency: it names the steps that could not run. Each node is queued once and each edge lowers one count once, so the whole thing is O(V + E)."
+      },
+      "practice": {
+        "title": "Morning routine",
+        "prompt": "Put a list of tasks in an order that respects every \"before\" rule, and report the tasks that can never be done.\n\nEach input line is a rule with two tasks: the first must be done before the second. The starter builds `graph` from the rules, with tasks in the order they first appear.\n\n1. Finish `kahn(graph)`. Count every node's in-degree, and start a queue with the nodes at 0, in the graph's order.\n2. Take nodes from the front of the queue. Append each to `order`, lower the count of every node it points to, and add the ones that reach 0 to the queue.\n3. Return `order` and `stuck`, the nodes whose count is still above 0, in the graph's order.\n\nThe starter prints both lists.\n\nInput:\n\n```text\nwake shower\nwake coffee\nshower dress\ncoffee leave\ndress leave\n```\n\nExpected output:\n\n```text\norder: wake -> shower -> coffee -> dress -> leave\nstuck: nothing\n```",
+        "starter": "import sys\nfrom collections import deque\n\n\ndef kahn(graph):\n    order = []\n    stuck = []\n    # TODO: in-degrees, a queue of ready nodes, then the nodes left above 0\n    return order, stuck\n\n\ngraph = {}\nfor line in sys.stdin:\n    first, second = line.split()\n    graph.setdefault(first, []).append(second)\n    graph.setdefault(second, [])\n\norder, stuck = kahn(graph)\nprint(\"order:\", \" -> \".join(order) if order else \"nothing\")\nprint(\"stuck:\", \", \".join(stuck) if stuck else \"nothing\")\n",
+        "solution": "import sys\nfrom collections import deque\n\n\ndef kahn(graph):\n    indegree = {node: 0 for node in graph}\n    for node in graph:\n        for nxt in graph[node]:\n            indegree[nxt] += 1\n    queue = deque(node for node in graph if indegree[node] == 0)\n    order = []\n    while queue:\n        node = queue.popleft()\n        order.append(node)\n        for nxt in graph[node]:\n            indegree[nxt] -= 1\n            if indegree[nxt] == 0:\n                queue.append(nxt)\n    stuck = [node for node in graph if indegree[node] > 0]\n    return order, stuck\n\n\ngraph = {}\nfor line in sys.stdin:\n    first, second = line.split()\n    graph.setdefault(first, []).append(second)\n    graph.setdefault(second, [])\n\norder, stuck = kahn(graph)\nprint(\"order:\", \" -> \".join(order) if order else \"nothing\")\nprint(\"stuck:\", \", \".join(stuck) if stuck else \"nothing\")\n",
+        "tests": [
+          {
+            "stdin": "wake shower\nwake coffee\nshower dress\ncoffee leave\ndress leave\n",
+            "output": "order: wake -> shower -> coffee -> dress -> leave\nstuck: nothing"
+          },
+          {
+            "stdin": "wake shower\nshower dress\ndress shoes\nshoes dress\nshoes leave\nwake coffee\n",
+            "output": "order: wake -> shower -> coffee\nstuck: dress, shoes, leave"
+          },
+          {
+            "stdin": "a b\nb c\nc a\n",
+            "output": "order: nothing\nstuck: a, b, c"
+          }
+        ],
+        "hints": [
+          "Start every count at 0 with `{node: 0 for node in graph}`, then add 1 to `indegree[nxt]` for every `nxt` in every node's list.",
+          "The queue starts as `deque(node for node in graph if indegree[node] == 0)`.",
+          "After the loop, `stuck` is `[node for node in graph if indegree[node] > 0]`."
+        ]
+      }
+    },
+    {
+      "title": "Waves: what can run together",
+      "body": "A topological order is one line of tasks. But tasks that do not depend on each other can run at the same time: two courses in one semester, two files compiled on two processors. The question becomes how few rounds the whole job needs.\n\nProcess the queue a **wave** at a time. Everything that is ready now forms one wave. Finishing the wave lowers some counts, and the nodes that reach 0 form the next wave.\n\n```python\ngraph = {\"a\": [\"c\"], \"b\": [\"c\"], \"c\": []}\nindegree = {\"a\": 0, \"b\": 0, \"c\": 2}\nwave = [node for node in graph if indegree[node] == 0]\nprint(wave)  # ['a', 'b']\n```\n\nThe number of waves equals the number of nodes on the **longest chain** of dependencies. It cannot be smaller, because each node on a chain must wait for the one before it, so a chain of four needs four waves. And it is never larger, because a node lands in wave k only when something it needs was in wave k - 1, which traces a chain of k nodes back to the first wave.\n\nSo with no limit on how much runs at once, the longest chain alone sets the schedule.",
+      "example": {
+        "title": "Semesters",
+        "prompt": "Group the six courses into semesters, taking every course that is ready each semester.",
+        "code": "def waves(graph):\n    indegree = {node: 0 for node in graph}\n    for node in graph:\n        for nxt in graph[node]:\n            indegree[nxt] += 1\n    current = [node for node in graph if indegree[node] == 0]\n    result = []\n    while current:\n        result.append(current)\n        ready = []\n        for node in current:\n            for nxt in graph[node]:\n                indegree[nxt] -= 1\n                if indegree[nxt] == 0:\n                    ready.append(nxt)\n        current = ready\n    return result\n\n\ncourses = {\n    \"python\": [\"structures\", \"math\"],\n    \"structures\": [\"algorithms\", \"databases\"],\n    \"math\": [\"algorithms\"],\n    \"algorithms\": [\"interviews\"],\n    \"databases\": [\"interviews\"],\n    \"interviews\": [],\n}\nplan = waves(courses)\nfor number, wave in enumerate(plan, start=1):\n    print(f\"semester {number}:\", \", \".join(sorted(wave)))\nprint(len(plan), \"semesters for\", len(courses), \"courses\")\n",
+        "output": "semester 1: python\nsemester 2: math, structures\nsemester 3: algorithms, databases\nsemester 4: interviews\n4 semesters for 6 courses",
+        "explanation": "Six courses fit in four semesters. The second semester holds `math` and `structures`, and the third holds `algorithms` and `databases`. No plan can do better, because python, structures, algorithms, interviews is a chain of four, and each course on it has to wait for the one before.\n\nThe code keeps the waves apart with two lists. `current` is the wave being taken, and `ready` collects what it unlocks. One shared queue would blur them, since a course unlocked this semester would be taken in the same pass.\n\nThis is the level-by-level loop you used for BFS in Learn Python, with in-degrees deciding what enters the next level. When the graph has a cycle, the waves stop early, and the total of their sizes is less than the number of nodes."
+      },
+      "practice": {
+        "title": "Build stages",
+        "prompt": "A build system runs every step that is ready at the same time. Group the steps into stages.\n\nEach input line is a rule with two steps: the first must finish before the second can start. The starter builds `graph` from the rules.\n\n1. Finish `stages(graph)`. Count the in-degrees, and make the first stage from the nodes at 0.\n2. While the current stage is not empty, add it to `result`. Lower the count of every node its steps point to, and collect the ones that reach 0 as the next stage.\n3. Return `result`, a list of stages.\n\nThe starter prints each stage with its steps in name order. When some steps never ran, it prints how many.\n\nInput:\n\n```text\nfetch compile\nfetch lint\ncompile test\ncompile package\nlint package\ntest deploy\npackage deploy\n```\n\nExpected output:\n\n```text\nstage 1: fetch\nstage 2: compile, lint\nstage 3: package, test\nstage 4: deploy\nall 6 steps in 4 stages\n```",
+        "starter": "import sys\n\n\ndef stages(graph):\n    result = []\n    # TODO: in-degrees, then one stage after another\n    return result\n\n\ngraph = {}\nfor line in sys.stdin:\n    first, second = line.split()\n    graph.setdefault(first, []).append(second)\n    graph.setdefault(second, [])\n\nplan = stages(graph)\nfor number, stage in enumerate(plan, start=1):\n    print(f\"stage {number}:\", \", \".join(sorted(stage)))\ndone = sum(len(stage) for stage in plan)\nif done == len(graph):\n    print(\"all\", len(graph), \"steps in\", len(plan), \"stages\")\nelse:\n    print(len(graph) - done, \"steps blocked by a cycle\")\n",
+        "solution": "import sys\n\n\ndef stages(graph):\n    indegree = {node: 0 for node in graph}\n    for node in graph:\n        for nxt in graph[node]:\n            indegree[nxt] += 1\n    current = [node for node in graph if indegree[node] == 0]\n    result = []\n    while current:\n        result.append(current)\n        ready = []\n        for node in current:\n            for nxt in graph[node]:\n                indegree[nxt] -= 1\n                if indegree[nxt] == 0:\n                    ready.append(nxt)\n        current = ready\n    return result\n\n\ngraph = {}\nfor line in sys.stdin:\n    first, second = line.split()\n    graph.setdefault(first, []).append(second)\n    graph.setdefault(second, [])\n\nplan = stages(graph)\nfor number, stage in enumerate(plan, start=1):\n    print(f\"stage {number}:\", \", \".join(sorted(stage)))\ndone = sum(len(stage) for stage in plan)\nif done == len(graph):\n    print(\"all\", len(graph), \"steps in\", len(plan), \"stages\")\nelse:\n    print(len(graph) - done, \"steps blocked by a cycle\")\n",
+        "tests": [
+          {
+            "stdin": "fetch compile\nfetch lint\ncompile test\ncompile package\nlint package\ntest deploy\npackage deploy\n",
+            "output": "stage 1: fetch\nstage 2: compile, lint\nstage 3: package, test\nstage 4: deploy\nall 6 steps in 4 stages"
+          },
+          {
+            "stdin": "fetch compile\ncompile test\ntest compile\ntest deploy\nfetch docs\n",
+            "output": "stage 1: fetch\nstage 2: docs\n3 steps blocked by a cycle"
+          },
+          {
+            "stdin": "a z\nb z\nc z\nd z\n",
+            "output": "stage 1: a, b, c, d\nstage 2: z\nall 5 steps in 2 stages"
+          }
+        ],
+        "hints": [
+          "Keep two lists: `current` for the stage being run and `ready` for the steps it unlocks.",
+          "Append `current` to `result` before working through it, then finish the pass with `current = ready`.",
+          "The loop is `while current:`, so it ends when a stage unlocks nothing."
+        ]
+      }
+    },
+    {
+      "title": "Earliest finish times",
+      "body": "Waves treat every task as the same length. Real tasks take different times, and the useful question is when each one can finish at the earliest.\n\nA task can start once all of its prerequisites have finished, so:\n\n- `start[t]` is the largest finish time among the tasks `t` needs, or 0 when it needs nothing.\n- `finish[t]` is `start[t]` plus the minutes `t` takes.\n\n```python\nfinish = {\"chop\": 10, \"boil\": 12}\nstart = max(finish[\"chop\"], finish[\"boil\"])\nprint(start, start + 5)  # 12 17\n```\n\nEach entry is built from entries for earlier tasks. That is a table filled in order, as in dynamic programming, and the order that makes it work is a topological one. When Kahn's algorithm takes a task out of the queue, every task it needs has already been taken out, so its start time is final.\n\nSo one pass does it. As each task comes out, set its finish time, and push that time forward to every task that depends on it with `max`. The largest finish time is the length of the whole job, and the chain of tasks that produces it is the one with no slack.",
+      "example": {
+        "title": "Dinner on time",
+        "prompt": "Six kitchen tasks with their minutes and the tasks they must wait for. Print the earliest start and finish of each, and when dinner is ready.",
+        "code": "from collections import deque\n\n\ndef schedule(graph, minutes):\n    indegree = {node: 0 for node in graph}\n    for node in graph:\n        for nxt in graph[node]:\n            indegree[nxt] += 1\n    start = {node: 0 for node in graph}\n    finish = {}\n    queue = deque(node for node in graph if indegree[node] == 0)\n    while queue:\n        node = queue.popleft()\n        finish[node] = start[node] + minutes[node]\n        for nxt in graph[node]:\n            start[nxt] = max(start[nxt], finish[node])\n            indegree[nxt] -= 1\n            if indegree[nxt] == 0:\n                queue.append(nxt)\n    return start, finish\n\n\nkitchen = {\"chop\": [\"fry\"], \"boil\": [\"pasta\"], \"fry\": [\"sauce\"],\n           \"pasta\": [\"plate\"], \"sauce\": [\"plate\"], \"plate\": []}\nminutes = {\"chop\": 10, \"boil\": 12, \"fry\": 8, \"pasta\": 9, \"sauce\": 6, \"plate\": 2}\n\nstart, finish = schedule(kitchen, minutes)\nfor task in kitchen:\n    print(f\"{task}: starts at {start[task]}, finishes at {finish[task]}\")\nprint(\"ready after\", max(finish.values()), \"minutes of\", sum(minutes.values()))\n",
+        "output": "chop: starts at 0, finishes at 10\nboil: starts at 0, finishes at 12\nfry: starts at 10, finishes at 18\npasta: starts at 12, finishes at 21\nsauce: starts at 18, finishes at 24\nplate: starts at 24, finishes at 26\nready after 26 minutes of 47",
+        "explanation": "Dinner is ready after 26 minutes, though the six tasks add up to 47. Chopping and boiling start together at 0. `plate` waits for both `pasta`, done at 21, and `sauce`, done at 24, so it starts at 24: the `max` keeps the later of the two.\n\nThe 26 minutes come from one chain: chop, fry, sauce, plate, which is 10 + 8 + 6 + 2. Any delay on that chain delays dinner. The pasta side has slack. It is done 3 minutes before the sauce, so it could start 3 minutes late and nothing would change. Planners call the chain with no slack the critical path.\n\nThe cost is still O(V + E). Each task is taken once, and each edge does one `max`. Give every task a length of 1 and the largest finish time is the number of waves."
+      },
+      "practice": {
+        "title": "Release pipeline",
+        "prompt": "Work out when each step of a release pipeline can start and finish, and when the release is done.\n\nThe first input line is the number of steps. Each of the next lines holds a step and its minutes. Every line after that is a rule with two steps: the first must finish before the second starts.\n\n1. Finish the loop in `schedule`. When a node comes out of the queue, set `finish[node]` to its start plus its minutes.\n2. For every node it points to, raise that node's start to this finish time when this one is later, lower its in-degree, and add it to the queue at 0.\n\nThe starter prints each step in input order, then the total time.\n\nInput:\n\n```text\n5\nbuild 6\nunit 4\nscan 9\npackage 3\ndeploy 2\nbuild unit\nbuild scan\nunit package\nscan package\npackage deploy\n```\n\nExpected output:\n\n```text\nbuild: 0 to 6\nunit: 6 to 10\nscan: 6 to 15\npackage: 15 to 18\ndeploy: 18 to 20\nreleased after 20 minutes\n```",
+        "starter": "import sys\nfrom collections import deque\n\n\ndef schedule(graph, minutes):\n    indegree = {node: 0 for node in graph}\n    for node in graph:\n        for nxt in graph[node]:\n            indegree[nxt] += 1\n    start = {node: 0 for node in graph}\n    finish = {node: 0 for node in graph}\n    queue = deque(node for node in graph if indegree[node] == 0)\n    while queue:\n        node = queue.popleft()\n        # TODO: set this node's finish, then update every node it points to\n    return start, finish\n\n\ngraph = {}\nminutes = {}\nfor _ in range(int(input())):\n    name, time = input().split()\n    graph[name] = []\n    minutes[name] = int(time)\nfor line in sys.stdin:\n    first, second = line.split()\n    graph[first].append(second)\n\nstart, finish = schedule(graph, minutes)\nfor step in graph:\n    print(f\"{step}: {start[step]} to {finish[step]}\")\nprint(\"released after\", max(finish.values()), \"minutes\")\n",
+        "solution": "import sys\nfrom collections import deque\n\n\ndef schedule(graph, minutes):\n    indegree = {node: 0 for node in graph}\n    for node in graph:\n        for nxt in graph[node]:\n            indegree[nxt] += 1\n    start = {node: 0 for node in graph}\n    finish = {node: 0 for node in graph}\n    queue = deque(node for node in graph if indegree[node] == 0)\n    while queue:\n        node = queue.popleft()\n        finish[node] = start[node] + minutes[node]\n        for nxt in graph[node]:\n            start[nxt] = max(start[nxt], finish[node])\n            indegree[nxt] -= 1\n            if indegree[nxt] == 0:\n                queue.append(nxt)\n    return start, finish\n\n\ngraph = {}\nminutes = {}\nfor _ in range(int(input())):\n    name, time = input().split()\n    graph[name] = []\n    minutes[name] = int(time)\nfor line in sys.stdin:\n    first, second = line.split()\n    graph[first].append(second)\n\nstart, finish = schedule(graph, minutes)\nfor step in graph:\n    print(f\"{step}: {start[step]} to {finish[step]}\")\nprint(\"released after\", max(finish.values()), \"minutes\")\n",
+        "tests": [
+          {
+            "stdin": "5\nbuild 6\nunit 4\nscan 9\npackage 3\ndeploy 2\nbuild unit\nbuild scan\nunit package\nscan package\npackage deploy\n",
+            "output": "build: 0 to 6\nunit: 6 to 10\nscan: 6 to 15\npackage: 15 to 18\ndeploy: 18 to 20\nreleased after 20 minutes"
+          },
+          {
+            "stdin": "4\na 5\nb 1\nc 7\nd 2\na d\nb d\nc d\n",
+            "output": "a: 0 to 5\nb: 0 to 1\nc: 0 to 7\nd: 7 to 9\nreleased after 9 minutes"
+          },
+          {
+            "stdin": "3\nx 4\ny 4\nz 4\n",
+            "output": "x: 0 to 4\ny: 0 to 4\nz: 0 to 4\nreleased after 4 minutes"
+          }
+        ],
+        "hints": [
+          "The finish time is `start[node] + minutes[node]`. Set it before looking at the node's list.",
+          "`start[nxt] = max(start[nxt], finish[node])` keeps the latest finish among everything `nxt` waits for.",
+          "The last two lines of the inner loop are Kahn's: lower `indegree[nxt]`, and append `nxt` to the queue when it reaches 0."
+        ]
+      }
+    }
+  ],
+  "recap": "- A topological order lists the nodes of a directed graph so that every edge points forward. It exists only when the graph has no cycle.\n- Kahn's algorithm keeps each node's in-degree as a count of prerequisites still missing, and takes a node only at 0: O(V + E).\n- On a graph with a cycle the queue empties early. The nodes left above 0 are the cycle and everything that depends on it.\n- Taking every ready node at once gives waves. The number of waves is the number of nodes on the longest chain.\n- Earliest finish times are a table filled in topological order: a task starts at the largest finish time among the tasks it needs.\n- The largest finish time is the length of the whole job, set by the chain with no slack."
+}

@@ -1,0 +1,116 @@
+{
+  "id": "two-pointer-proofs",
+  "title": "Why Two Pointers Work",
+  "section": "Two Pointers and Running Totals",
+  "summary": "Prove that a two-pointer scan may skip almost every pair, extend it to three numbers, and filter a sorted list in place.",
+  "intro": "You wrote two-pointer scans in Learn Python: one index at each end of a sorted list, moving inward. The scan looks at about n pairs out of n(n - 1)/2 and still never misses the answer. This lesson is about why that is allowed. A skip has to be argued, and the argument is short enough to say out loud. Then you use it twice more: to cut a three-number search from O(n³) to O(n²), and to clean a sorted list in place with a read index and a write index.",
+  "steps": [
+    {
+      "title": "Why dropping an end is safe",
+      "body": "To find two numbers in a sorted list that add up to a target, start `left` at the front and `right` at the back. A total that is too small moves `left` right, and one that is too big moves `right` left. Each move throws an item away for good, with every pair it belongs to.\n\nHere is why that loses nothing. Say the total is too small. The list is sorted, so `nums[right]` is the largest partner `nums[left]` has left. If the largest partner is not enough, no partner is:\n\n```python\nnums = [1, 3, 4, 6, 9]\nleft, right = 0, 4\nprint(nums[left] + nums[right])  # 10\nprint([nums[left] + x for x in nums[left + 1:]])  # [4, 5, 7, 10]\n```\n\nFor a target of 14, every total that uses the 1 falls short, so the 1 can go. The mirror argument drops `nums[right]` when the total is too big: it already has its smallest partner.\n\nThat gives the loop its invariant: every pair that reaches the target lies between `left` and `right`. When the two meet, no pair is left, so none existed.",
+      "example": {
+        "title": "All pairs against two pointers",
+        "prompt": "Search 1,000 even numbers for a pair with an odd total, which does not exist, counting the steps of the brute force and of the two-pointer scan. Then compare their answers on every short sorted list.",
+        "code": "from itertools import combinations_with_replacement\n\n\ndef pair_brute(nums, target):\n    steps = 0\n    for i in range(len(nums)):\n        for j in range(i + 1, len(nums)):\n            steps += 1\n            if nums[i] + nums[j] == target:\n                return True, steps\n    return False, steps\n\n\ndef pair_pointers(nums, target):\n    left, right = 0, len(nums) - 1\n    steps = 0\n    while left < right:\n        steps += 1\n        total = nums[left] + nums[right]\n        if total == target:\n            return True, steps\n        if total < target:\n            left += 1\n        else:\n            right -= 1\n    return False, steps\n\n\nevens = list(range(0, 2000, 2))\nprint(\"brute force:\", pair_brute(evens, 1999))\nprint(\"two pointers:\", pair_pointers(evens, 1999))\n\nchecked = wrong = 0\nfor n in range(6):\n    for nums in combinations_with_replacement(range(6), n):\n        for target in range(12):\n            checked += 1\n            if pair_pointers(nums, target)[0] != pair_brute(nums, target)[0]:\n                wrong += 1\nprint(f\"checked {checked} inputs, {wrong} disagreements\")\n",
+        "output": "brute force: (False, 499500)\ntwo pointers: (False, 999)\nchecked 5544 inputs, 0 disagreements",
+        "explanation": "Two even numbers never add up to 1,999, so both searches run to the end. The brute force tries all 499,500 pairs. The scan makes 999 moves, one for each item it drops, and reaches the same answer.\n\nThe last line is the check from the first lesson of this course. `combinations_with_replacement(range(6), n)` yields every sorted tuple of `n` values from 0 to 5, so the loops cover every sorted list of up to 5 items with every target from 0 to 11: 5,544 inputs with no disagreement. The argument says the skips are safe, and the check agrees.\n\nThe scan needs sorted input. On an unsorted list `nums[right]` is not the largest partner, and the argument has nothing to stand on."
+      },
+      "practice": {
+        "title": "Pairs within a budget",
+        "prompt": "Count the pairs of prices that fit a budget, with two pointers. The starter's `count_brute` counts them by trying every pair.\n\nThe first input line holds the prices, sorted from low to high. The second holds the budget.\n\n1. In `count_pointers`, loop while `left < right` and add 1 to `steps` on every pass.\n2. When `prices[left] + prices[right]` is within the budget, so is `prices[left]` with every item between the two indexes: add `right - left` to `pairs` and move `left` right.\n3. Otherwise `prices[right]` is too expensive even with its cheapest partner: move `right` left.\n\nThe starter prints both counts with their steps.\n\nInput:\n\n```text\n2 5 8 12 15 21 30 34 40\n36\n```\n\nExpected output:\n\n```text\nbrute force: 18 pairs in 36 steps\ntwo pointers: 18 pairs in 8 steps\n```",
+        "starter": "def count_brute(prices, budget):\n    pairs = steps = 0\n    for i in range(len(prices)):\n        for j in range(i + 1, len(prices)):\n            steps += 1\n            if prices[i] + prices[j] <= budget:\n                pairs += 1\n    return pairs, steps\n\n\ndef count_pointers(prices, budget):\n    pairs = steps = 0\n    left, right = 0, len(prices) - 1\n    # TODO: move the two indexes inward, counting whole groups of pairs\n    return pairs, steps\n\n\nprices = [int(x) for x in input().split()]\nbudget = int(input())\npairs, steps = count_brute(prices, budget)\nprint(f\"brute force: {pairs} pairs in {steps} steps\")\npairs, steps = count_pointers(prices, budget)\nprint(f\"two pointers: {pairs} pairs in {steps} steps\")\n",
+        "solution": "def count_brute(prices, budget):\n    pairs = steps = 0\n    for i in range(len(prices)):\n        for j in range(i + 1, len(prices)):\n            steps += 1\n            if prices[i] + prices[j] <= budget:\n                pairs += 1\n    return pairs, steps\n\n\ndef count_pointers(prices, budget):\n    pairs = steps = 0\n    left, right = 0, len(prices) - 1\n    while left < right:\n        steps += 1\n        if prices[left] + prices[right] <= budget:\n            pairs += right - left\n            left += 1\n        else:\n            right -= 1\n    return pairs, steps\n\n\nprices = [int(x) for x in input().split()]\nbudget = int(input())\npairs, steps = count_brute(prices, budget)\nprint(f\"brute force: {pairs} pairs in {steps} steps\")\npairs, steps = count_pointers(prices, budget)\nprint(f\"two pointers: {pairs} pairs in {steps} steps\")\n",
+        "tests": [
+          {
+            "stdin": "2 5 8 12 15 21 30 34 40\n36\n",
+            "output": "brute force: 18 pairs in 36 steps\ntwo pointers: 18 pairs in 8 steps"
+          },
+          {
+            "stdin": "5 5 5 5 5 5\n10\n",
+            "output": "brute force: 15 pairs in 15 steps\ntwo pointers: 15 pairs in 5 steps"
+          },
+          {
+            "stdin": "10 20 30 40 50 60 70 80 90 100 110 120\n15\n",
+            "output": "brute force: 0 pairs in 66 steps\ntwo pointers: 0 pairs in 11 steps"
+          }
+        ],
+        "hints": [
+          "The loop is the example's `while left < right:` with one test in place of three.",
+          "If the cheapest and the dearest fit together, the cheapest fits with everything in between too, because those all cost less than the dearest. That is `right - left` pairs at once."
+        ]
+      }
+    },
+    {
+      "title": "Three numbers: fix one, scan the rest",
+      "body": "Now look for three numbers that add up to a target. The brute force tries every triple, n(n - 1)(n - 2)/6 of them, which is O(n³). At n = 1,000 that is about 166 million.\n\nSort the list, then **fix** the first number. What is left is the pair problem: two numbers after index `i` that add up to `target - nums[i]`.\n\n```python\nnums = sorted([8, 1, 12, 5, 3])\ntarget = 16\ni = 0\nprint(nums[i + 1:], \"needs a pair that adds to\", target - nums[i])  # [3, 5, 8, 12] needs a pair that adds to 15\n```\n\nA two-pointer scan answers that in O(n). There are n choices for `i`, so the whole search is O(n²). The sort costs O(n log n), which is the smaller term and disappears.\n\nStarting the scan at `i + 1` misses nothing. Every triple has a leftmost member, and the triple is found when `i` is that member. Looking to the left of `i` as well would only find the same triples again.",
+      "example": {
+        "title": "Three items for a gift card",
+        "prompt": "Find three prices that add up to a gift card's value, first by trying every triple and then by fixing one price and scanning the rest, and count the steps of both when no triple exists.",
+        "code": "def three_brute(nums, target):\n    steps = 0\n    n = len(nums)\n    for i in range(n):\n        for j in range(i + 1, n):\n            for k in range(j + 1, n):\n                steps += 1\n                if nums[i] + nums[j] + nums[k] == target:\n                    return (nums[i], nums[j], nums[k]), steps\n    return None, steps\n\n\ndef three_pointers(nums, target):\n    steps = 0\n    for i in range(len(nums) - 2):\n        left, right = i + 1, len(nums) - 1\n        while left < right:\n            steps += 1\n            total = nums[i] + nums[left] + nums[right]\n            if total == target:\n                return (nums[i], nums[left], nums[right]), steps\n            if total < target:\n                left += 1\n            else:\n                right -= 1\n    return None, steps\n\n\nprices = sorted((i * 37) % 401 * 2 for i in range(120))\nfor card in [1100, 1001]:\n    print(card, \"brute force:\", three_brute(prices, card))\n    print(card, \"two pointers:\", three_pointers(prices, card))\n",
+        "output": "1100 brute force: ((46, 268, 786), 49837)\n1100 two pointers: ((46, 268, 786), 840)\n1001 brute force: (None, 280840)\n1001 two pointers: (None, 7021)",
+        "explanation": "The 120 prices are all even, so a card of 1,100 can be matched and a card of 1,001 cannot. For 1,100 both searches stop early at the same triple, 46 + 268 + 786. The brute force gets there after 49,837 triples and the scan after 840 steps.\n\nThe card of 1,001 is the worst case for both. The brute force tries all 280,840 triples. The scan takes 7,021 steps: for each fixed price it drops the prices after it one at a time. That is 40 times fewer steps at n = 120, and the gap grows with n, since one count grows like n³ and the other like n²."
+      },
+      "practice": {
+        "title": "The closest three",
+        "prompt": "Find how close three numbers can get to a target. The starter's `closest_brute` tries every triple.\n\nThe first input line holds the numbers and the second holds the target. The starter sorts the numbers.\n\n1. In `closest_pointers`, fix each index `i` and scan the rest with `left = i + 1` and `right` at the last index, while `left < right`.\n2. On every pass add 1 to `steps`, compute the total of the three numbers, and keep the smallest `abs(total - target)` seen so far in `best`.\n3. Move `left` right when the total is less than the target. Otherwise move `right` left.\n\nThe starter prints the distance each version found, with its steps.\n\nInput:\n\n```text\n40 12 95 7 63 28 81 54 19 70 33 88\n200\n```\n\nExpected output:\n\n```text\nbrute force: off by 2 in 220 steps\ntwo pointers: off by 2 in 55 steps\n```",
+        "starter": "def closest_brute(nums, target):\n    best = float(\"inf\")\n    steps = 0\n    n = len(nums)\n    for i in range(n):\n        for j in range(i + 1, n):\n            for k in range(j + 1, n):\n                steps += 1\n                best = min(best, abs(nums[i] + nums[j] + nums[k] - target))\n    return best, steps\n\n\ndef closest_pointers(nums, target):\n    best = float(\"inf\")\n    steps = 0\n    # TODO: fix each i, then scan the rest with two pointers\n    return best, steps\n\n\nnums = sorted(int(x) for x in input().split())\ntarget = int(input())\nbest, steps = closest_brute(nums, target)\nprint(f\"brute force: off by {best} in {steps} steps\")\nbest, steps = closest_pointers(nums, target)\nprint(f\"two pointers: off by {best} in {steps} steps\")\n",
+        "solution": "def closest_brute(nums, target):\n    best = float(\"inf\")\n    steps = 0\n    n = len(nums)\n    for i in range(n):\n        for j in range(i + 1, n):\n            for k in range(j + 1, n):\n                steps += 1\n                best = min(best, abs(nums[i] + nums[j] + nums[k] - target))\n    return best, steps\n\n\ndef closest_pointers(nums, target):\n    best = float(\"inf\")\n    steps = 0\n    for i in range(len(nums) - 2):\n        left, right = i + 1, len(nums) - 1\n        while left < right:\n            steps += 1\n            total = nums[i] + nums[left] + nums[right]\n            best = min(best, abs(total - target))\n            if total < target:\n                left += 1\n            else:\n                right -= 1\n    return best, steps\n\n\nnums = sorted(int(x) for x in input().split())\ntarget = int(input())\nbest, steps = closest_brute(nums, target)\nprint(f\"brute force: off by {best} in {steps} steps\")\nbest, steps = closest_pointers(nums, target)\nprint(f\"two pointers: off by {best} in {steps} steps\")\n",
+        "tests": [
+          {
+            "stdin": "40 12 95 7 63 28 81 54 19 70 33 88\n200\n",
+            "output": "brute force: off by 2 in 220 steps\ntwo pointers: off by 2 in 55 steps"
+          },
+          {
+            "stdin": "5 1 9 3 7\n100\n",
+            "output": "brute force: off by 79 in 10 steps\ntwo pointers: off by 79 in 6 steps"
+          },
+          {
+            "stdin": "-8 14 -3 22 6 -17 9 31 2 -11 18 4 27 -5 12\n1\n",
+            "output": "brute force: off by 0 in 455 steps\ntwo pointers: off by 0 in 91 steps"
+          }
+        ],
+        "hints": [
+          "The loops are the example's: `for i in range(len(nums) - 2):`, then `left, right = i + 1, len(nums) - 1` and `while left < right:`.",
+          "Update `best` before moving an index, so the triple you are standing on is counted.",
+          "There is no early return here. A total equal to the target moves `right`, like any total that is not too small."
+        ]
+      }
+    },
+    {
+      "title": "A read index and a write index",
+      "body": "Two pointers can also move the same way at different speeds. In Data Structures you removed items from a list in one pass: `read` visits every item, and `write` marks the slot the next kept item goes to. Nothing but two indexes is needed, so the extra space is O(1).\n\nThe new idea here is that the test for keeping an item can look at what was already written. In a sorted list all copies of a value sit together, so an item is a duplicate exactly when it equals the last item kept, `nums[write - 1]`:\n\n```python\nnums = [2, 2, 5, 5, 5, 9]\nwrite = 1\nfor read in range(1, len(nums)):\n    if nums[read] != nums[write - 1]:\n        nums[write] = nums[read]\n        write += 1\nprint(nums[:write])  # [2, 5, 9]\n```\n\nTwo facts hold before every pass, and they make the loop correct. `nums[:write]` is the finished answer for the items read so far. And `write` is never ahead of `read`, so a copy lands only on a slot that was already read.",
+      "example": {
+        "title": "Readings without repeats",
+        "prompt": "Remove the repeats from sorted sensor readings in place, checking the write index against the read index on every pass, and compare the result with sorting a set of the same readings.",
+        "code": "from itertools import combinations_with_replacement\n\n\ndef dedupe(nums):\n    write = 0\n    for read in range(len(nums)):\n        assert write <= read, \"write passed read\"\n        if write == 0 or nums[read] != nums[write - 1]:\n            nums[write] = nums[read]\n            write += 1\n    while len(nums) > write:\n        nums.pop()\n\n\nreadings = [3, 3, 3, 7, 8, 8, 12, 12, 12, 12, 15]\ndedupe(readings)\nprint(readings)\n\nwrong = 0\nfor n in range(7):\n    for combo in combinations_with_replacement(range(4), n):\n        nums = list(combo)\n        dedupe(nums)\n        if nums != sorted(set(combo)):\n            wrong += 1\nprint(\"disagreements:\", wrong)\n",
+        "output": "[3, 7, 8, 12, 15]\ndisagreements: 0",
+        "explanation": "`write == 0` keeps the first item, since nothing has been written to compare it with. After that an item is kept only when it differs from `nums[write - 1]`, the last one kept. The loop that pops at the end cuts off the leftover slots, as in Data Structures.\n\nThe `assert` states the second invariant, and it never fails: `write` goes up at most once for each step of `read`. The check at the bottom runs `dedupe` on every sorted list of up to 6 values from 0 to 3 and compares it with `sorted(set(...))`, which is easy to trust but builds two new collections. All 210 lists agree.\n\nThe in-place version makes one pass, O(n) time, and uses O(1) extra space."
+      },
+      "practice": {
+        "title": "At most two of each",
+        "prompt": "A sorted list of ticket numbers may hold the same number many times. Cut it down in place so that each number appears at most twice.\n\nThe input is one line of sorted numbers.\n\n1. Loop `read` over every index.\n2. Keep `nums[read]` when fewer than 2 items have been written, or when it differs from `nums[write - 2]`, the item two slots back in the output. To keep it, copy it to slot `write` and add 1 to `write`.\n\nThe starter pops the leftover slots and prints the list and its length.\n\nInput:\n\n```text\n4 4 4 4 7 9 9 9 12 12\n```\n\nExpected output:\n\n```text\n[4, 4, 7, 9, 9, 12, 12]\nkept: 7\n```",
+        "starter": "def keep_two(nums):\n    write = 0\n    # TODO: copy each item to keep down to slot write\n    while len(nums) > write:\n        nums.pop()\n\n\nnums = [int(x) for x in input().split()]\nkeep_two(nums)\nprint(nums)\nprint(\"kept:\", len(nums))\n",
+        "solution": "def keep_two(nums):\n    write = 0\n    for read in range(len(nums)):\n        if write < 2 or nums[read] != nums[write - 2]:\n            nums[write] = nums[read]\n            write += 1\n    while len(nums) > write:\n        nums.pop()\n\n\nnums = [int(x) for x in input().split()]\nkeep_two(nums)\nprint(nums)\nprint(\"kept:\", len(nums))\n",
+        "tests": [
+          {
+            "stdin": "4 4 4 4 7 9 9 9 12 12\n",
+            "output": "[4, 4, 7, 9, 9, 12, 12]\nkept: 7"
+          },
+          {
+            "stdin": "1 2 3 4 5\n",
+            "output": "[1, 2, 3, 4, 5]\nkept: 5"
+          },
+          {
+            "stdin": "8 8 8 8 8 8 8\n",
+            "output": "[8, 8]\nkept: 2"
+          }
+        ],
+        "hints": [
+          "It is the example's loop with `write < 2` in place of `write == 0` and `nums[write - 2]` in place of `nums[write - 1]`.",
+          "If `nums[read]` equals the item two slots back in the output, the last two kept items are both that value, so a third copy must be skipped."
+        ]
+      }
+    }
+  ],
+  "recap": "- A scan may skip candidates only with an argument that they cannot be the answer.\n- On a sorted list, a total that is too small rules out `nums[left]` with every partner, because `nums[right]` was its largest one. A total that is too big rules out `nums[right]` the same way.\n- The invariant: every pair that reaches the target lies between the two indexes. At most n - 1 moves replace n(n - 1)/2 pairs.\n- When a whole group of pairs passes a test at once, count the group: `right - left` pairs in one step.\n- Three numbers: sort, fix one, and scan the rest. O(n²) in place of O(n³).\n- A read index and a write index filter a list in place with O(1) extra space. `nums[:write]` is always the finished output, and `write` never passes `read`."
+}

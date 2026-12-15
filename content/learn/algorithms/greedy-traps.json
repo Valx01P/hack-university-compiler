@@ -1,0 +1,116 @@
+{
+  "id": "greedy-traps",
+  "title": "Greedy Traps",
+  "section": "Greedy Algorithms",
+  "summary": "See a sensible greedy rule give a wrong answer, hunt for counterexamples with a program, and tell a rule that holds from one that only looks right.",
+  "intro": "Greedy code is short, fast, and easy to believe. That is the danger. A rule can give the right answer on every example you try by hand and still be wrong, and nothing in the code warns you. This lesson takes the cashier's rule, largest coin first, to coins it was not made for and watches it fail. Then it turns the search for a failing input into a program, and ends with a greedy rule that does hold, and the reason it holds.",
+  "steps": [
+    {
+      "title": "A rule that looks right and is wrong",
+      "body": "Largest coin first gives the fewest coins for 25, 10, 5, and 1. Now use the same rule with coins of 1, 3, and 4, and make 6:\n\n```python\namount = 6\nfor coin in [4, 3, 1]:\n    while amount >= coin:\n        amount -= coin\n        print(\"take\", coin)\n```\n\nThree coins: 4, 1, 1. Two would do: 3 and 3. Taking the 4 looked best and left 2, which only the 1 coin can make. That is how a greedy rule fails: a choice that is best right now **damages what is left**, and a greedy algorithm never goes back.\n\nTo know the true answer you need an algorithm that cannot be fooled. An **exhaustive search** tries every coin as the first coin, solves what is left the same way, and keeps the smallest count. You met this shape in Learn Python: a recursive function with `@cache`, so each amount is solved once. It is slower than the greedy pass, and it is right for every set of coins that includes a 1.",
+      "example": {
+        "title": "Coins of 1, 3, and 4",
+        "prompt": "Count the coins the greedy rule uses for four amounts with coins of 1, 3, and 4, beside the fewest possible, found by trying every first coin.",
+        "code": "from functools import cache\n\n\ndef greedy_count(amount, coins):\n    count = 0\n    for coin in sorted(coins, reverse=True):\n        count += amount // coin\n        amount %= coin\n    return count\n\n\ndef best_count(amount, coins):\n    @cache\n    def best(left):\n        if left == 0:\n            return 0\n        return 1 + min(best(left - c) for c in coins if c <= left)\n\n    return best(amount)\n\n\ncoins = [1, 3, 4]\nfor amount in [5, 6, 7, 10]:\n    print(f\"{amount}: greedy {greedy_count(amount, coins)}, best {best_count(amount, coins)}\")\n",
+        "output": "5: greedy 2, best 2\n6: greedy 3, best 2\n7: greedy 2, best 2\n10: greedy 4, best 3",
+        "explanation": "The two agree on 5 and 7 and disagree on 6 and 10. For 10 the greedy rule pays 4, 4, 1, 1, and the best is 4, 3, 3. A test on 5 and 7 alone would have passed this rule.\n\n`best(left)` asks one question: whichever coin is paid first, what is the fewest coins for the rest? It takes the smallest answer over every coin that fits and adds 1 for the coin itself. Nothing is assumed about which coin is good, so no coin system can trick it.\n\nThe greedy rule did not fail because it is greedy. It failed because nobody can give an exchange argument for it here: the best way to make 6 has no 4 in it at all, so there is nothing to swap the greedy choice into."
+      },
+      "practice": {
+        "title": "Stamps for a parcel",
+        "prompt": "A post office sells stamps of a few values. Count the stamps the largest-first rule uses for each postage, and the fewest that would do.\n\nThe first input line holds the stamp values, which always include 1. The second holds the postages.\n\n1. Finish `best`, the function inside `best_count`. With nothing left, the answer is 0.\n2. Otherwise return 1 plus the smallest `best(left - s)` over every stamp `s` that is not larger than `left`.\n\nThe starter prints both counts for each postage, and how many stamps the greedy rule wastes.\n\nInput:\n\n```text\n1 7 10\n14 21 9 30\n```\n\nExpected output:\n\n```text\n14: greedy 5, best 2, wasted 3\n21: greedy 3, best 3, wasted 0\n9: greedy 3, best 3, wasted 0\n30: greedy 3, best 3, wasted 0\n```",
+        "starter": "from functools import cache\n\n\ndef greedy_count(amount, stamps):\n    count = 0\n    for stamp in sorted(stamps, reverse=True):\n        count += amount // stamp\n        amount %= stamp\n    return count\n\n\ndef best_count(amount, stamps):\n    @cache\n    def best(left):\n        # TODO: 0 when nothing is left, otherwise 1 + the best over every stamp that fits\n        return 0\n\n    return best(amount)\n\n\nstamps = [int(x) for x in input().split()]\nfor postage in [int(x) for x in input().split()]:\n    greedy = greedy_count(postage, stamps)\n    fewest = best_count(postage, stamps)\n    print(f\"{postage}: greedy {greedy}, best {fewest}, wasted {greedy - fewest}\")\n",
+        "solution": "from functools import cache\n\n\ndef greedy_count(amount, stamps):\n    count = 0\n    for stamp in sorted(stamps, reverse=True):\n        count += amount // stamp\n        amount %= stamp\n    return count\n\n\ndef best_count(amount, stamps):\n    @cache\n    def best(left):\n        if left == 0:\n            return 0\n        return 1 + min(best(left - s) for s in stamps if s <= left)\n\n    return best(amount)\n\n\nstamps = [int(x) for x in input().split()]\nfor postage in [int(x) for x in input().split()]:\n    greedy = greedy_count(postage, stamps)\n    fewest = best_count(postage, stamps)\n    print(f\"{postage}: greedy {greedy}, best {fewest}, wasted {greedy - fewest}\")\n",
+        "tests": [
+          {
+            "stdin": "1 7 10\n14 21 9 30\n",
+            "output": "14: greedy 5, best 2, wasted 3\n21: greedy 3, best 3, wasted 0\n9: greedy 3, best 3, wasted 0\n30: greedy 3, best 3, wasted 0"
+          },
+          {
+            "stdin": "1 5 10 25\n30 68 99\n",
+            "output": "30: greedy 2, best 2, wasted 0\n68: greedy 7, best 7, wasted 0\n99: greedy 9, best 9, wasted 0"
+          },
+          {
+            "stdin": "9 1 6\n12 13 18\n",
+            "output": "12: greedy 4, best 2, wasted 2\n13: greedy 5, best 3, wasted 2\n18: greedy 2, best 2, wasted 0"
+          }
+        ],
+        "hints": [
+          "The base case comes first: `if left == 0: return 0`.",
+          "`min(best(left - s) for s in stamps if s <= left)` tries every stamp that fits. The 1 stamp always fits, so `min` never gets an empty sequence."
+        ]
+      }
+    },
+    {
+      "title": "Hunting for a counterexample",
+      "body": "You found the failure at 6 because this lesson handed it to you. For a rule of your own, nobody will. So make the hunt a program: run the greedy rule and the exhaustive search on every amount from 1 up to a limit, and stop at the first amount where they differ.\n\n```python harness\ndef greedy_count(amount, coins):\n    count = 0\n    for coin in sorted(coins, reverse=True):\n        count += amount // coin\n        amount %= coin\n    return count\n\n\ndef best_count(amount, coins):\n    table = [0] * (amount + 1)\n    for a in range(1, amount + 1):\n        table[a] = 1 + min(table[a - c] for c in coins if c <= a)\n    return table[amount]\n\n\n{{code}}\n```\n\n```python\ncoins = [1, 3, 4]\nfor amount in range(1, 20):\n    if greedy_count(amount, coins) != best_count(amount, coins):\n        print(\"first failure:\", amount)  # first failure: 6\n        break\n```\n\nThis is the check from the start of the course, the fast version against the slow one on every small input, pointed at a greedy rule. The two outcomes are not equal in weight. A failure is a proof that the rule is wrong, and it comes with the exact input. No failure up to the limit is evidence that the rule may be right, and the next step is to look for an exchange argument.\n\nThe first failure is usually small. A counterexample needs just enough room for one greedy choice to spoil the rest.",
+      "example": {
+        "title": "Four coin systems",
+        "prompt": "For four sets of coins, find the first amount up to 100 where largest coin first uses more coins than necessary.",
+        "code": "from functools import cache\n\n\ndef greedy_count(amount, coins):\n    count = 0\n    for coin in sorted(coins, reverse=True):\n        count += amount // coin\n        amount %= coin\n    return count\n\n\ndef best_count(amount, coins):\n    @cache\n    def best(left):\n        if left == 0:\n            return 0\n        return 1 + min(best(left - c) for c in coins if c <= left)\n\n    return best(amount)\n\n\ndef first_failure(coins, limit):\n    for amount in range(1, limit + 1):\n        if greedy_count(amount, coins) != best_count(amount, coins):\n            return amount\n    return None\n\n\nfor coins in [[1, 5, 10, 25], [1, 3, 4], [1, 10, 25], [1, 5, 10, 20, 25]]:\n    amount = first_failure(coins, 100)\n    if amount is None:\n        print(coins, \"no failure up to 100\")\n    else:\n        print(coins, f\"fails at {amount}: greedy {greedy_count(amount, coins)}, best {best_count(amount, coins)}\")\n",
+        "output": "[1, 5, 10, 25] no failure up to 100\n[1, 3, 4] fails at 6: greedy 3, best 2\n[1, 10, 25] fails at 30: greedy 6, best 3\n[1, 5, 10, 20, 25] fails at 40: greedy 3, best 2",
+        "explanation": "The four coins from the cashier's drawer pass every amount up to 100. Take the 5 away and the rule fails at 30: it pays a 25 and five 1s, six coins, where three 10s would do. Add a 20 to the drawer and it fails at 40: 25, 10, 5 where two 20s would do. One coin added or removed turns a correct rule into a wrong one, and the code does not change at all.\n\nThe loop cannot prove the first system right, since it stops at 100. For coins there is a known result that fills the gap: if the rule ever fails, it first fails below the sum of the two largest coins. For 25 and 10 that is 35, so a clean run to 100 does settle it. Most greedy rules have no such shortcut, and a clean run only tells you where to look next."
+      },
+      "practice": {
+        "title": "Which drawers are safe",
+        "prompt": "Test several sets of coins and report the first amount where largest coin first goes wrong.\n\nThe first input line is the limit. Each line after it is one set of coins, which always includes 1.\n\n1. Finish `first_failure(coins, limit)`. Try every amount from 1 to `limit`.\n2. Return the first amount where `greedy_count` and `best_count` differ.\n3. Return `None` when they agree on every amount.\n\nThe starter prints one line for each set of coins.\n\nInput:\n\n```text\n60\n1 2 5 10 20 50\n1 7 10\n1 4 9 16 25\n1 2 4 8 16 32\n```\n\nExpected output:\n\n```text\n1 2 5 10 20 50: safe up to 60\n1 7 10: fails at 14, greedy 5, best 2\n1 4 9 16 25: fails at 12, greedy 4, best 3\n1 2 4 8 16 32: safe up to 60\n```",
+        "starter": "import sys\nfrom functools import cache\n\n\ndef greedy_count(amount, coins):\n    count = 0\n    for coin in sorted(coins, reverse=True):\n        count += amount // coin\n        amount %= coin\n    return count\n\n\ndef best_count(amount, coins):\n    @cache\n    def best(left):\n        if left == 0:\n            return 0\n        return 1 + min(best(left - c) for c in coins if c <= left)\n\n    return best(amount)\n\n\ndef first_failure(coins, limit):\n    # TODO: the first amount from 1 to limit where the two counts differ\n    return None\n\n\nlimit = int(input())\nfor line in sys.stdin:\n    coins = [int(x) for x in line.split()]\n    amount = first_failure(coins, limit)\n    if amount is None:\n        print(f\"{line.strip()}: safe up to {limit}\")\n    else:\n        print(f\"{line.strip()}: fails at {amount}, greedy {greedy_count(amount, coins)}, best {best_count(amount, coins)}\")\n",
+        "solution": "import sys\nfrom functools import cache\n\n\ndef greedy_count(amount, coins):\n    count = 0\n    for coin in sorted(coins, reverse=True):\n        count += amount // coin\n        amount %= coin\n    return count\n\n\ndef best_count(amount, coins):\n    @cache\n    def best(left):\n        if left == 0:\n            return 0\n        return 1 + min(best(left - c) for c in coins if c <= left)\n\n    return best(amount)\n\n\ndef first_failure(coins, limit):\n    for amount in range(1, limit + 1):\n        if greedy_count(amount, coins) != best_count(amount, coins):\n            return amount\n    return None\n\n\nlimit = int(input())\nfor line in sys.stdin:\n    coins = [int(x) for x in line.split()]\n    amount = first_failure(coins, limit)\n    if amount is None:\n        print(f\"{line.strip()}: safe up to {limit}\")\n    else:\n        print(f\"{line.strip()}: fails at {amount}, greedy {greedy_count(amount, coins)}, best {best_count(amount, coins)}\")\n",
+        "tests": [
+          {
+            "stdin": "60\n1 2 5 10 20 50\n1 7 10\n1 4 9 16 25\n1 2 4 8 16 32\n",
+            "output": "1 2 5 10 20 50: safe up to 60\n1 7 10: fails at 14, greedy 5, best 2\n1 4 9 16 25: fails at 12, greedy 4, best 3\n1 2 4 8 16 32: safe up to 60"
+          },
+          {
+            "stdin": "25\n1 15 25\n1 5 12\n",
+            "output": "1 15 25: safe up to 25\n1 5 12: fails at 15, greedy 4, best 3"
+          },
+          {
+            "stdin": "120\n1 8 20\n1 50 90 100\n1 3 9 27 81\n",
+            "output": "1 8 20: fails at 24, greedy 5, best 3\n1 50 90 100: safe up to 120\n1 3 9 27 81: safe up to 120"
+          }
+        ],
+        "hints": [
+          "The amounts to try are `range(1, limit + 1)`.",
+          "Return the amount from inside the loop the moment the two counts differ. The `return None` after the loop only runs when nothing failed."
+        ]
+      }
+    },
+    {
+      "title": "A greedy that holds",
+      "body": "Children are waiting for cookies. Each child has an appetite and is happy with one cookie at least that big. Each cookie goes to one child. How many children can you make happy?\n\nThe greedy rule: sort both lists, and offer each cookie, smallest first, to the least hungry child still waiting. A cookie too small for that child is too small for everyone, so it is dropped.\n\n```python\nappetites = sorted([3, 1, 2])\ncookies = sorted([1, 3, 1])\nchild = 0\nfor cookie in cookies:\n    if child < len(appetites) and cookie >= appetites[child]:\n        child += 1\nprint(child)  # 2\n```\n\nHere is the exchange argument. Take any best plan, and let s be the smallest cookie that is big enough for the least hungry child. If that child holds a bigger cookie in the plan, swap it with s: the child is still happy, and whoever held s now holds a bigger cookie and is still happy too. If the child got nothing, hand s over from whoever held it, and the count is the same. So some best plan makes the greedy choice.\n\nThe swap works because a choice here never damages what is left. The cookies kept back are the bigger ones, and a bigger cookie is never worse for anyone. With the coins 1, 3, and 4, taking the 4 changed what the rest could be made from.",
+      "example": {
+        "title": "Cookies, checked",
+        "prompt": "Feed children with the greedy rule, then compare it with a brute force that tries every way to hand out the cookies, on every input of three appetites and three cookies sized 1 to 3.",
+        "code": "from itertools import permutations, product\n\n\ndef fed_greedy(appetites, cookies):\n    appetites = sorted(appetites)\n    child = 0\n    for cookie in sorted(cookies):\n        if child < len(appetites) and cookie >= appetites[child]:\n            child += 1\n    return child\n\n\ndef fed_best(appetites, cookies):\n    pile = list(cookies) + [0] * len(appetites)\n    best = 0\n    for handed in permutations(pile, len(appetites)):\n        fed = sum(1 for a, c in zip(appetites, handed) if c >= a)\n        best = max(best, fed)\n    return best\n\n\nprint(fed_greedy([1, 2, 3], [1, 1]), fed_best([1, 2, 3], [1, 1]))\nprint(fed_greedy([2, 3], [1, 2, 3]), fed_best([2, 3], [1, 2, 3]))\n\nsizes = list(product(range(1, 4), repeat=3))\nwrong = [(a, c) for a in sizes for c in sizes if fed_greedy(a, c) != fed_best(a, c)]\nprint(len(wrong), \"disagreements in\", len(sizes) ** 2, \"inputs\")\n",
+        "output": "1 1\n2 2\n0 disagreements in 729 inputs",
+        "explanation": "With appetites 1, 2, 3 and two cookies of size 1, one child is fed: the second cookie fits nobody who is left. With appetites 2 and 3 and cookies 1, 2, 3, the size 1 cookie is dropped and the other two feed both children.\n\n`fed_best` is the judge. It adds one size 0 cookie for each child, which stands for getting nothing, and tries every way to hand one item from the pile to each child. That covers every possible plan. `product(range(1, 4), repeat=3)` gives all 27 lists of three sizes, so the last line compares the two functions on 27 × 27 = 729 inputs and finds no disagreement.\n\nEvidence and argument now point the same way. The check found nothing, and the exchange argument says there is nothing to find."
+      },
+      "practice": {
+        "title": "Groups and tables",
+        "prompt": "A restaurant seats each group at a table with at least that many seats, one group to a table. Seat as many groups as possible.\n\nThe first input line holds the group sizes and the second holds the table sizes.\n\n1. Finish `seat(groups, tables)`. Sort both lists.\n2. Offer each table, smallest first, to the smallest group still waiting. When the table is big enough, add the pair `(group, table)` to `pairs` and move to the next group.\n3. Return `pairs`.\n\nThe starter prints each pair, then the number seated beside the answer of a brute force that tries every seating.\n\nInput:\n\n```text\n4 2 6 3\n2 4 2 8 3\n```\n\nExpected output:\n\n```text\ngroup of 2 at a table for 2\ngroup of 3 at a table for 3\ngroup of 4 at a table for 4\ngroup of 6 at a table for 8\nseated 4 of 4, brute force says 4\n```",
+        "starter": "from itertools import permutations\n\n\ndef seat(groups, tables):\n    pairs = []\n    # TODO: sort both, offer each table to the smallest group still waiting\n    return pairs\n\n\ndef seated_best(groups, tables):\n    pile = list(tables) + [0] * len(groups)\n    best = 0\n    for given in permutations(pile, len(groups)):\n        best = max(best, sum(1 for g, t in zip(groups, given) if t >= g))\n    return best\n\n\ngroups = [int(x) for x in input().split()]\ntables = [int(x) for x in input().split()]\npairs = seat(groups, tables)\nfor group, table in pairs:\n    print(f\"group of {group} at a table for {table}\")\nprint(f\"seated {len(pairs)} of {len(groups)}, brute force says {seated_best(groups, tables)}\")\n",
+        "solution": "from itertools import permutations\n\n\ndef seat(groups, tables):\n    pairs = []\n    groups = sorted(groups)\n    waiting = 0\n    for table in sorted(tables):\n        if waiting < len(groups) and table >= groups[waiting]:\n            pairs.append((groups[waiting], table))\n            waiting += 1\n    return pairs\n\n\ndef seated_best(groups, tables):\n    pile = list(tables) + [0] * len(groups)\n    best = 0\n    for given in permutations(pile, len(groups)):\n        best = max(best, sum(1 for g, t in zip(groups, given) if t >= g))\n    return best\n\n\ngroups = [int(x) for x in input().split()]\ntables = [int(x) for x in input().split()]\npairs = seat(groups, tables)\nfor group, table in pairs:\n    print(f\"group of {group} at a table for {table}\")\nprint(f\"seated {len(pairs)} of {len(groups)}, brute force says {seated_best(groups, tables)}\")\n",
+        "tests": [
+          {
+            "stdin": "4 2 6 3\n2 4 2 8 3\n",
+            "output": "group of 2 at a table for 2\ngroup of 3 at a table for 3\ngroup of 4 at a table for 4\ngroup of 6 at a table for 8\nseated 4 of 4, brute force says 4"
+          },
+          {
+            "stdin": "5 5 2\n4 4\n",
+            "output": "group of 2 at a table for 4\nseated 1 of 3, brute force says 1"
+          },
+          {
+            "stdin": "3 7 1 4\n10 2 2 2 6\n",
+            "output": "group of 1 at a table for 2\ngroup of 3 at a table for 6\ngroup of 4 at a table for 10\nseated 3 of 4, brute force says 3"
+          }
+        ],
+        "hints": [
+          "Keep an index, `waiting`, for the smallest group not yet seated. It starts at 0 in the sorted list.",
+          "The test is the example's, with a table for the cookie: `waiting < len(groups) and table >= groups[waiting]`.",
+          "Append `(groups[waiting], table)` before adding 1 to `waiting`."
+        ]
+      }
+    }
+  ],
+  "recap": "- A greedy rule fails when the choice that is best now damages what is left. With coins 1, 3, and 4, largest first makes 6 in three coins where two would do.\n- An exhaustive search tries every first choice and keeps the best. It is slower and cannot be fooled, so it is the judge.\n- Hunt for a counterexample by program: run the rule and the judge on every small input and stop at the first difference.\n- A failure proves the rule wrong. No failure is only evidence, and an exchange argument is what proves a rule right.\n- The cookie rule holds because a choice never hurts the choices after it. When choices interact, as with coins, the answer is dynamic programming, the next section."
+}
