@@ -64,6 +64,13 @@ const SYS_STACK = {
   path: "M2.5 2h19v5.5h-19zM2.5 9.25h19v5.5h-19zM2.5 16.5h19V22h-19z",
 };
 
+// Intro to Computer Science, the course to start from: a graduation cap,
+// Material Icons' "school" (github.com/google/material-design-icons, Apache
+// License 2.0).
+const CS_CAP = {
+  path: "M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z",
+};
+
 // AWS's mark isn't in simple-icons (dropped at Amazon's request), so its
 // course gets a plain cloud: Material Icons' "cloud" (github.com/google/
 // material-design-icons, Apache License 2.0).
@@ -90,6 +97,7 @@ const ICONS: Record<string, { path: string; viewBox?: string }> = {
   siSpringboot,
   siGit,
   mathSigma: MATH_SIGMA,
+  csCap: CS_CAP,
   dataTree: DATA_TREE,
   algoBars: ALGO_BARS,
   testCheck: TEST_CHECK,
