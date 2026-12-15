@@ -1,0 +1,116 @@
+{
+  "id": "linked-list-operations",
+  "title": "A Linked List Class",
+  "section": "Linked Lists",
+  "summary": "Wrap a chain in a class that keeps a head, a tail, and a size, and see which operations those stored facts make O(1) and which stay O(n).",
+  "intro": "Loose nodes and a `head` variable are enough for an exercise. A program needs a list it can pass around: an object with methods, which keeps its own records straight. This lesson wraps the chain in a class. The class stores three things a bare chain does not have, a size, a tail, and rules about both, and each one turns an O(n) walk into one step.",
+  "steps": [
+    {
+      "title": "A head and a size",
+      "body": "The class holds the head of the chain and a count of its nodes. Storing the count is the first trade. A bare chain has to walk to its end to learn its length, which is O(n). An object that adds 1 on every insert and subtracts 1 on every removal answers `len` in O(1).\n\nA stored fact like that is an **invariant**: something that is true before and after every method runs. Here it is \"`size` is the number of nodes that can be reached from `head`\". Every method that changes the chain has to keep it true. In return, every other method can trust it.\n\nThe two O(1) operations at the head:\n\n- `push_front(val)` sets `self.head = Node(val, self.head)` and adds 1 to the size.\n- `pop_front()` saves the head's value, moves `self.head` to `self.head.next`, and subtracts 1.\n\nAn empty list has a `head` of `None` and a size of 0. `push_front` needs no special case for it, since the new node's `next` is then `None`, which is right for a chain of one. `pop_front` does need one. There is nothing to pop, so it raises `IndexError`, as a list does.",
+      "example": {
+        "title": "A list that knows its length",
+        "prompt": "Write a LinkedList class with push_front and a stored size, and compare asking it for its length with counting the nodes by walking.",
+        "code": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nclass LinkedList:\n    def __init__(self):\n        self.head = None\n        self.size = 0\n\n    def __len__(self):\n        return self.size\n\n    def push_front(self, val):\n        self.head = Node(val, self.head)\n        self.size += 1\n\n    def count_by_walking(self):\n        count = 0\n        node = self.head\n        while node:\n            count += 1\n            node = node.next\n        return count\n\n\nfor n in [3, 1000, 100_000]:\n    lst = LinkedList()\n    for val in range(n):\n        lst.push_front(val)\n    walked = lst.count_by_walking()\n    print(f\"len says {len(lst):,} in 1 step, the walk says {walked:,} after {walked:,} hops, head holds {lst.head.val:,}\")\n",
+        "output": "len says 3 in 1 step, the walk says 3 after 3 hops, head holds 2\nlen says 1,000 in 1 step, the walk says 1,000 after 1,000 hops, head holds 999\nlen says 100,000 in 1 step, the walk says 100,000 after 100,000 hops, head holds 99,999",
+        "explanation": "`__len__` is the dunder method behind `len()`, so `len(lst)` returns the stored `size` without touching a node.\n\n`push_front` makes the new node point at the old head, moves `head` to it, and adds 1 to `size`. Each push goes in front of the last one, so after pushing 0 to n - 1 the head holds n - 1.\n\n`count_by_walking` is what a bare chain has to do: follow `next` to the end and count. It agrees with `len` at every size, which shows the invariant held. It takes 100,000 hops to say what `size` already knew."
+      },
+      "practice": {
+        "title": "Take from the front",
+        "prompt": "Add `pop_front` to the class, keeping the size right.\n\nThe input is one line of tokens. A token like `+ana` pushes `ana` at the front. A `-` pops the front.\n\n1. If the list is empty, raise `IndexError(\"pop from an empty list\")`.\n2. Otherwise save the head's value, move `self.head` to the next node, subtract 1 from `self.size`, and return the value.\n\nThe starter runs the tokens. It prints each popped value with the size after it, or `nothing to pop` when the pop raises, then the list and its size.\n\nInput:\n\n```text\n+ana +ben - +cai - - -\n```\n\nExpected output:\n\n```text\npopped ben, size 1\npopped cai, size 1\npopped ana, size 0\nnothing to pop\nlist: empty\nsize: 0\n```",
+        "starter": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nclass LinkedList:\n    def __init__(self):\n        self.head = None\n        self.size = 0\n\n    def __len__(self):\n        return self.size\n\n    def push_front(self, val):\n        self.head = Node(val, self.head)\n        self.size += 1\n\n    def pop_front(self):\n        # TODO: raise IndexError when empty, else remove the head node and return its value\n        return None\n\n    def to_text(self):\n        parts = []\n        node = self.head\n        while node:\n            parts.append(str(node.val))\n            node = node.next\n        return \" -> \".join(parts) or \"empty\"\n\n\njobs = LinkedList()\nfor token in input().split():\n    if token == \"-\":\n        try:\n            print(f\"popped {jobs.pop_front()}, size {len(jobs)}\")\n        except IndexError:\n            print(\"nothing to pop\")\n    else:\n        jobs.push_front(token[1:])\nprint(\"list:\", jobs.to_text())\nprint(\"size:\", len(jobs))\n",
+        "solution": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nclass LinkedList:\n    def __init__(self):\n        self.head = None\n        self.size = 0\n\n    def __len__(self):\n        return self.size\n\n    def push_front(self, val):\n        self.head = Node(val, self.head)\n        self.size += 1\n\n    def pop_front(self):\n        if self.head is None:\n            raise IndexError(\"pop from an empty list\")\n        val = self.head.val\n        self.head = self.head.next\n        self.size -= 1\n        return val\n\n    def to_text(self):\n        parts = []\n        node = self.head\n        while node:\n            parts.append(str(node.val))\n            node = node.next\n        return \" -> \".join(parts) or \"empty\"\n\n\njobs = LinkedList()\nfor token in input().split():\n    if token == \"-\":\n        try:\n            print(f\"popped {jobs.pop_front()}, size {len(jobs)}\")\n        except IndexError:\n            print(\"nothing to pop\")\n    else:\n        jobs.push_front(token[1:])\nprint(\"list:\", jobs.to_text())\nprint(\"size:\", len(jobs))\n",
+        "tests": [
+          {
+            "stdin": "+ana +ben - +cai - - -\n",
+            "output": "popped ben, size 1\npopped cai, size 1\npopped ana, size 0\nnothing to pop\nlist: empty\nsize: 0"
+          },
+          {
+            "stdin": "- +x -\n",
+            "output": "nothing to pop\npopped x, size 0\nlist: empty\nsize: 0"
+          },
+          {
+            "stdin": "+a +b +c\n",
+            "output": "list: c -> b -> a\nsize: 3"
+          }
+        ],
+        "hints": [
+          "Save `self.head.val` in a variable before you move `self.head`, or the value is lost with the node.",
+          "The empty check is `if self.head is None:`. Testing `self.size == 0` works too, because the invariant says they agree."
+        ]
+      }
+    },
+    {
+      "title": "A tail makes the back O(1)",
+      "body": "Adding at the back of a chain means finding the last node first, a walk of the whole list. Appending n items that way is O(n²).\n\nThe fix is another stored fact. Keep a `tail` reference to the last node, and `push_back` needs no walk: link the new node after the tail, then move the tail to it. That is O(1).\n\nIt adds a second invariant: \"`tail` is the last node, or `None` when the list is empty\". This one is easy to break, because the head and the tail meet in two cases.\n\n- **Pushing onto an empty list.** The new node is both the head and the tail.\n- **Popping the only node.** The head becomes `None`, so the tail has to become `None` too. If it does not, `tail` still refers to a node that has left the list. The next `push_back` links its new node after that one, where nothing can reach it.\n\nBugs in linked structures are nearly always at these edges: the empty list, the list of one, the first node, and the last node. Test those four on purpose.",
+      "example": {
+        "title": "Appending with and without a tail",
+        "prompt": "Append the same items to a bare chain by walking to its end, and to a class that keeps a tail, and count the hops.",
+        "code": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\ndef push_back_by_walking(head, val):\n    if head is None:\n        return Node(val), 0\n    hops = 0\n    node = head\n    while node.next:\n        node = node.next\n        hops += 1\n    node.next = Node(val)\n    return head, hops\n\n\nclass LinkedList:\n    def __init__(self):\n        self.head = None\n        self.tail = None\n        self.size = 0\n\n    def push_back(self, val):\n        node = Node(val)\n        if self.tail is None:\n            self.head = node\n        else:\n            self.tail.next = node\n        self.tail = node\n        self.size += 1\n\n\nfor n in [10, 100, 2000]:\n    head = None\n    total = 0\n    lst = LinkedList()\n    for val in range(n):\n        head, hops = push_back_by_walking(head, val)\n        total += hops\n        lst.push_back(val)\n    print(f\"n={n:,}: walking {total:,} hops, with a tail 0 hops, head {lst.head.val}, tail {lst.tail.val}, size {lst.size:,}\")\n",
+        "output": "n=10: walking 36 hops, with a tail 0 hops, head 0, tail 9, size 10\nn=100: walking 4,851 hops, with a tail 0 hops, head 0, tail 99, size 100\nn=2,000: walking 1,997,001 hops, with a tail 0 hops, head 0, tail 1999, size 2,000",
+        "explanation": "`push_back_by_walking` is the append from Learn Python. It follows `next` to the last node and links the new node there. The walk gets one hop longer with every item, so 2,000 appends cost 1,997,001 hops, which is close to the triangle sum.\n\nThe class's `push_back` never walks. When the list is empty, `tail` is `None`, and the new node becomes the head. Otherwise the new node is linked after the old tail. In both cases the tail then moves to the new node.\n\nAfter each run the head holds the first value pushed and the tail the last, and the size is n. Both invariants held, and no hops were needed."
+      },
+      "practice": {
+        "title": "Keep the tail honest",
+        "prompt": "Write `pop_front` for a list that has a tail. The list is a waiting line: people join at the back and are served from the front.\n\nThe input is one line of tokens. A token like `+ana` joins the back. A `-` serves the front, and there is always someone to serve.\n\n1. Save the head's value, move `self.head` to the next node, and subtract 1 from `self.size`.\n2. If the list is now empty, set `self.tail` to `None` as well.\n3. Return the value.\n\nThe starter has `push_back`. It prints who is served, then the line, its size, and the values at the head and the tail.\n\nInput:\n\n```text\n+ana +ben - - +cai +dee\n```\n\nExpected output:\n\n```text\nserved ana\nserved ben\nline: cai -> dee\nsize 2, head cai, tail dee\n```",
+        "starter": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nclass LinkedList:\n    def __init__(self):\n        self.head = None\n        self.tail = None\n        self.size = 0\n\n    def push_back(self, val):\n        node = Node(val)\n        if self.tail is None:\n            self.head = node\n        else:\n            self.tail.next = node\n        self.tail = node\n        self.size += 1\n\n    def pop_front(self):\n        # TODO: remove the head node, and keep the tail right when the list becomes empty\n        return None\n\n    def to_text(self):\n        parts = []\n        node = self.head\n        while node:\n            parts.append(str(node.val))\n            node = node.next\n        return \" -> \".join(parts) or \"empty\"\n\n\nline = LinkedList()\nfor token in input().split():\n    if token == \"-\":\n        print(\"served\", line.pop_front())\n    else:\n        line.push_back(token[1:])\nprint(\"line:\", line.to_text())\nif line.size == 0:\n    print(f\"size 0, head {line.head}, tail {line.tail}\")\nelse:\n    print(f\"size {line.size}, head {line.head.val}, tail {line.tail.val}\")\n",
+        "solution": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nclass LinkedList:\n    def __init__(self):\n        self.head = None\n        self.tail = None\n        self.size = 0\n\n    def push_back(self, val):\n        node = Node(val)\n        if self.tail is None:\n            self.head = node\n        else:\n            self.tail.next = node\n        self.tail = node\n        self.size += 1\n\n    def pop_front(self):\n        val = self.head.val\n        self.head = self.head.next\n        self.size -= 1\n        if self.head is None:\n            self.tail = None\n        return val\n\n    def to_text(self):\n        parts = []\n        node = self.head\n        while node:\n            parts.append(str(node.val))\n            node = node.next\n        return \" -> \".join(parts) or \"empty\"\n\n\nline = LinkedList()\nfor token in input().split():\n    if token == \"-\":\n        print(\"served\", line.pop_front())\n    else:\n        line.push_back(token[1:])\nprint(\"line:\", line.to_text())\nif line.size == 0:\n    print(f\"size 0, head {line.head}, tail {line.tail}\")\nelse:\n    print(f\"size {line.size}, head {line.head.val}, tail {line.tail.val}\")\n",
+        "tests": [
+          {
+            "stdin": "+ana +ben - - +cai +dee\n",
+            "output": "served ana\nserved ben\nline: cai -> dee\nsize 2, head cai, tail dee"
+          },
+          {
+            "stdin": "+x -\n",
+            "output": "served x\nline: empty\nsize 0, head None, tail None"
+          },
+          {
+            "stdin": "+a +b +c - +d - - - +e\n",
+            "output": "served a\nserved b\nserved c\nserved d\nline: e\nsize 1, head e, tail e"
+          }
+        ],
+        "hints": [
+          "After `self.head = self.head.next`, an empty list shows up as `self.head is None`.",
+          "Without step 2, the first test loses `cai` and `dee`. They get linked after a node that is no longer in the list."
+        ]
+      }
+    },
+    {
+      "title": "Remove by value, and the last node",
+      "body": "`remove(val)` is a search and then an unlink. The search walks from the head, O(n). The unlink is one write on the node before the match, so the walk keeps a `prev` one step behind `node`. No node moves, where an array would shift everything after the hole.\n\nTwo edges need care, and both are the invariants from before. Removing the first node moves `self.head`. Removing the last node moves `self.tail` back to `prev`.\n\nOne operation stays slow even with a tail: `pop_back`. The node before the tail has to become the new tail, and no node holds a reference to the one before it. The only way to find it is a walk from the head.\n\n| Operation | Cost |\n| --- | --- |\n| `push_front`, `pop_front` | O(1) |\n| `push_back`, with a tail | O(1) |\n| `pop_back` | O(n) |\n| Find or remove by value, read by position | O(n) |\n| `len`, with a stored size | O(1) |\n\nA singly linked list is O(1) at its front for adding and removing, and at its back for adding only.",
+      "example": {
+        "title": "Removing by value",
+        "prompt": "Add remove(val) to the class, and remove a middle node, the first node, the last node, and a value that is not there.",
+        "code": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nclass LinkedList:\n    def __init__(self):\n        self.head = None\n        self.tail = None\n        self.size = 0\n\n    def push_back(self, val):\n        node = Node(val)\n        if self.tail is None:\n            self.head = node\n        else:\n            self.tail.next = node\n        self.tail = node\n        self.size += 1\n\n    def remove(self, val):\n        prev = None\n        node = self.head\n        while node and node.val != val:\n            prev = node\n            node = node.next\n        if node is None:\n            return False\n        if prev is None:\n            self.head = node.next\n        else:\n            prev.next = node.next\n        if node is self.tail:\n            self.tail = prev\n        self.size -= 1\n        return True\n\n    def to_text(self):\n        parts = []\n        node = self.head\n        while node:\n            parts.append(str(node.val))\n            node = node.next\n        return \" -> \".join(parts) or \"empty\"\n\n\nlst = LinkedList()\nfor val in [\"a\", \"b\", \"c\", \"d\", \"e\"]:\n    lst.push_back(val)\nfor val in [\"c\", \"a\", \"e\", \"z\"]:\n    removed = lst.remove(val)\n    print(f\"remove {val}: {removed}, list {lst.to_text()}, head {lst.head.val}, tail {lst.tail.val}, size {lst.size}\")\n",
+        "output": "remove c: True, list a -> b -> d -> e, head a, tail e, size 4\nremove a: True, list b -> d -> e, head b, tail e, size 3\nremove e: True, list b -> d, head b, tail d, size 2\nremove z: False, list b -> d, head b, tail d, size 2",
+        "explanation": "The loop walks until `node` holds the value or runs off the end, with `prev` always one node behind. If `node` is `None`, the value is not in the list, and nothing changes.\n\nRemoving `c` is the plain case: `prev` is `b`, and `b.next` is set to `d`. Removing `a` finds the match at the head, where `prev` is still `None`, so `self.head` moves to `b`. Removing `e` unlinks the last node, and `node is self.tail` catches it and moves the tail back to `d`. `is` asks whether two names refer to the same node, not whether two values are equal.\n\nAfter every call the head, the tail, and the size match the chain."
+      },
+      "practice": {
+        "title": "Pop from the back",
+        "prompt": "Write `pop_back`, and count the hops it takes to find the node before the tail.\n\nThe first input line holds the values, pushed at the back in order. The second is how many times to pop from the back, never more than there are values.\n\n1. Save the tail's value. If the head is the tail, the list has one node: set `self.head` and `self.tail` to `None`.\n2. Otherwise walk `node` from the head until `node.next` is the tail, adding 1 to `hops` for each move. Set `node.next` to `None` and make `node` the tail.\n3. Subtract 1 from `self.size`, and return the value and the hops.\n\nThe starter prints each pop, then the list, its size, its tail, and the total hops.\n\nInput:\n\n```text\na b c d e\n3\n```\n\nExpected output:\n\n```text\npopped e, hops 3\npopped d, hops 2\npopped c, hops 1\nlist: a -> b\nsize 2, tail b, total hops 6\n```",
+        "starter": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nclass LinkedList:\n    def __init__(self):\n        self.head = None\n        self.tail = None\n        self.size = 0\n\n    def push_back(self, val):\n        node = Node(val)\n        if self.tail is None:\n            self.head = node\n        else:\n            self.tail.next = node\n        self.tail = node\n        self.size += 1\n\n    def pop_back(self):\n        hops = 0\n        # TODO: unlink the last node, walking from the head to find the node before it\n        return None, hops\n\n    def to_text(self):\n        parts = []\n        node = self.head\n        while node:\n            parts.append(str(node.val))\n            node = node.next\n        return \" -> \".join(parts) or \"empty\"\n\n\nlst = LinkedList()\nfor val in input().split():\n    lst.push_back(val)\ntotal = 0\nfor k in range(int(input())):\n    val, hops = lst.pop_back()\n    total += hops\n    print(f\"popped {val}, hops {hops}\")\nprint(\"list:\", lst.to_text())\ntail = lst.tail.val if lst.tail else None\nprint(f\"size {lst.size}, tail {tail}, total hops {total}\")\n",
+        "solution": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nclass LinkedList:\n    def __init__(self):\n        self.head = None\n        self.tail = None\n        self.size = 0\n\n    def push_back(self, val):\n        node = Node(val)\n        if self.tail is None:\n            self.head = node\n        else:\n            self.tail.next = node\n        self.tail = node\n        self.size += 1\n\n    def pop_back(self):\n        hops = 0\n        val = self.tail.val\n        if self.head is self.tail:\n            self.head = None\n            self.tail = None\n        else:\n            node = self.head\n            while node.next is not self.tail:\n                node = node.next\n                hops += 1\n            node.next = None\n            self.tail = node\n        self.size -= 1\n        return val, hops\n\n    def to_text(self):\n        parts = []\n        node = self.head\n        while node:\n            parts.append(str(node.val))\n            node = node.next\n        return \" -> \".join(parts) or \"empty\"\n\n\nlst = LinkedList()\nfor val in input().split():\n    lst.push_back(val)\ntotal = 0\nfor k in range(int(input())):\n    val, hops = lst.pop_back()\n    total += hops\n    print(f\"popped {val}, hops {hops}\")\nprint(\"list:\", lst.to_text())\ntail = lst.tail.val if lst.tail else None\nprint(f\"size {lst.size}, tail {tail}, total hops {total}\")\n",
+        "tests": [
+          {
+            "stdin": "a b c d e\n3\n",
+            "output": "popped e, hops 3\npopped d, hops 2\npopped c, hops 1\nlist: a -> b\nsize 2, tail b, total hops 6"
+          },
+          {
+            "stdin": "x\n1\n",
+            "output": "popped x, hops 0\nlist: empty\nsize 0, tail None, total hops 0"
+          },
+          {
+            "stdin": "1 2 3 4 5 6 7 8 9 10\n10\n",
+            "output": "popped 10, hops 8\npopped 9, hops 7\npopped 8, hops 6\npopped 7, hops 5\npopped 6, hops 4\npopped 5, hops 3\npopped 4, hops 2\npopped 3, hops 1\npopped 2, hops 0\npopped 1, hops 0\nlist: empty\nsize 0, tail None, total hops 36"
+          }
+        ],
+        "hints": [
+          "The one node case is `if self.head is self.tail:`. Both names refer to the same node.",
+          "The walk is `while node.next is not self.tail:`. It stops on the node just before the tail.",
+          "Cut the old tail off with `node.next = None` before you move `self.tail` to `node`."
+        ]
+      }
+    }
+  ],
+  "recap": "- A class around the chain can store facts about it. A stored `size` makes `len` O(1), and a stored `tail` makes `push_back` O(1).\n- Each stored fact is an invariant, and every method that changes the chain has to keep it true.\n- The head and the tail meet when the list is empty or has one node. Most linked list bugs are at those edges.\n- Removing by value is an O(n) search and an O(1) unlink on the node before the match.\n- `pop_back` stays O(n) in a singly linked list, because no node knows the one before it."
+}

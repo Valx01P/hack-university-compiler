@@ -1,0 +1,129 @@
+{
+  "id": "counting-work-per-item",
+  "title": "Counting Work per Item",
+  "section": "Strings",
+  "summary": "Prove that scans and windows with a loop inside a loop are O(n) by counting the work done for each item, and compare counting with sorting.",
+  "intro": "A loop inside a loop usually means n² steps. Not always. In the scans and sliding windows you wrote in Learn Python, the inner loop does not start over, and the whole pass is O(n). This lesson gives you the argument that proves it: stop counting passes of the loops, and count the work done for each item.",
+  "steps": [
+    {
+      "title": "An inner loop that does not start over",
+      "body": "In Counting Steps, the inner loop began again from the start for every pass of the outer loop. That restart is what multiplies n by n. Compare a scan that counts the words of a line by hand:\n\n```python\ntext = \"to be or not\"\ni = 0\nwords = 0\nwhile i < len(text):\n    j = i\n    while j < len(text) and text[j] != \" \":\n        j += 1   # j only moves forward\n    words += 1\n    i = j + 1    # carry on from where the inner loop stopped\nprint(words)     # 4\n```\n\nThere are two loops, but `j` never goes back, and `i` jumps to where `j` stopped. Every character is passed once. The inner loop runs at most n times over the whole scan, not n times for each pass of the outer loop.\n\nThat is the test for any nested loop. Ask how far each index can move over the whole run. If every index only moves forward, and each can move at most n times, the total is O(n), however the loops are nested.",
+      "example": {
+        "title": "Numbers hidden in text",
+        "prompt": "Pull every run of digits out of a line as a number, with one loop inside another, and count how many characters the two loops look at.",
+        "code": "def numbers_in(text):\n    found = []\n    looks = 0\n    i = 0\n    while i < len(text):\n        looks += 1\n        if not text[i].isdigit():\n            i += 1\n            continue\n        j = i + 1\n        while j < len(text) and text[j].isdigit():\n            j += 1\n            looks += 1\n        found.append(int(text[i:j]))\n        i = j\n    return found, looks\n\n\nlines = [\n    \"order 66 shipped 12 boxes on day 207\",\n    \"4815162342\",\n    \"no digits in this one\",\n    \"7 \" * 500,\n]\nfor text in lines:\n    found, looks = numbers_in(text)\n    print(f\"{len(text):,} characters, {looks:,} looks, found {len(found)}, first three {found[:3]}\")\n",
+        "output": "36 characters, 36 looks, found 3, first three [66, 12, 207]\n10 characters, 10 looks, found 1, first three [4815162342]\n21 characters, 21 looks, found 0, first three []\n1,000 characters, 1,000 looks, found 500, first three [7, 7, 7]",
+        "explanation": "The outer loop looks at the character at `i`. When it is a digit, the inner loop moves `j` forward to the end of the run of digits, and the slice `text[i:j]` is the number. Then `i` jumps to `j`, so the outer loop never looks at those digits again.\n\n`looks` counts every character either loop examines, and it comes out equal to the length of the text in all four lines: 36, 10, 21, and 1,000. Each character is looked at once, by one loop or the other.\n\nThe second line is one long run, handled by the inner loop alone. The third has no digits, so the inner loop never runs. The work is n either way."
+      },
+      "practice": {
+        "title": "Runs of capitals",
+        "prompt": "Pull the runs of capital letters, like `NASA`, out of a line, and count the characters the two loops look at.\n\nThe input is one line of text.\n\n1. Loop `i` over the text with a `while`, adding 1 to `looks` for each character it examines. When `text[i]` is not uppercase, move `i` on by 1.\n2. When it is uppercase, start `j` at `i + 1` and move it forward while `text[j]` is uppercase, adding 1 to `looks` for each move.\n3. Append `text[i:j]` to `found`, and set `i` to `j`.\n\nTest a character with `.isupper()`. The starter prints the runs, the looks, and the length of the text.\n\nInput:\n\n```text\nsend the PDF to NASA by 5 PM\n```\n\nExpected output:\n\n```text\nruns: ['PDF', 'NASA', 'PM']\nlooks: 28\nlength: 28\n```",
+        "starter": "def capital_runs(text):\n    found = []\n    looks = 0\n    # TODO: scan with i, and let j run to the end of each run of capitals\n    return found, looks\n\n\ntext = input()\nfound, looks = capital_runs(text)\nprint(\"runs:\", found)\nprint(\"looks:\", looks)\nprint(\"length:\", len(text))\n",
+        "solution": "def capital_runs(text):\n    found = []\n    looks = 0\n    i = 0\n    while i < len(text):\n        looks += 1\n        if not text[i].isupper():\n            i += 1\n            continue\n        j = i + 1\n        while j < len(text) and text[j].isupper():\n            j += 1\n            looks += 1\n        found.append(text[i:j])\n        i = j\n    return found, looks\n\n\ntext = input()\nfound, looks = capital_runs(text)\nprint(\"runs:\", found)\nprint(\"looks:\", looks)\nprint(\"length:\", len(text))\n",
+        "tests": [
+          {
+            "stdin": "send the PDF to NASA by 5 PM\n",
+            "output": "runs: ['PDF', 'NASA', 'PM']\nlooks: 28\nlength: 28"
+          },
+          {
+            "stdin": "ABCDEFGHIJ\n",
+            "output": "runs: ['ABCDEFGHIJ']\nlooks: 10\nlength: 10"
+          },
+          {
+            "stdin": "all lower case here\n",
+            "output": "runs: []\nlooks: 19\nlength: 19"
+          },
+          {
+            "stdin": "A b C d EE\n",
+            "output": "runs: ['A', 'C', 'EE']\nlooks: 10\nlength: 10"
+          }
+        ],
+        "hints": [
+          "The outer loop is `while i < len(text):`. Check `j < len(text)` in the inner loop too, before you read `text[j]`.",
+          "After a run, `i = j` skips the letters the inner loop already looked at. That jump is what keeps the scan at n looks."
+        ]
+      }
+    },
+    {
+      "title": "Windows: in once, out once",
+      "body": "A sliding window is the same argument. Take the longest stretch of a list of positive numbers whose sum stays within a budget. The window grows on the right, one item per pass. When the sum goes over the budget, items leave on the left until it fits again.\n\nThe `while` that shrinks the window sits inside the `for` that grows it, so it looks quadratic. Count per item. Each item enters the window once, when `right` reaches it. Each item leaves at most once, when `left` passes it, and `left` never moves back. That is at most 2n moves for n items, whatever the budget is.\n\nThe slow version restarts. For every start position it adds up a new stretch from nothing, so one item is added again for every stretch it is part of.\n\nThe fixed-size window from Learn Python saves work the same way: one item in and one item out per slide, two steps for a window of 3 or of 3,000.\n\nCounting per item is the usual proof that a pass is O(n). You will use it again for a queue built from two stacks, and for searches of a graph.",
+      "example": {
+        "title": "Longest stretch within a budget",
+        "prompt": "Find the longest run of days whose spending stays within a budget, first by restarting from every day and then with a window, and count the work of both.",
+        "code": "def longest_by_restarting(nums, budget):\n    best = 0\n    adds = 0\n    for start in range(len(nums)):\n        total = 0\n        for end in range(start, len(nums)):\n            total += nums[end]\n            adds += 1\n            if total > budget:\n                break\n            best = max(best, end - start + 1)\n    return best, adds\n\n\ndef longest_by_window(nums, budget):\n    best = 0\n    moves = 0\n    total = 0\n    left = 0\n    for right in range(len(nums)):\n        total += nums[right]\n        moves += 1\n        while total > budget:\n            total -= nums[left]\n            left += 1\n            moves += 1\n        best = max(best, right - left + 1)\n    return best, moves\n\n\nfor n in [10, 300, 3000]:\n    nums = [(i * 7) % 10 + 1 for i in range(n)]\n    slow, adds = longest_by_restarting(nums, n)\n    fast, moves = longest_by_window(nums, n)\n    print(f\"n={n:,}: longest {slow} and {fast}, restarting {adds:,} adds, window {moves:,} moves\")\n",
+        "output": "n=10: longest 2 and 2, restarting 22 adds, window 19 moves\nn=300: longest 55 and 55, restarting 15,087 adds, window 546 moves\nn=3,000: longest 546 and 546, restarting 1,489,459 adds, window 5,455 moves",
+        "explanation": "Both functions return the same length. `longest_by_restarting` tries every start and adds forward until the sum passes the budget. The budget here grows with n, so the stretches get longer as the list does, and the adds grow with n²: 22 for 10 items and 1,489,459 for 3,000.\n\n`longest_by_window` counts one move when an item enters on the right and one when an item leaves on the left. For 3,000 items it makes 5,455 moves. That is under 2n, as the argument says it must be: 3,000 items entered, and 2,455 of them left.\n\nThe inner `while` ran many times on some passes and not at all on others. Its total over the whole run is what is bounded."
+      },
+      "practice": {
+        "title": "Shortest stretch that reaches a target",
+        "prompt": "Find the length of the shortest run of items whose sum reaches a target, with a window, and count the moves.\n\nThe first input line holds positive numbers. The second is the target.\n\n1. Loop `right` over every index. Add `nums[right]` to `total` and 1 to `moves`.\n2. While `total` is at least the target, the window from `left` to `right` reaches it. Lower `best` to `right - left + 1` if that is smaller. Then take `nums[left]` out of `total`, and add 1 to `left` and to `moves`.\n3. If no window reached the target, `best` is still `None`, and the function returns 0 for the length.\n\nThe starter prints the length, the moves, and the number of items.\n\nInput:\n\n```text\n2 3 1 2 4 3\n7\n```\n\nExpected output:\n\n```text\nshortest: 2\nmoves: 11\nitems: 6\n```",
+        "starter": "def shortest_reaching(nums, target):\n    best = None\n    moves = 0\n    total = 0\n    left = 0\n    # TODO: grow the window on the right, and shrink it while it still reaches the target\n    return (best or 0), moves\n\n\nnums = [int(x) for x in input().split()]\ntarget = int(input())\nlength, moves = shortest_reaching(nums, target)\nprint(\"shortest:\", length)\nprint(\"moves:\", moves)\nprint(\"items:\", len(nums))\n",
+        "solution": "def shortest_reaching(nums, target):\n    best = None\n    moves = 0\n    total = 0\n    left = 0\n    for right in range(len(nums)):\n        total += nums[right]\n        moves += 1\n        while total >= target:\n            size = right - left + 1\n            if best is None or size < best:\n                best = size\n            total -= nums[left]\n            left += 1\n            moves += 1\n    return (best or 0), moves\n\n\nnums = [int(x) for x in input().split()]\ntarget = int(input())\nlength, moves = shortest_reaching(nums, target)\nprint(\"shortest:\", length)\nprint(\"moves:\", moves)\nprint(\"items:\", len(nums))\n",
+        "tests": [
+          {
+            "stdin": "2 3 1 2 4 3\n7\n",
+            "output": "shortest: 2\nmoves: 11\nitems: 6"
+          },
+          {
+            "stdin": "1 1 1 1 1\n9\n",
+            "output": "shortest: 0\nmoves: 5\nitems: 5"
+          },
+          {
+            "stdin": "5 1 8 2\n8\n",
+            "output": "shortest: 1\nmoves: 7\nitems: 4"
+          },
+          {
+            "stdin": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20\n39\n",
+            "output": "shortest: 2\nmoves: 39\nitems: 20"
+          }
+        ],
+        "hints": [
+          "The shrinking loop is `while total >= target:`. Record the size first, then remove `nums[left]`.",
+          "`best` starts as `None`, so test `best is None or size < best` before you lower it.",
+          "The moves can never pass twice the number of items: one for each item that enters and one for each that leaves."
+        ]
+      }
+    },
+    {
+      "title": "Counting against sorting",
+      "body": "Many questions about a string are questions about how many of each character it has. Do two words use the same letters? Can one be spelled from the letters of another? Which letter appears once?\n\nThere are two standard ways to answer. Sorting puts equal characters next to each other, at a cost of about n × log₂ n steps. Counting walks the string once and keeps a tally in a dict, one step per character, so it is O(n).\n\n```python\ntally = {}\nfor ch in \"banana\":\n    tally[ch] = tally.get(ch, 0) + 1\nprint(tally)  # {'b': 1, 'a': 3, 'n': 2}\n```\n\nThe tally costs space: one entry for each distinct character. For text that stays small however long the string gets, since an alphabet has a fixed size. So counting is O(n) time and O(k) space for k distinct characters.\n\nBoth beat the nested version, which searches the string again for every character. Sorting is less code and fine for short strings. Counting stays linear, and it is the usual way a question about scanning becomes a question about looking up.",
+      "example": {
+        "title": "Spelling a note from spare letters",
+        "prompt": "Decide whether a note can be spelled from a box of letter tiles, first by taking tiles out of a list one at a time and then with a tally, and count the steps.",
+        "code": "def spell_by_removing(note, tiles):\n    box = list(tiles)\n    steps = 0\n    for ch in note:\n        steps += len(box)\n        if ch not in box:\n            return False, steps\n        box.remove(ch)\n    return True, steps\n\n\ndef spell_by_counting(note, tiles):\n    steps = 0\n    tally = {}\n    for ch in tiles:\n        tally[ch] = tally.get(ch, 0) + 1\n        steps += 1\n    for ch in note:\n        steps += 1\n        if tally.get(ch, 0) == 0:\n            return False, steps\n        tally[ch] -= 1\n    return True, steps\n\n\ncases = [(\"zoo\", \"ozone\"), (\"book\", \"bok\"), (\"jihgfedcba\" * 150, \"abcdefghij\" * 300)]\nfor note, tiles in cases:\n    a, slow = spell_by_removing(note, tiles)\n    b, fast = spell_by_counting(note, tiles)\n    print(f\"note {len(note):,}, tiles {len(tiles):,}: {a} and {b}, removing {slow:,} steps, counting {fast:,} steps\")\n",
+        "output": "note 3, tiles 5: True and True, removing 12 steps, counting 8 steps\nnote 4, tiles 3: False and False, removing 6 steps, counting 6 steps\nnote 1,500, tiles 3,000: True and True, removing 3,375,750 steps, counting 4,500 steps",
+        "explanation": "`spell_by_removing` keeps the tiles in a list. For each letter of the note it searches the list and removes one tile, and both of those scan the list, so it counts the length of the box as the cost. That is a loop inside a loop: about n × m steps for a note of n letters and m tiles.\n\n`spell_by_counting` tallies the tiles once, then walks the note and takes one from the tally for each letter. Every tile and every letter costs one step, n + m in all.\n\n`zoo` can be spelled from `ozone`, and `book` fails on its second `o`. In the last case the note has 1,500 letters and the box 3,000 tiles: 3,375,750 steps by removing, and 4,500 by counting."
+      },
+      "practice": {
+        "title": "The first letter that appears once",
+        "prompt": "Find the first character of a line that appears exactly once in it, with a tally, and count the steps. The starter's `first_single_by_searching` calls `text.count` for every character.\n\nThe input is one line of text.\n\n1. In `first_single_by_counting`, tally every character of the text in a dict, adding 1 to `steps` for each.\n2. Walk the text again from the start, adding 1 to `steps` for each character. Return the first character whose tally is 1, along with `steps`.\n3. If no character appears once, return `None` and `steps`.\n\nThe starter prints the answer and the steps of both versions.\n\nInput:\n\n```text\nstress\n```\n\nExpected output:\n\n```text\nsearching: t, steps 12\ncounting: t, steps 8\n```",
+        "starter": "def first_single_by_searching(text):\n    steps = 0\n    for ch in text:\n        steps += len(text)\n        if text.count(ch) == 1:\n            return ch, steps\n    return None, steps\n\n\ndef first_single_by_counting(text):\n    steps = 0\n    # TODO: tally the characters, then walk the text again and return the first with a tally of 1\n    return None, steps\n\n\ntext = input()\nch, steps = first_single_by_searching(text)\nprint(f\"searching: {ch}, steps {steps}\")\nch, steps = first_single_by_counting(text)\nprint(f\"counting: {ch}, steps {steps}\")\n",
+        "solution": "def first_single_by_searching(text):\n    steps = 0\n    for ch in text:\n        steps += len(text)\n        if text.count(ch) == 1:\n            return ch, steps\n    return None, steps\n\n\ndef first_single_by_counting(text):\n    steps = 0\n    tally = {}\n    for ch in text:\n        tally[ch] = tally.get(ch, 0) + 1\n        steps += 1\n    for ch in text:\n        steps += 1\n        if tally[ch] == 1:\n            return ch, steps\n    return None, steps\n\n\ntext = input()\nch, steps = first_single_by_searching(text)\nprint(f\"searching: {ch}, steps {steps}\")\nch, steps = first_single_by_counting(text)\nprint(f\"counting: {ch}, steps {steps}\")\n",
+        "tests": [
+          {
+            "stdin": "stress\n",
+            "output": "searching: t, steps 12\ncounting: t, steps 8"
+          },
+          {
+            "stdin": "aabbccddeeffgghhiijjkkllmmnnooppqqrrssttuuvvwwxxyyz\n",
+            "output": "searching: z, steps 2601\ncounting: z, steps 102"
+          },
+          {
+            "stdin": "noon\n",
+            "output": "searching: None, steps 16\ncounting: None, steps 8"
+          },
+          {
+            "stdin": "mississippi\n",
+            "output": "searching: m, steps 11\ncounting: m, steps 12"
+          }
+        ],
+        "hints": [
+          "The tally is the loop from the body: `tally[ch] = tally.get(ch, 0) + 1`.",
+          "The second loop goes over `text`, not over the dict, so the answer is the first single character in reading order.",
+          "Return from inside the second loop as soon as `tally[ch] == 1`. The `return None, steps` after it handles a text with no single character."
+        ]
+      }
+    }
+  ],
+  "recap": "- A loop inside a loop is O(n²) when the inner loop starts over. When its index only moves forward, count how far each index can travel over the whole run.\n- In a scan with two indexes, every item is looked at once, so the scan is O(n).\n- In a sliding window, every item enters once and leaves at most once: at most 2n moves.\n- Counting characters in a dict is O(n) time and O(k) space for k distinct characters. Sorting is about n × log₂ n.\n- To prove a pass is O(n), bound the work done for each item, not the work done on each pass."
+}

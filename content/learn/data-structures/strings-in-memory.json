@@ -1,0 +1,117 @@
+{
+  "id": "strings-in-memory",
+  "title": "Strings in Memory",
+  "section": "Strings",
+  "summary": "See a string as an array of characters that can't be changed, and count what reading, editing, comparing, and searching one cost.",
+  "intro": "A string is stored the way a list is: one block of slots, with a character in each. That makes it fast to read. It also can't be changed once it is made, which makes it expensive to edit. This lesson counts the cost of reading a string, editing it, comparing it, and searching it.",
+  "steps": [
+    {
+      "title": "Characters in slots",
+      "body": "A string is an array of characters. Each character is stored as a number, the code point that `ord` gives you, and every slot of one string has the same width. So the address formula from Arrays in Memory works here too. `s[i]` is O(1) however long the string is, and `len(s)` is O(1) because the length is stored with the string.\n\n```python\ns = \"hack\"\nprint(s[2], ord(s[2]))  # c 99\nprint(len(s))           # 4\n```\n\nA slice builds a new string and copies its characters into it, so `s[a:b]` costs b - a steps, the same as a list slice.\n\nThat makes fixed-width text fast to read. When every record in a string is exactly `w` characters long, record `i` starts at index `i * w`. One slice reads it for `w` steps, with no search for where it begins.\n\nText with separators is different. `split` has to look at every character to find the separators, and it copies every piece, so it is O(n) even when you want one piece.",
+      "example": {
+        "title": "Flights in one string",
+        "prompt": "A departure board is one string of 7 character records, an airport code and a time. Read single flights out of it without splitting or scanning.",
+        "code": "WIDTH = 7\nboard = \"AMS0915LHR1040JFK1305NRT1730SYD2210\"\n\n\ndef flight(board, i):\n    start = i * WIDTH\n    return board[start:start + WIDTH]\n\n\nprint(\"flights:\", len(board) // WIDTH)\nfor i in [0, 3, 4]:\n    rec = flight(board, i)\n    print(f\"flight {i} starts at {i * WIDTH}: {rec[:3]} leaves at {rec[3:5]}:{rec[5:]}\")\nprint(\"characters copied per lookup:\", WIDTH, \"of\", len(board))\n",
+        "output": "flights: 5\nflight 0 starts at 0: AMS leaves at 09:15\nflight 3 starts at 21: NRT leaves at 17:30\nflight 4 starts at 28: SYD leaves at 22:10\ncharacters copied per lookup: 7 of 35",
+        "explanation": "Every record is 7 characters: three for the airport and four for the time. `flight` multiplies the record number by 7 to get the start, then slices 7 characters from there. Flight 3 starts at index 21 and flight 4 at index 28, and neither lookup reads the flights before it.\n\nThe number of records is the length divided by the width, and `len` is O(1), so that is free too.\n\nEach lookup copies 7 characters. That stays 7 when the board holds five flights or five million. The slices inside the f-string copy a few more characters out of the 7 character record, not out of the board."
+      },
+      "practice": {
+        "title": "Shelf records",
+        "prompt": "A stockroom keeps its shelves in one string of fixed-width records. Each record is a shelf letter followed by a count padded with zeros, like `B03`.\n\nThe first input line is the string. The second is the width of a record. The third holds record numbers to read.\n\n1. Finish `record(data, width, i)`. The record starts at index `i * width` and is `width` characters long.\n2. For each record number, print the shelf letter, the count as a number, and the start index, like `shelf B: count 3, starts at 3`.\n\nThe starter reads the input and prints how many records there are.\n\nInput:\n\n```text\nA17B03C22D09E40\n3\n1 0 4\n```\n\nExpected output:\n\n```text\nrecords: 5\nshelf B: count 3, starts at 3\nshelf A: count 17, starts at 0\nshelf E: count 40, starts at 12\n```",
+        "starter": "def record(data, width, i):\n    # TODO: return the slice that holds record i\n    return \"\"\n\n\ndata = input()\nwidth = int(input())\nindexes = [int(x) for x in input().split()]\n\nprint(\"records:\", len(data) // width)\n# TODO: for each index, print the shelf letter, the count, and where the record starts\n",
+        "solution": "def record(data, width, i):\n    start = i * width\n    return data[start:start + width]\n\n\ndata = input()\nwidth = int(input())\nindexes = [int(x) for x in input().split()]\n\nprint(\"records:\", len(data) // width)\nfor i in indexes:\n    rec = record(data, width, i)\n    print(f\"shelf {rec[0]}: count {int(rec[1:])}, starts at {i * width}\")\n",
+        "tests": [
+          {
+            "stdin": "A17B03C22D09E40\n3\n1 0 4\n",
+            "output": "records: 5\nshelf B: count 3, starts at 3\nshelf A: count 17, starts at 0\nshelf E: count 40, starts at 12"
+          },
+          {
+            "stdin": "X0005Y0120Z9999\n5\n2 1\n",
+            "output": "records: 3\nshelf Z: count 9999, starts at 10\nshelf Y: count 120, starts at 5"
+          },
+          {
+            "stdin": "Q7\n2\n0\n",
+            "output": "records: 1\nshelf Q: count 7, starts at 0"
+          }
+        ],
+        "hints": [
+          "The slice is `data[start:start + width]` with `start = i * width`.",
+          "The letter is `rec[0]` and the digits are `rec[1:]`. `int(\"03\")` is 3, so `int` drops the padding."
+        ]
+      }
+    },
+    {
+      "title": "Every edit builds a new string",
+      "body": "Strings are immutable: no slot of a string can be written after the string is made. Every method that seems to change one, like `upper`, `replace`, or `strip`, builds a new string and copies characters into it. So does the usual way to change one character:\n\n```python\ns = \"cat\"\nt = s[:1] + \"u\" + s[2:]  # a new 3 character string\nprint(s, t)              # cat cut\n```\n\nOne changed character cost a copy of the whole string, O(n), where writing a list slot is O(1). So k edits to a string of n characters copy about k × n characters.\n\nWhen a string needs many edits, make them on a list. `list(s)` builds a list with one character per slot. Each slot can be written in O(1), and `\"\".join(chars)` builds the final string once. That is n steps for the list, k for the edits, and n for the join.\n\nThe frozen slots buy something in return. A string can be passed to any function or stored in many places without a copy, because nobody can change it. It can also be a dict key, which the Hash Tables section explains.",
+      "example": {
+        "title": "Fixing typos",
+        "prompt": "Fix the typos in a sentence, first by building a new string for each fix and then on a list of characters, and count the characters copied.",
+        "code": "def fix_by_rebuilding(text, fixes):\n    copied = 0\n    for i, ch in fixes:\n        text = text[:i] + ch + text[i + 1:]\n        copied += len(text)\n    return text, copied\n\n\ndef fix_on_a_list(text, fixes):\n    chars = list(text)\n    copied = len(chars)\n    for i, ch in fixes:\n        chars[i] = ch\n        copied += 1\n    return \"\".join(chars), copied + len(chars)\n\n\ntext = \"the quikc brown fox jumsp over the lazy dgo\"\nfixes = [(7, \"c\"), (8, \"k\"), (23, \"p\"), (24, \"s\"), (41, \"o\"), (42, \"g\")]\nfixed, copied = fix_by_rebuilding(text, fixes)\nprint(f\"rebuilding: {fixed}, copied {copied}\")\nfixed, copied = fix_on_a_list(text, fixes)\nprint(f\"on a list: {fixed}, copied {copied}\")\n\nfor n, k in [(1000, 100), (100_000, 5000)]:\n    text = \"a\" * n\n    fixes = [(i, \"b\") for i in range(k)]\n    a, slow = fix_by_rebuilding(text, fixes)\n    b, fast = fix_on_a_list(text, fixes)\n    print(f\"n={n:,}, {k:,} fixes: same text {a == b}, rebuilding {slow:,}, list {fast:,}\")\n",
+        "output": "rebuilding: the quick brown fox jumps over the lazy dog, copied 258\non a list: the quick brown fox jumps over the lazy dog, copied 92\nn=1,000, 100 fixes: same text True, rebuilding 100,000, list 2,100\nn=100,000, 5,000 fixes: same text True, rebuilding 500,000,000, list 205,000",
+        "explanation": "`fix_by_rebuilding` makes a new string for every fix: the part before index `i`, the new character, and the part after. That copies all 43 characters each time, so six fixes copy 258.\n\n`fix_on_a_list` copies the 43 characters into a list once, writes six slots, and joins once: 43 + 6 + 43 is 92. Both return the same sentence.\n\nThe gap is small at this size and large at scale. With 5,000 fixes to a string of 100,000 characters, rebuilding copies 500 million characters, and the list version copies 205,000. The first grows with k × n and the second with k + n."
+      },
+      "practice": {
+        "title": "Capital letters",
+        "prompt": "Make chosen letters of a line uppercase, and count the characters copied. The starter's `capitalize_by_rebuilding` builds a new string for every change.\n\nThe first input line is the text. The second holds the indexes to make uppercase.\n\n1. In `capitalize_on_a_list`, build `chars` with `list(text)` and start `copied` at its length.\n2. For each index, replace `chars[i]` with `chars[i].upper()` and add 1 to `copied`.\n3. Join the list into a string, add the length of the list to `copied`, and return the string and `copied`.\n\nThe starter prints the result and the count of both versions.\n\nInput:\n\n```text\ndata structures in python\n0 5 16 19\n```\n\nExpected output:\n\n```text\nrebuilding: Data Structures In Python, copied 100\non a list: Data Structures In Python, copied 54\n```",
+        "starter": "def capitalize_by_rebuilding(text, indexes):\n    copied = 0\n    for i in indexes:\n        text = text[:i] + text[i].upper() + text[i + 1:]\n        copied += len(text)\n    return text, copied\n\n\ndef capitalize_on_a_list(text, indexes):\n    # TODO: copy the text into a list once, change the slots, and join once\n    return text, 0\n\n\ntext = input()\nindexes = [int(x) for x in input().split()]\n\nresult, copied = capitalize_by_rebuilding(text, indexes)\nprint(f\"rebuilding: {result}, copied {copied}\")\nresult, copied = capitalize_on_a_list(text, indexes)\nprint(f\"on a list: {result}, copied {copied}\")\n",
+        "solution": "def capitalize_by_rebuilding(text, indexes):\n    copied = 0\n    for i in indexes:\n        text = text[:i] + text[i].upper() + text[i + 1:]\n        copied += len(text)\n    return text, copied\n\n\ndef capitalize_on_a_list(text, indexes):\n    chars = list(text)\n    copied = len(chars)\n    for i in indexes:\n        chars[i] = chars[i].upper()\n        copied += 1\n    return \"\".join(chars), copied + len(chars)\n\n\ntext = input()\nindexes = [int(x) for x in input().split()]\n\nresult, copied = capitalize_by_rebuilding(text, indexes)\nprint(f\"rebuilding: {result}, copied {copied}\")\nresult, copied = capitalize_on_a_list(text, indexes)\nprint(f\"on a list: {result}, copied {copied}\")\n",
+        "tests": [
+          {
+            "stdin": "data structures in python\n0 5 16 19\n",
+            "output": "rebuilding: Data Structures In Python, copied 100\non a list: Data Structures In Python, copied 54"
+          },
+          {
+            "stdin": "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz\n0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30\n",
+            "output": "rebuilding: AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEfghijklmnopqrstuvwxyz, copied 832\non a list: AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEfghijklmnopqrstuvwxyz, copied 120"
+          },
+          {
+            "stdin": "ok\n1\n",
+            "output": "rebuilding: oK, copied 2\non a list: oK, copied 5"
+          }
+        ],
+        "hints": [
+          "`chars = list(text)` gives one character per slot, and `copied = len(chars)` counts that copy.",
+          "A list slot can be assigned: `chars[i] = chars[i].upper()`.",
+          "Return `\"\".join(chars), copied + len(chars)`. The join copies every character once more."
+        ]
+      }
+    },
+    {
+      "title": "Comparing and searching are loops",
+      "body": "`a == b` on two strings compares them one character pair at a time and stops at the first pair that differs. Two strings of different lengths are unequal without a look at any character. Two equal strings of length n take all n comparisons. So `==` costs between 0 and n steps, and it is the equal strings that are expensive.\n\n`sub in s`, `s.find(sub)`, `s.count(sub)`, and `s.replace(old, new)` all search. The plain way to search tries every start position in the text and compares the pattern against the characters there:\n\n```python\ntext = \"banana\"\nprint(\"nan\" in text, text.find(\"nan\"))  # True 2\n```\n\nFor a text of n characters and a pattern of m, that is at most about n × m comparisons. Most searches stop each attempt after a character or two and finish in about n steps. A text and a pattern made of repeats are the worst case.\n\nPython's own search is cleverer about skipping ahead, but it is still a loop over the text. Treat every one of these methods as O(n), and a call to one inside a loop as a loop inside a loop.",
+      "example": {
+        "title": "Search by hand",
+        "prompt": "Write find(text, pattern), which returns the index of the first match or -1 and the number of character comparisons it made, and run it on an easy text and two hard ones.",
+        "code": "def find(text, pattern):\n    steps = 0\n    for start in range(len(text) - len(pattern) + 1):\n        matched = 0\n        while matched < len(pattern):\n            steps += 1\n            if text[start + matched] != pattern[matched]:\n                break\n            matched += 1\n        if matched == len(pattern):\n            return start, steps\n    return -1, steps\n\n\ncases = [\n    (\"the cat sat on the mat\", \"mat\"),\n    (\"a\" * 30, \"aaab\"),\n    (\"a\" * 300, \"a\" * 30 + \"b\"),\n]\nfor text, pattern in cases:\n    index, steps = find(text, pattern)\n    agrees = index == text.find(pattern)\n    print(f\"text {len(text)}, pattern {len(pattern)}: index {index}, {steps:,} comparisons, agrees with find: {agrees}\")\n",
+        "output": "text 22, pattern 3: index 19, 22 comparisons, agrees with find: True\ntext 30, pattern 4: index -1, 108 comparisons, agrees with find: True\ntext 300, pattern 31: index -1, 8,370 comparisons, agrees with find: True",
+        "explanation": "The outer loop tries each start position. The inner loop compares the pattern with the text from that position and breaks at the first character that differs. If it gets through the whole pattern, that start is the answer.\n\nIn the sentence, most starts fail on their first comparison, so the search takes 22 comparisons on a text of 22 characters. That is the usual case, about n steps.\n\nThe second text is 30 `a`s and the pattern is `aaab`. Every start matches three characters before it fails on the `b`, so all 27 starts cost 4 comparisons: 108. In the third case all 270 starts cost 31, for 8,370 comparisons on a text of 300. That is the n × m worst case."
+      },
+      "practice": {
+        "title": "Search from the right",
+        "prompt": "Write `find_last`, which finds the last place a pattern appears in a text, as `rfind` does, and counts its character comparisons.\n\nThe first input line is the text. The second holds the patterns to look for, separated by spaces.\n\n1. Try the start positions from the last one that fits, `len(text) - len(pattern)`, down to 0.\n2. At each start, compare the pattern with the text one character at a time. Add 1 to `steps` for every comparison, and stop at the first difference.\n3. Return the start and `steps` as soon as the whole pattern matches. If no start matches, return -1 and `steps`.\n\nThe starter prints one line per pattern.\n\nInput:\n\n```text\nthe cat sat on the mat\nat the dog\n```\n\nExpected output:\n\n```text\nat: index 20, comparisons 2\nthe: index 15, comparisons 7\ndog: index -1, comparisons 20\n```",
+        "starter": "def find_last(text, pattern):\n    steps = 0\n    # TODO: try each start from the right, comparing character by character\n    return -1, steps\n\n\ntext = input()\nfor pattern in input().split():\n    index, steps = find_last(text, pattern)\n    print(f\"{pattern}: index {index}, comparisons {steps}\")\n",
+        "solution": "def find_last(text, pattern):\n    steps = 0\n    for start in range(len(text) - len(pattern), -1, -1):\n        matched = 0\n        while matched < len(pattern):\n            steps += 1\n            if text[start + matched] != pattern[matched]:\n                break\n            matched += 1\n        if matched == len(pattern):\n            return start, steps\n    return -1, steps\n\n\ntext = input()\nfor pattern in input().split():\n    index, steps = find_last(text, pattern)\n    print(f\"{pattern}: index {index}, comparisons {steps}\")\n",
+        "tests": [
+          {
+            "stdin": "the cat sat on the mat\nat the dog\n",
+            "output": "at: index 20, comparisons 2\nthe: index 15, comparisons 7\ndog: index -1, comparisons 20"
+          },
+          {
+            "stdin": "aaaaaaaaaaaaaaaaaaaa\nb ab aaab\n",
+            "output": "b: index -1, comparisons 20\nab: index -1, comparisons 38\naaab: index -1, comparisons 68"
+          },
+          {
+            "stdin": "banana\nana na x bananas\n",
+            "output": "ana: index 3, comparisons 3\nna: index 4, comparisons 2\nx: index -1, comparisons 6\nbananas: index -1, comparisons 0"
+          }
+        ],
+        "hints": [
+          "The outer loop is `for start in range(len(text) - len(pattern), -1, -1):`.",
+          "Inside, count how many characters have matched. Compare `text[start + matched]` with `pattern[matched]`, and `break` when they differ.",
+          "A pattern longer than the text gives a range that starts below 0, so the loop never runs and the answer is -1 with 0 comparisons."
+        ]
+      }
+    }
+  ],
+  "recap": "- A string is an array of characters. `s[i]` and `len(s)` are O(1), and a slice costs its own length.\n- In fixed-width text, record `i` starts at `i * w`, so one slice reads it with no scan.\n- Strings can't be changed. Every edit builds a new string and costs O(n), so k edits cost about k × n.\n- For many edits, work on `list(s)` and call `\"\".join(chars)` once.\n- `==`, `in`, `find`, `count`, and `replace` are loops over the characters. `==` is slowest when the strings are equal."
+}

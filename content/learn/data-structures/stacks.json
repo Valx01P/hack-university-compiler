@@ -1,0 +1,126 @@
+{
+  "id": "stacks",
+  "title": "Stacks",
+  "section": "Stacks and Queues",
+  "summary": "See why a stack is O(1) on an array and on a linked list, what each version costs, and how the call stack runs every function call.",
+  "intro": "You have used a list as a stack since Learn Python: `append` to push, and `pop` to take the newest item back. This lesson looks under that habit. It shows why a stack is fast on an array and on a linked list, what each one costs, and the stack every program already runs on, the one that keeps track of function calls.",
+  "steps": [
+    {
+      "title": "One end only",
+      "body": "A **stack** adds and removes at one end, called the top. `push` puts an item on top, `pop` takes the top item off, and `peek` reads it without removing it. The newest item is always the first one out: last in, first out.\n\nThat limit is what makes a stack cheap. A structure that only touches one end can use whichever end costs least. For an array that is the back. `append` and `pop()` shift nothing, so push and pop are O(1), amortized for the push because of the resizes. The top is `items[-1]`.\n\nA plain list is a stack as long as nobody inserts at its front or reads its middle. A class turns that habit into a guarantee. It has push, pop, and peek and nothing else, so no code can reach under the top. The program that uses it also stops caring how the stack is stored, which lets the storage change later.\n\nA stack fits work that nests, where the newest unfinished thing has to be finished first. One example is arithmetic in **postfix** form, where an operator comes after its two numbers: `3 4 +` means 3 + 4.",
+      "example": {
+        "title": "A postfix calculator",
+        "prompt": "Wrap a list in a Stack class with push, pop, and peek, and use it to work out postfix expressions with + and *, tracking how tall the stack gets.",
+        "code": "class Stack:\n    def __init__(self):\n        self.items = []\n\n    def push(self, val):\n        self.items.append(val)\n\n    def pop(self):\n        if not self.items:\n            raise IndexError(\"pop from an empty stack\")\n        return self.items.pop()\n\n    def peek(self):\n        if not self.items:\n            raise IndexError(\"peek at an empty stack\")\n        return self.items[-1]\n\n    def __len__(self):\n        return len(self.items)\n\n\ndef evaluate(tokens):\n    stack = Stack()\n    tallest = 0\n    for token in tokens:\n        if token == \"+\":\n            stack.push(stack.pop() + stack.pop())\n        elif token == \"*\":\n            stack.push(stack.pop() * stack.pop())\n        else:\n            stack.push(int(token))\n        tallest = max(tallest, len(stack))\n    return stack.pop(), tallest\n\n\nfor text in [\"3 4 +\", \"3 4 + 2 *\", \"2 3 4 * + 5 +\"]:\n    value, tallest = evaluate(text.split())\n    print(f\"{text} = {value}, tallest stack {tallest}\")\n",
+        "output": "3 4 + = 7, tallest stack 2\n3 4 + 2 * = 14, tallest stack 2\n2 3 4 * + 5 + = 19, tallest stack 3",
+        "explanation": "Each method of `Stack` is one line on the list, plus a check that raises `IndexError` when the stack is empty. All of them work at the end of the list, so all of them are O(1).\n\n`evaluate` pushes every number. An operator pops the two newest numbers, combines them, and pushes the result back. In `3 4 + 2 *`, the `+` replaces 3 and 4 with 7, and the `*` then pops 2 and 7 and pushes 14. At the end one value is left, the answer.\n\nNo brackets are needed, because the stack keeps the unfinished values in the order they will be used. `2 3 4 * + 5 +` holds three numbers before the first operator arrives, so its stack gets 3 tall."
+      },
+      "practice": {
+        "title": "Subtraction changes the order",
+        "prompt": "Work out postfix expressions that use `+`, `-`, and `*`. Subtraction cares which number came first: `10 4 -` means 10 - 4.\n\nThe input is one line of numbers and operators separated by spaces.\n\n1. Loop over the tokens. For an operator, pop twice. The first pop is the right-hand number and the second pop is the left-hand one.\n2. Push `left + right`, `left - right`, or `left * right`.\n3. For any other token, push it as an `int`.\n4. After each token, raise `tallest` to the size of the stack if that is larger.\n\nThe starter has the `Stack` class and prints the result and the tallest stack.\n\nInput:\n\n```text\n10 4 - 3 *\n```\n\nExpected output:\n\n```text\nresult: 18\ntallest stack: 2\n```",
+        "starter": "class Stack:\n    def __init__(self):\n        self.items = []\n\n    def push(self, val):\n        self.items.append(val)\n\n    def pop(self):\n        if not self.items:\n            raise IndexError(\"pop from an empty stack\")\n        return self.items.pop()\n\n    def peek(self):\n        if not self.items:\n            raise IndexError(\"peek at an empty stack\")\n        return self.items[-1]\n\n    def __len__(self):\n        return len(self.items)\n\n\ndef evaluate(tokens):\n    stack = Stack()\n    tallest = 0\n    # TODO: push numbers, and for an operator pop two values and push the result\n    stack.push(0)\n    return stack.pop(), tallest\n\n\nvalue, tallest = evaluate(input().split())\nprint(\"result:\", value)\nprint(\"tallest stack:\", tallest)\n",
+        "solution": "class Stack:\n    def __init__(self):\n        self.items = []\n\n    def push(self, val):\n        self.items.append(val)\n\n    def pop(self):\n        if not self.items:\n            raise IndexError(\"pop from an empty stack\")\n        return self.items.pop()\n\n    def peek(self):\n        if not self.items:\n            raise IndexError(\"peek at an empty stack\")\n        return self.items[-1]\n\n    def __len__(self):\n        return len(self.items)\n\n\ndef evaluate(tokens):\n    stack = Stack()\n    tallest = 0\n    for token in tokens:\n        if token in [\"+\", \"-\", \"*\"]:\n            right = stack.pop()\n            left = stack.pop()\n            if token == \"+\":\n                stack.push(left + right)\n            elif token == \"-\":\n                stack.push(left - right)\n            else:\n                stack.push(left * right)\n        else:\n            stack.push(int(token))\n        tallest = max(tallest, len(stack))\n    return stack.pop(), tallest\n\n\nvalue, tallest = evaluate(input().split())\nprint(\"result:\", value)\nprint(\"tallest stack:\", tallest)\n",
+        "tests": [
+          {
+            "stdin": "10 4 - 3 *\n",
+            "output": "result: 18\ntallest stack: 2"
+          },
+          {
+            "stdin": "2 3 4 * + 5 -\n",
+            "output": "result: 9\ntallest stack: 3"
+          },
+          {
+            "stdin": "7\n",
+            "output": "result: 7\ntallest stack: 1"
+          },
+          {
+            "stdin": "1 2 3 4 5 + + + -\n",
+            "output": "result: -13\ntallest stack: 5"
+          }
+        ],
+        "hints": [
+          "Pop into two names so the order is clear: `right = stack.pop()`, then `left = stack.pop()`.",
+          "`10 4 -` pushes 10 and then 4, so 4 is on top. It comes off first and is the number being subtracted.",
+          "Remove the starter's `stack.push(0)` once your loop pushes real values."
+        ]
+      }
+    },
+    {
+      "title": "A stack on a linked list",
+      "body": "A linked list has a cheap end too: its head. `push` is `push_front`, `pop` is `pop_front`, and `peek` reads `head.val`. All three are O(1), and they need no tail and no `prev`, so a singly linked list is enough.\n\nThe two versions do the same job at different costs.\n\n| | Array stack | Linked stack |\n| --- | --- | --- |\n| `push` | O(1) amortized, with a resize now and then | O(1) every time |\n| `pop`, `peek` | O(1) | O(1) |\n| Memory | one block with some spare slots | one node per item, each with a `next` |\n| Where the items sit | side by side | scattered |\n\nThe array is the usual choice, and it is what a Python list gives you: less memory per item, and neighbors that are fast to reach. The linked stack has one real advantage. No single push is ever slow, which matters when a pause for a resize would be noticed.\n\nBoth classes have the same methods, so a program written with `push`, `pop`, and `peek` runs on either one unchanged. A set of methods like that is called an **interface**.",
+      "example": {
+        "title": "An undo history on nodes",
+        "prompt": "Write LinkedStack, with the same methods as Stack but stored as a chain of nodes, and use it as an undo history.",
+        "code": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nclass LinkedStack:\n    def __init__(self):\n        self.head = None\n        self.size = 0\n\n    def __len__(self):\n        return self.size\n\n    def push(self, val):\n        self.head = Node(val, self.head)\n        self.size += 1\n\n    def pop(self):\n        if self.head is None:\n            raise IndexError(\"pop from an empty stack\")\n        val = self.head.val\n        self.head = self.head.next\n        self.size -= 1\n        return val\n\n    def peek(self):\n        if self.head is None:\n            raise IndexError(\"peek at an empty stack\")\n        return self.head.val\n\n\nhistory = LinkedStack()\nfor edit in [\"type hello\", \"type world\", \"bold world\", \"delete hello\"]:\n    history.push(edit)\nprint(\"last edit:\", history.peek())\nwhile len(history) > 1:\n    print(\"undo:\", history.pop())\nprint(\"left:\", history.peek(), \"| size\", len(history))\n",
+        "output": "last edit: delete hello\nundo: delete hello\nundo: bold world\nundo: type world\nleft: type hello | size 1",
+        "explanation": "The top of the stack is the head of the chain. `push` puts a new node in front of the old head, and `pop` saves the head's value and moves the head to the next node. Neither one walks the chain, and neither ever copies the stack into a bigger block, so each call costs the same few steps.\n\nThe history pushes four edits. `peek` shows the newest one without removing it. The loop then undoes edits newest first, `delete hello`, `bold world`, `type world`, and stops with the first edit left.\n\nThe code that uses the history calls only `push`, `pop`, `peek`, and `len`. Swapping `LinkedStack()` for the `Stack()` of the last part would print the same lines."
+      },
+      "practice": {
+        "title": "Finish the linked stack",
+        "prompt": "Write `push` and `pop` for a stack stored as a chain of nodes.\n\nThe input is one line of tokens. A word is pushed. A `<` undoes the newest word by popping it.\n\n1. In `push`, make a node whose `next` is the old head, make it the head, and add 1 to `self.size`.\n2. In `pop`, raise `IndexError(\"pop from an empty stack\")` if the head is `None`. Otherwise save the head's value, move the head to the next node, subtract 1 from `self.size`, and return the value.\n\nThe starter runs the tokens, printing each undone word, or `nothing to undo` when the pop raises. Then it prints the size and what is left, top first.\n\nInput:\n\n```text\nopen edit save < < print <\n```\n\nExpected output:\n\n```text\nundo save\nundo edit\nundo print\nsize: 1\ntop first: open\n```",
+        "starter": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nclass LinkedStack:\n    def __init__(self):\n        self.head = None\n        self.size = 0\n\n    def __len__(self):\n        return self.size\n\n    def push(self, val):\n        # TODO: put a new node in front of the head\n        pass\n\n    def pop(self):\n        # TODO: raise IndexError when empty, else remove the head node and return its value\n        raise IndexError(\"pop from an empty stack\")\n\n\nstack = LinkedStack()\nfor token in input().split():\n    if token == \"<\":\n        try:\n            print(\"undo\", stack.pop())\n        except IndexError:\n            print(\"nothing to undo\")\n    else:\n        stack.push(token)\nprint(\"size:\", len(stack))\nleft = []\nwhile len(stack) > 0:\n    left.append(stack.pop())\nprint(\"top first:\", \" \".join(left) or \"empty\")\n",
+        "solution": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nclass LinkedStack:\n    def __init__(self):\n        self.head = None\n        self.size = 0\n\n    def __len__(self):\n        return self.size\n\n    def push(self, val):\n        self.head = Node(val, self.head)\n        self.size += 1\n\n    def pop(self):\n        if self.head is None:\n            raise IndexError(\"pop from an empty stack\")\n        val = self.head.val\n        self.head = self.head.next\n        self.size -= 1\n        return val\n\n\nstack = LinkedStack()\nfor token in input().split():\n    if token == \"<\":\n        try:\n            print(\"undo\", stack.pop())\n        except IndexError:\n            print(\"nothing to undo\")\n    else:\n        stack.push(token)\nprint(\"size:\", len(stack))\nleft = []\nwhile len(stack) > 0:\n    left.append(stack.pop())\nprint(\"top first:\", \" \".join(left) or \"empty\")\n",
+        "tests": [
+          {
+            "stdin": "open edit save < < print <\n",
+            "output": "undo save\nundo edit\nundo print\nsize: 1\ntop first: open"
+          },
+          {
+            "stdin": "< a <\n",
+            "output": "nothing to undo\nundo a\nsize: 0\ntop first: empty"
+          },
+          {
+            "stdin": "a b c\n",
+            "output": "size: 3\ntop first: c b a"
+          }
+        ],
+        "hints": [
+          "`self.head = Node(val, self.head)` makes the node and puts it on top in one line.",
+          "In `pop`, save `self.head.val` before `self.head = self.head.next`.",
+          "Both methods have to change `self.size`, or the starter's last loop will not know when to stop."
+        ]
+      }
+    },
+    {
+      "title": "The call stack",
+      "body": "Every running program keeps a stack that you did not write. When a function is called, Python pushes a **frame**: a record of that call's arguments and local variables, and of where to carry on when it returns. A `return` pops the frame, and the caller continues. It is a stack because calls nest, so the newest call always finishes first.\n\nRecursion makes it visible.\n\n```python\ndef total(n):\n    if n == 0:\n        return 0\n    return n + total(n - 1)  # this frame waits for the call it makes\n\n\nprint(total(3))  # 6\n```\n\n`total(3)` calls `total(2)`, which calls `total(1)`, which calls `total(0)`. At that moment four frames are stacked, each waiting for the one above it. So recursion uses memory, O(depth) of it, even with no list in sight. Python stops at a depth of about 1,000 frames by default and raises `RecursionError`.\n\nAnything recursion does, a loop and a stack of your own can do. Push what still has to be done, pop the next thing to do, and repeat until the stack is empty. Your stack is an ordinary list, so its depth is limited only by memory.",
+      "example": {
+        "title": "Folder sizes without recursion",
+        "prompt": "Add up the sizes of every file under a folder, first with recursion and then with a loop and a stack of your own, and run the loop on folders nested 5,000 deep.",
+        "code": "children = {\n    \"home\": [\"docs\", \"pics\", \"notes.txt\"],\n    \"docs\": [\"cv.pdf\", \"taxes\"],\n    \"taxes\": [\"2024.pdf\", \"2025.pdf\"],\n    \"pics\": [\"cat.png\"],\n}\nsizes = {\"notes.txt\": 2, \"cv.pdf\": 40, \"2024.pdf\": 310, \"2025.pdf\": 290, \"cat.png\": 800}\n\n\ndef size_by_recursion(name):\n    total = sizes.get(name, 0)\n    for child in children.get(name, []):\n        total += size_by_recursion(child)\n    return total\n\n\ndef size_with_a_stack(root):\n    stack = [root]\n    total = 0\n    visited = 0\n    while stack:\n        name = stack.pop()\n        visited += 1\n        total += sizes.get(name, 0)\n        for child in children.get(name, []):\n            stack.append(child)\n    return total, visited\n\n\nprint(\"recursion:\", size_by_recursion(\"home\"))\ntotal, visited = size_with_a_stack(\"home\")\nprint(f\"stack: {total} after visiting {visited} names\")\n\nfor depth in range(5000):\n    children[f\"deep{depth}\"] = [f\"deep{depth + 1}\"]\nsizes[\"deep5000\"] = 7\ntotal, visited = size_with_a_stack(\"deep0\")\nprint(f\"5,000 folders deep: {total} after visiting {visited:,} names\")\n",
+        "output": "recursion: 1442\nstack: 1442 after visiting 9 names\n5,000 folders deep: 7 after visiting 5,001 names",
+        "explanation": "`size_by_recursion` calls itself for every child, so Python's call stack holds one frame for each folder on the way down. In this small tree that is four frames at most.\n\n`size_with_a_stack` keeps its own list of names still to visit. It pops one, adds its size, and pushes its children. Each name is pushed once and popped once, so the loop runs once per file or folder, 9 times here, and both versions give 1,442.\n\nThe last lines make a chain of folders nested 5,000 deep, with one file of size 7 at the bottom. The loop walks it without trouble, visiting 5,001 names. The recursive version would need 5,001 frames at once, far past the limit of about 1,000."
+      },
+      "practice": {
+        "title": "Counting a team",
+        "prompt": "Count everyone on a manager's team, the manager included, with a loop and a stack, and list the people in the order they are popped.\n\nThe first input line is the manager to start from. The second holds pairs like `ana>ben`, which means `ben` reports to `ana`.\n\n1. Start `stack` as a list holding the manager.\n2. While the stack is not empty, pop a name and append it to `order`.\n3. Push each of that person's reports, in the order they appear in `reports`. Someone with no reports is not a key of the dict.\n\nThe starter builds `reports`, a dict from each manager to a list of reports, and prints the order and the team size.\n\nInput:\n\n```text\nana\nana>ben ana>cai ben>dee ben>eli cai>fay\n```\n\nExpected output:\n\n```text\nvisited: ana cai fay ben eli dee\nteam size: 6\n```",
+        "starter": "root = input()\nreports = {}\nfor pair in input().split():\n    boss, worker = pair.split(\">\")\n    if boss not in reports:\n        reports[boss] = []\n    reports[boss].append(worker)\n\norder = []\n# TODO: visit the manager and everyone under them with a stack, filling order\n\nprint(\"visited:\", \" \".join(order))\nprint(\"team size:\", len(order))\n",
+        "solution": "root = input()\nreports = {}\nfor pair in input().split():\n    boss, worker = pair.split(\">\")\n    if boss not in reports:\n        reports[boss] = []\n    reports[boss].append(worker)\n\norder = []\nstack = [root]\nwhile stack:\n    name = stack.pop()\n    order.append(name)\n    for worker in reports.get(name, []):\n        stack.append(worker)\n\nprint(\"visited:\", \" \".join(order))\nprint(\"team size:\", len(order))\n",
+        "tests": [
+          {
+            "stdin": "ana\nana>ben ana>cai ben>dee ben>eli cai>fay\n",
+            "output": "visited: ana cai fay ben eli dee\nteam size: 6"
+          },
+          {
+            "stdin": "ben\nana>ben ana>cai ben>dee ben>eli cai>fay\n",
+            "output": "visited: ben eli dee\nteam size: 3"
+          },
+          {
+            "stdin": "solo\nx>y\n",
+            "output": "visited: solo\nteam size: 1"
+          },
+          {
+            "stdin": "a\na>b b>c c>d d>e e>f a>g\n",
+            "output": "visited: a g b c d e f\nteam size: 7"
+          }
+        ],
+        "hints": [
+          "The loop is `while stack:` with `name = stack.pop()` inside.",
+          "`reports.get(name, [])` gives an empty list for someone with no reports, so the inner loop does nothing.",
+          "The newest name pushed is popped first, so the last report of a manager is visited before the first."
+        ]
+      }
+    }
+  ],
+  "recap": "- A stack adds and removes at one end: push, pop, and peek, last in, first out.\n- On an array the top is the back, where `append` and `pop()` are O(1). On a linked list the top is the head.\n- The array stack uses less memory and is the usual choice. The linked stack never pauses for a resize.\n- A class with only push, pop, and peek is an interface. The storage behind it can change without changing the program.\n- Every function call pushes a frame on the call stack, so recursion uses O(depth) memory. A loop with your own stack does the same work with no depth limit."
+}

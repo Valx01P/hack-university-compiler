@@ -1,0 +1,116 @@
+{
+  "id": "nodes-and-links",
+  "title": "Nodes and Links",
+  "section": "Linked Lists",
+  "summary": "Compare a chain of nodes with an array: count the hops to reach an item, the links an insert writes, and what binary search costs on a chain.",
+  "intro": "An array pays for its O(1) index with shifts. Nothing can be added at its front or its middle without moving what is already there. A linked list makes the opposite trade. You built and walked one in Learn Python. This lesson looks at what its shape costs: what a chain makes cheap, and what it gives up.",
+  "steps": [
+    {
+      "title": "A chain, not a block",
+      "body": "A linked list stores each item in its own **node**. A node holds a value and a reference to the next node, and the last node's `next` is `None`. This is the `Node` class from Learn Python:\n\n```python\nclass Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\nhead = Node(\"a\", Node(\"b\", Node(\"c\")))\nprint(head.val, head.next.val, head.next.next.val)  # a b c\n```\n\nThe nodes can be anywhere in memory. Nothing records where the third node is except the second node. The list itself keeps one reference, to the first node, called the **head**.\n\n```diagram linked-chain\nA list is one block of slots. A linked list is separate nodes, and each one holds the way to the next.\n```\n\nSo there is no address formula. To reach item i you start at the head and follow `next` i times. Each follow is a **hop**. Reading by position is O(n) in a linked list, where an array does it in one step. Even the length takes a walk to the end, unless the list keeps a count.",
+      "example": {
+        "title": "Counting hops",
+        "prompt": "Write get(head, i), which walks to the item at position i and counts the hops, and read four positions of a 1,000 node chain.",
+        "code": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\ndef build(values):\n    head = None\n    for val in reversed(values):\n        head = Node(val, head)\n    return head\n\n\ndef get(head, i):\n    node = head\n    hops = 0\n    while hops < i:\n        node = node.next\n        hops += 1\n    return node.val, hops\n\n\nvalues = [n * n for n in range(1000)]\nhead = build(values)\nfor i in [0, 1, 500, 999]:\n    val, hops = get(head, i)\n    print(f\"position {i}: value {val:,}, hops {hops}, same as the list {val == values[i]}\")\n",
+        "output": "position 0: value 0, hops 0, same as the list True\nposition 1: value 1, hops 1, same as the list True\nposition 500: value 250,000, hops 500, same as the list True\nposition 999: value 998,001, hops 999, same as the list True",
+        "explanation": "`build` makes the chain from a list, back to front, as in Learn Python: each new node is put in front of the ones made so far.\n\n`get` starts at the head and follows `next` until it has made `i` hops. Position 0 is the head itself, so it costs no hops. Position 999 costs 999, because the only way to the last node is through every node before it.\n\nThe list `values` holds the same numbers, and `values[999]` is one step. The chain returns the same value each time. It just takes a walk as long as the position to get there."
+      },
+      "practice": {
+        "title": "Reading by position",
+        "prompt": "Read items of a chain by position, counting hops, and handle a position past the end.\n\nThe first input line holds the values. The second holds positions to read.\n\n1. In `get`, start `node` at the head and `hops` at 0. While `node` is a node and `hops` is less than `i`, move to `node.next` and add 1 to `hops`.\n2. If the walk ran off the end, `node` is `None`. Return `None` and the hops.\n3. Otherwise return the node's value and the hops.\n\nThe starter builds the chain and prints one line per position.\n\nInput:\n\n```text\nant bee cat dog eel\n3 0 4 7\n```\n\nExpected output:\n\n```text\nposition 3: value dog, hops 3\nposition 0: value ant, hops 0\nposition 4: value eel, hops 4\nposition 7: past the end, hops 5\n```",
+        "starter": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\ndef build(values):\n    head = None\n    for val in reversed(values):\n        head = Node(val, head)\n    return head\n\n\ndef get(head, i):\n    # TODO: walk i hops from the head, stopping early if the chain ends\n    return None, 0\n\n\nhead = build(input().split())\nfor i in [int(x) for x in input().split()]:\n    val, hops = get(head, i)\n    if val is None:\n        print(f\"position {i}: past the end, hops {hops}\")\n    else:\n        print(f\"position {i}: value {val}, hops {hops}\")\n",
+        "solution": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\ndef build(values):\n    head = None\n    for val in reversed(values):\n        head = Node(val, head)\n    return head\n\n\ndef get(head, i):\n    node = head\n    hops = 0\n    while node and hops < i:\n        node = node.next\n        hops += 1\n    if node is None:\n        return None, hops\n    return node.val, hops\n\n\nhead = build(input().split())\nfor i in [int(x) for x in input().split()]:\n    val, hops = get(head, i)\n    if val is None:\n        print(f\"position {i}: past the end, hops {hops}\")\n    else:\n        print(f\"position {i}: value {val}, hops {hops}\")\n",
+        "tests": [
+          {
+            "stdin": "ant bee cat dog eel\n3 0 4 7\n",
+            "output": "position 3: value dog, hops 3\nposition 0: value ant, hops 0\nposition 4: value eel, hops 4\nposition 7: past the end, hops 5"
+          },
+          {
+            "stdin": "x\n0 1\n",
+            "output": "position 0: value x, hops 0\nposition 1: past the end, hops 1"
+          },
+          {
+            "stdin": "a b c d e f g h i j k l\n11 5 12\n",
+            "output": "position 11: value l, hops 11\nposition 5: value f, hops 5\nposition 12: past the end, hops 12"
+          }
+        ],
+        "hints": [
+          "The loop is `while node and hops < i:`. A node is truthy and `None` is falsy, so it stops when the chain ends.",
+          "A chain of 5 nodes takes 5 hops to fall off the end: four to reach the last node and one more onto `None`."
+        ]
+      }
+    },
+    {
+      "title": "Inserting without shifting",
+      "body": "Adding a node never moves another node. To insert after a node you hold, point the new node at what came next, then point the old node at the new one.\n\n```diagram linked-insert\nInserting X after b writes two links. The nodes a, b, and c do not move.\n```\n\nThat is two writes for a list of any length, so it is O(1). The order matters. Write `b.next` first, and the only reference to the rest of the chain is gone. `node.next = Node(val, node.next)` gets it right in one line, because the new node takes the old link before the old node is changed.\n\nInserting at the front is the same idea with the head: `head = Node(val, head)`. That is the operation an array is worst at, and here it is O(1).\n\nRemoving the node after one you hold is one write: `node.next = node.next.next`. Nothing refers to the skipped node any more, and Python frees it.\n\nAll of this needs a node you already hold. Getting to the right place is a walk, and the walk costs hops. A linked list makes the change cheap. It does not make finding the place cheap.",
+      "example": {
+        "title": "Cutting into a line",
+        "prompt": "Insert into a chain after a node, at the front, and then remove a node, and count the link writes against the shifts an array would make.",
+        "code": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\ndef build(values):\n    head = None\n    for val in reversed(values):\n        head = Node(val, head)\n    return head\n\n\ndef to_text(head):\n    parts = []\n    node = head\n    while node:\n        parts.append(str(node.val))\n        node = node.next\n    return \" -> \".join(parts)\n\n\nhead = build([\"ana\", \"ben\", \"cai\", \"dee\", \"eli\"])\nben = head.next\nben.next = Node(\"zed\", ben.next)\nprint(to_text(head), \"| 2 links written, an array would shift 3\")\n\nhead = Node(\"vip\", head)\nprint(to_text(head), \"| 2 links written, an array would shift 6\")\n\nben.next = ben.next.next\nprint(to_text(head), \"| 1 link written, an array would shift 3\")\n\nwrites = 0\nshifts = 0\nfor n in range(1000, 2000):\n    writes += 2\n    shifts += n\nprint(f\"1,000 inserts at the front of 1,000 items: {writes:,} link writes, or {shifts:,} array shifts\")\n",
+        "output": "ana -> ben -> zed -> cai -> dee -> eli | 2 links written, an array would shift 3\nvip -> ana -> ben -> zed -> cai -> dee -> eli | 2 links written, an array would shift 6\nvip -> ana -> ben -> cai -> dee -> eli | 1 link written, an array would shift 3\n1,000 inserts at the front of 1,000 items: 2,000 link writes, or 1,499,500 array shifts",
+        "explanation": "`ben` is the second node. The first insert makes a node for `zed` whose `next` is the node after `ben`, and stores it as `ben.next`. An array would shift `cai`, `dee`, and `eli` one slot right to make room.\n\nThe insert at the front makes `vip` point at the old head and moves `head` to it. An array would shift all six items.\n\n`ben.next = ben.next.next` skips over `zed`, which removes it with one write.\n\nThe last loop counts 1,000 inserts at the front of a collection that starts with 1,000 items. The chain writes two links each time, 2,000 in all. The array shifts every item it holds each time, 1,499,500 shifts."
+      },
+      "practice": {
+        "title": "A late arrival",
+        "prompt": "Someone joins a line right behind a friend. Walk to the friend's node, insert after it, and count the work.\n\nThe first input line holds the names in line. The second holds the friend's name, who is always in the line, and the new name.\n\n1. Walk `node` from the head until `node.val` is the friend's name, adding 1 to `hops` for each move.\n2. Insert the new name after that node with one assignment to `node.next`.\n\nThe starter prints the line, the hops, the links written, and the shifts a list would make for the same insert.\n\nInput:\n\n```text\nana ben cai dee eli\nben zed\n```\n\nExpected output:\n\n```text\nana -> ben -> zed -> cai -> dee -> eli\nhops: 1\nlinks written: 2\nan array would shift: 3\n```",
+        "starter": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\ndef build(values):\n    head = None\n    for val in reversed(values):\n        head = Node(val, head)\n    return head\n\n\ndef to_text(head):\n    parts = []\n    node = head\n    while node:\n        parts.append(str(node.val))\n        node = node.next\n    return \" -> \".join(parts)\n\n\nnames = input().split()\nfriend, new = input().split()\nhead = build(names)\n\nnode = head\nhops = 0\n# TODO: walk to the friend's node, counting hops, then insert the new name after it\n\nprint(to_text(head))\nprint(\"hops:\", hops)\nprint(\"links written: 2\")\nprint(\"an array would shift:\", len(names) - hops - 1)\n",
+        "solution": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\ndef build(values):\n    head = None\n    for val in reversed(values):\n        head = Node(val, head)\n    return head\n\n\ndef to_text(head):\n    parts = []\n    node = head\n    while node:\n        parts.append(str(node.val))\n        node = node.next\n    return \" -> \".join(parts)\n\n\nnames = input().split()\nfriend, new = input().split()\nhead = build(names)\n\nnode = head\nhops = 0\nwhile node.val != friend:\n    node = node.next\n    hops += 1\nnode.next = Node(new, node.next)\n\nprint(to_text(head))\nprint(\"hops:\", hops)\nprint(\"links written: 2\")\nprint(\"an array would shift:\", len(names) - hops - 1)\n",
+        "tests": [
+          {
+            "stdin": "ana ben cai dee eli\nben zed\n",
+            "output": "ana -> ben -> zed -> cai -> dee -> eli\nhops: 1\nlinks written: 2\nan array would shift: 3"
+          },
+          {
+            "stdin": "a b c d e f g h\nh z\n",
+            "output": "a -> b -> c -> d -> e -> f -> g -> h -> z\nhops: 7\nlinks written: 2\nan array would shift: 0"
+          },
+          {
+            "stdin": "solo\nsolo duo\n",
+            "output": "solo -> duo\nhops: 0\nlinks written: 2\nan array would shift: 0"
+          }
+        ],
+        "hints": [
+          "The walk is `while node.val != friend:` with `node = node.next` and `hops += 1` inside.",
+          "`node.next = Node(new, node.next)` makes the new node point at the old next node, then links it in."
+        ]
+      }
+    },
+    {
+      "title": "No index, no binary search",
+      "body": "Code written for an array can turn quadratic on a chain with no visible sign. Take a loop over the positions that reads item `i` on each pass. On a list each read is one step. With a `get` that walks from the head, read `i` costs `i` hops, and the loop costs the triangle sum, O(n²). The fix is to walk once and carry the node along with `node = node.next`.\n\nA chain also loses binary search. A sorted list can jump to its middle in one step. A sorted chain has no way to the middle except through every node before it, so each jump is a walk. The search still makes about log₂ n comparisons, but it takes far more hops to make them than a plain scan from the head would.\n\nSo on a chain, sorted order buys almost nothing for searching. A scan can stop early when it passes the place where the target would be, and that is all.\n\nThis is why structures that keep data sorted and fast to search are not chains. They are trees, where every node leads to two halves. The Trees section builds them.",
+      "example": {
+        "title": "Binary search on a chain",
+        "prompt": "Run binary search on a sorted chain, reading each middle item with a walk from the head, and count the hops against a plain scan.",
+        "code": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\ndef build(values):\n    head = None\n    for val in reversed(values):\n        head = Node(val, head)\n    return head\n\n\ndef get(head, i):\n    node = head\n    for hop in range(i):\n        node = node.next\n    return node.val\n\n\ndef search_chain(head, n, target):\n    lo, hi = 0, n - 1\n    looks = 0\n    hops = 0\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        val = get(head, mid)\n        looks += 1\n        hops += mid\n        if val == target:\n            return mid, looks, hops\n        if val < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1, looks, hops\n\n\nfor n in [1000, 100_000]:\n    values = [3 * k for k in range(n)]\n    head = build(values)\n    index, looks, hops = search_chain(head, n, values[-1])\n    print(f\"n={n:,}: found at {index:,} with {looks} looks and {hops:,} hops, a scan needs {index:,} hops\")\n",
+        "output": "n=1,000: found at 999 with 10 looks and 8,996 hops, a scan needs 999 hops\nn=100,000: found at 99,999 with 17 looks and 1,599,989 hops, a scan needs 99,999 hops",
+        "explanation": "`search_chain` is the binary search from Logarithms with one change: it reads the middle item with `get`, which walks there from the head. It counts the looks, one for each middle item, and the hops those looks cost.\n\nThe target is the last value, the worst case. For 1,000 nodes the search makes 10 looks, as binary search should. Reaching those ten middle items costs 8,996 hops. A plain scan reaches the last node in 999.\n\nAt 100,000 nodes it is 17 looks and 1,599,989 hops, against 99,999 for the scan. The halving still works on the comparisons. It does nothing for the walking, and the walking is the cost."
+      },
+      "practice": {
+        "title": "Scan a sorted chain",
+        "prompt": "Search a sorted chain with a plain scan that stops early, and compare its hops with the starter's binary search.\n\nThe first input line holds numbers in increasing order. The second holds targets.\n\n1. In `scan`, walk from the head while the node's value is less than the target, adding 1 to `hops` for each move.\n2. If the walk stopped on a node whose value equals the target, return `True` and the hops.\n3. Otherwise, the walk ran off the end or passed the place where the target would be. Return `False` and the hops.\n\nThe starter prints one line per target.\n\nInput:\n\n```text\n2 3 5 7 11 13 17 19 23 29\n29 2 12\n```\n\nExpected output:\n\n```text\n29: found True, scan hops 9, binary search hops 28\n2: found True, scan hops 0, binary search hops 5\n12: found False, scan hops 5, binary search hops 16\n```",
+        "starter": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\ndef build(values):\n    head = None\n    for val in reversed(values):\n        head = Node(val, head)\n    return head\n\n\ndef get(head, i):\n    node = head\n    for hop in range(i):\n        node = node.next\n    return node.val\n\n\ndef search_chain(head, n, target):\n    lo, hi = 0, n - 1\n    hops = 0\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        val = get(head, mid)\n        hops += mid\n        if val == target:\n            return True, hops\n        if val < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return False, hops\n\n\ndef scan(head, target):\n    hops = 0\n    # TODO: walk while the values are less than the target, then check where the walk stopped\n    return False, hops\n\n\nvalues = [int(x) for x in input().split()]\nhead = build(values)\nfor target in [int(x) for x in input().split()]:\n    found, hops = scan(head, target)\n    found2, hops2 = search_chain(head, len(values), target)\n    print(f\"{target}: found {found}, scan hops {hops}, binary search hops {hops2}\")\n",
+        "solution": "class Node:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\ndef build(values):\n    head = None\n    for val in reversed(values):\n        head = Node(val, head)\n    return head\n\n\ndef get(head, i):\n    node = head\n    for hop in range(i):\n        node = node.next\n    return node.val\n\n\ndef search_chain(head, n, target):\n    lo, hi = 0, n - 1\n    hops = 0\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        val = get(head, mid)\n        hops += mid\n        if val == target:\n            return True, hops\n        if val < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return False, hops\n\n\ndef scan(head, target):\n    hops = 0\n    node = head\n    while node and node.val < target:\n        node = node.next\n        hops += 1\n    if node and node.val == target:\n        return True, hops\n    return False, hops\n\n\nvalues = [int(x) for x in input().split()]\nhead = build(values)\nfor target in [int(x) for x in input().split()]:\n    found, hops = scan(head, target)\n    found2, hops2 = search_chain(head, len(values), target)\n    print(f\"{target}: found {found}, scan hops {hops}, binary search hops {hops2}\")\n",
+        "tests": [
+          {
+            "stdin": "2 3 5 7 11 13 17 19 23 29\n29 2 12\n",
+            "output": "29: found True, scan hops 9, binary search hops 28\n2: found True, scan hops 0, binary search hops 5\n12: found False, scan hops 5, binary search hops 16"
+          },
+          {
+            "stdin": "10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160\n160 95 5 200\n",
+            "output": "160: found True, scan hops 15, binary search hops 60\n95: found False, scan hops 9, binary search hops 35\n5: found False, scan hops 0, binary search hops 11\n200: found False, scan hops 16, binary search hops 60"
+          },
+          {
+            "stdin": "8\n8 9\n",
+            "output": "8: found True, scan hops 0, binary search hops 0\n9: found False, scan hops 1, binary search hops 0"
+          }
+        ],
+        "hints": [
+          "The walk is `while node and node.val < target:`. It stops at the first value that is not less than the target, or at `None`.",
+          "After the walk, the target is found only if `node` is a node and `node.val == target`.",
+          "A missing target that belongs in the middle stops the scan early. Sorted order saves the rest of the walk."
+        ]
+      }
+    }
+  ],
+  "recap": "- A linked list keeps each item in its own node, and each node holds the reference to the next one. The list keeps only the head.\n- There is no address formula. Reaching position i costs i hops, so reading by position is O(n).\n- Inserting after a node you hold writes two links, and removing the node after it writes one. Both are O(1) and nothing shifts.\n- Getting to the place is a walk. The change is cheap, and finding where to make it is not.\n- Reading by position in a loop is O(n²) on a chain, and binary search costs more hops than a scan."
+}

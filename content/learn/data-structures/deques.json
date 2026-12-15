@@ -1,0 +1,125 @@
+{
+  "id": "deques",
+  "title": "Deques",
+  "section": "Stacks and Queues",
+  "summary": "Build a deque that adds and removes at both ends in O(1), on a doubly linked list and on a ring, and see how the end you take from orders a search.",
+  "intro": "A stack works at one end, and a queue adds at one end and removes at the other. A deque, said \"deck\", drops the limits: it adds and removes at both ends, all in O(1). This lesson builds one on a doubly linked list and one on a ring, shows how Python's `collections.deque` is put together, and ends with what the choice of end does to a search.",
+  "steps": [
+    {
+      "title": "Four operations, two ends",
+      "body": "A **deque** is a double-ended queue. It has four operations, and Python names them `append` and `pop` at the right end, and `appendleft` and `popleft` at the left. Use only the right end and it is a stack. Add at the right and remove at the left and it is a queue. Some jobs need more than either: a history that drops its oldest entry when it is full is a stack that also loses items from the bottom.\n\nNot every structure can be one.\n\n| | `append` | `pop` | `appendleft` | `popleft` |\n| --- | --- | --- | --- | --- |\n| Dynamic array | O(1) | O(1) | O(n) | O(n) |\n| Singly linked, with a tail | O(1) | O(n) | O(1) | O(1) |\n| Doubly linked | O(1) | O(1) | O(1) | O(1) |\n\nThe doubly linked list with two sentinels, from the Linked Lists section, already is a deque. Each of the four operations is one link or one unlink next to a sentinel, so each is O(1) and none has a special case.",
+      "example": {
+        "title": "An undo history with a limit",
+        "prompt": "Write LinkedDeque on a doubly linked list with two sentinels, and use it as an undo history that remembers only the last three edits.",
+        "code": "class DNode:\n    def __init__(self, val, prev=None, next=None):\n        self.val = val\n        self.prev = prev\n        self.next = next\n\n\nclass LinkedDeque:\n    def __init__(self):\n        self.start = DNode(None)\n        self.end = DNode(None, self.start)\n        self.start.next = self.end\n        self.size = 0\n\n    def _link(self, val, before, after):\n        node = DNode(val, before, after)\n        before.next = node\n        after.prev = node\n        self.size += 1\n\n    def _unlink(self, node):\n        if self.size == 0:\n            raise IndexError(\"pop from an empty deque\")\n        node.prev.next = node.next\n        node.next.prev = node.prev\n        self.size -= 1\n        return node.val\n\n    def append(self, val):\n        self._link(val, self.end.prev, self.end)\n\n    def popleft(self):\n        return self._unlink(self.start.next)\n\n    def appendleft(self, val):\n        self._link(val, self.start, self.start.next)\n\n    def pop(self):\n        return self._unlink(self.end.prev)\n\n\nhistory = LinkedDeque()\nfor edit in [\"title\", \"intro\", \"chart\", \"table\", \"summary\"]:\n    history.append(edit)\n    if history.size > 3:\n        print(\"forgot:\", history.popleft())\nprint(\"undo:\", history.pop())\nprint(\"undo:\", history.pop())\nprint(\"left to undo:\", history.size)\n",
+        "output": "forgot: title\nforgot: intro\nundo: summary\nundo: table\nleft to undo: 1",
+        "explanation": "The class is the sentinel list from Doubly Linked Lists with its methods renamed. `append` links a node before the `end` sentinel and `appendleft` links one after `start`. `pop` unlinks the node before `end` and `popleft` unlinks the one after `start`. `_unlink` raises `IndexError` when the deque is empty, so a sentinel is never removed.\n\nEach edit is appended on the right. When the history grows past three, `popleft` drops the oldest edit from the left: first `title`, then `intro`. An undo is a `pop` from the right, so the newest edits come back first, `summary` and then `table`.\n\nThat is three of the four operations in one small job. A stack could not forget its oldest edit, and a queue could not undo its newest."
+      },
+      "practice": {
+        "title": "Finish the other two ends",
+        "prompt": "The starter's deque has `append` and `popleft`. Write the other two operations, `appendleft` and `pop`.\n\nThe input is one line of tokens for a waiting line. `+ana` joins at the back. `!vip` joins at the front. `-` serves the person at the front. `~` means the person at the back gives up and leaves.\n\n1. In `appendleft`, link the value between `self.start` and the node after `self.start`.\n2. In `pop`, unlink the node before `self.end` and return what `_unlink` returns.\n\nThe starter runs the tokens, printing who is served and who gave up, or `the line is empty`, then who is still in line.\n\nInput:\n\n```text\n+ana +ben !vip - ~ +cai -\n```\n\nExpected output:\n\n```text\nserved vip\nben gave up\nserved ana\nstill in line: cai\n```",
+        "starter": "class DNode:\n    def __init__(self, val, prev=None, next=None):\n        self.val = val\n        self.prev = prev\n        self.next = next\n\n\nclass LinkedDeque:\n    def __init__(self):\n        self.start = DNode(None)\n        self.end = DNode(None, self.start)\n        self.start.next = self.end\n        self.size = 0\n\n    def _link(self, val, before, after):\n        node = DNode(val, before, after)\n        before.next = node\n        after.prev = node\n        self.size += 1\n\n    def _unlink(self, node):\n        if self.size == 0:\n            raise IndexError(\"pop from an empty deque\")\n        node.prev.next = node.next\n        node.next.prev = node.prev\n        self.size -= 1\n        return node.val\n\n    def append(self, val):\n        self._link(val, self.end.prev, self.end)\n\n    def popleft(self):\n        return self._unlink(self.start.next)\n\n    def appendleft(self, val):\n        # TODO: link the value right after the start sentinel\n        pass\n\n    def pop(self):\n        # TODO: unlink the node right before the end sentinel and return its value\n        return None\n\n\nline = LinkedDeque()\nfor token in input().split():\n    try:\n        if token == \"-\":\n            print(\"served\", line.popleft())\n        elif token == \"~\":\n            print(line.pop(), \"gave up\")\n        elif token[0] == \"!\":\n            line.appendleft(token[1:])\n        else:\n            line.append(token[1:])\n    except IndexError:\n        print(\"the line is empty\")\nleft = []\nwhile line.size > 0:\n    left.append(line.popleft())\nprint(\"still in line:\", \" \".join(left) or \"nobody\")\n",
+        "solution": "class DNode:\n    def __init__(self, val, prev=None, next=None):\n        self.val = val\n        self.prev = prev\n        self.next = next\n\n\nclass LinkedDeque:\n    def __init__(self):\n        self.start = DNode(None)\n        self.end = DNode(None, self.start)\n        self.start.next = self.end\n        self.size = 0\n\n    def _link(self, val, before, after):\n        node = DNode(val, before, after)\n        before.next = node\n        after.prev = node\n        self.size += 1\n\n    def _unlink(self, node):\n        if self.size == 0:\n            raise IndexError(\"pop from an empty deque\")\n        node.prev.next = node.next\n        node.next.prev = node.prev\n        self.size -= 1\n        return node.val\n\n    def append(self, val):\n        self._link(val, self.end.prev, self.end)\n\n    def popleft(self):\n        return self._unlink(self.start.next)\n\n    def appendleft(self, val):\n        self._link(val, self.start, self.start.next)\n\n    def pop(self):\n        return self._unlink(self.end.prev)\n\n\nline = LinkedDeque()\nfor token in input().split():\n    try:\n        if token == \"-\":\n            print(\"served\", line.popleft())\n        elif token == \"~\":\n            print(line.pop(), \"gave up\")\n        elif token[0] == \"!\":\n            line.appendleft(token[1:])\n        else:\n            line.append(token[1:])\n    except IndexError:\n        print(\"the line is empty\")\nleft = []\nwhile line.size > 0:\n    left.append(line.popleft())\nprint(\"still in line:\", \" \".join(left) or \"nobody\")\n",
+        "tests": [
+          {
+            "stdin": "+ana +ben !vip - ~ +cai -\n",
+            "output": "served vip\nben gave up\nserved ana\nstill in line: cai"
+          },
+          {
+            "stdin": "~ !a !b ~ ~ ~\n",
+            "output": "the line is empty\na gave up\nb gave up\nthe line is empty\nstill in line: nobody"
+          },
+          {
+            "stdin": "+a !b +c !d ~ -\n",
+            "output": "c gave up\nserved d\nstill in line: b a"
+          }
+        ],
+        "hints": [
+          "`appendleft` mirrors `append`: `self._link(val, self.start, self.start.next)`.",
+          "`pop` mirrors `popleft`: `return self._unlink(self.end.prev)`."
+        ]
+      }
+    },
+    {
+      "title": "A ring with two moving ends",
+      "body": "A ring buffer makes a deque as well, because both of its ends are only indexes. The queue in the last lesson moved `head` forward to remove at the front. To add at the front, move it back.\n\n- **appendleft** moves `head` to `(head - 1) % capacity` and writes there.\n- **pop** reads the last item, at `(head + size - 1) % capacity`.\n\nPython's `%` wraps in both directions. `(0 - 1) % 8` is 7, so a step back from slot 0 lands on the last slot.\n\n```python\nprint((0 - 1) % 8, (7 + 1) % 8)  # 7 0\n```\n\nWhen the ring fills, it can move to a bigger array as a dynamic array does, copying the items in order from `head`. That keeps all four operations O(1) amortized.\n\nPython's `collections.deque` mixes the two designs. It is a doubly linked list of blocks, and each block is a small array of 64 slots. The ends move through a block like ring indexes, and a new block is linked on when one fills. Both ends are O(1) with far fewer nodes than one per item. The middle is still a walk, so `d[i]` is O(n). A deque is for its ends.",
+      "example": {
+        "title": "A ring deque",
+        "prompt": "Write RingDeque on a fixed array of six slots, with all four operations, and print the array to see the head wrap backward.",
+        "code": "class RingDeque:\n    def __init__(self, capacity):\n        self.items = [None] * capacity\n        self.head = 0\n        self.size = 0\n\n    def append(self, val):\n        self.items[(self.head + self.size) % len(self.items)] = val\n        self.size += 1\n\n    def appendleft(self, val):\n        self.head = (self.head - 1) % len(self.items)\n        self.items[self.head] = val\n        self.size += 1\n\n    def popleft(self):\n        val = self.items[self.head]\n        self.items[self.head] = None\n        self.head = (self.head + 1) % len(self.items)\n        self.size -= 1\n        return val\n\n    def pop(self):\n        last = (self.head + self.size - 1) % len(self.items)\n        val = self.items[last]\n        self.items[last] = None\n        self.size -= 1\n        return val\n\n\nd = RingDeque(6)\nd.append(\"c\")\nd.append(\"d\")\nd.appendleft(\"b\")\nd.appendleft(\"a\")\nprint(d.items, \"head\", d.head, \"size\", d.size)\nprint(\"pop:\", d.pop(), \"| popleft:\", d.popleft())\nprint(d.items, \"head\", d.head, \"size\", d.size)\nd.append(\"x\")\nd.appendleft(\"y\")\nprint(d.items, \"head\", d.head, \"size\", d.size)\n",
+        "output": "['c', 'd', None, None, 'a', 'b'] head 4 size 4\npop: d | popleft: a\n['c', None, None, None, None, 'b'] head 5 size 2\n['c', 'x', None, None, 'y', 'b'] head 4 size 4",
+        "explanation": "`c` and `d` are appended into slots 0 and 1. Then `appendleft(\"b\")` moves the head back from 0, which wraps to slot 5, and writes `b` there. `a` goes into slot 4. The array reads `c d _ _ a b`, and the deque's order, starting from the head at slot 4, is `a b c d`.\n\n`pop` takes the last item. It is at (4 + 4 - 1) % 6, slot 1, which holds `d`. `popleft` takes `a` from the head and moves the head forward to 5. The last lines add `x` on the right, in slot 1, and `y` on the left, in slot 4.\n\nEvery operation is a little index arithmetic and one write, so all four are O(1). To stay short, this class leaves out the checks for a full ring and an empty one."
+      },
+      "practice": {
+        "title": "Rotate",
+        "prompt": "Write `rotate(k)` for the ring deque, as `collections.deque` has it. A positive `k` moves the last item to the front, `k` times. A negative `k` moves the first item to the back, `-k` times.\n\nThe first input line is the capacity. The second holds the items, appended in order. The third is `k`.\n\n1. If `k` is positive, repeat `k` times: pop the last item and put it on the left.\n2. If `k` is negative, repeat `-k` times: pop the first item and append it on the right.\n\nUse the four methods the class already has. The starter prints the slots, the head, and the items in order.\n\nInput:\n\n```text\n6\na b c d\n1\n```\n\nExpected output:\n\n```text\nslots: ['a', 'b', 'c', None, None, 'd']\nhead: 5\nin order: d a b c\n```",
+        "starter": "class RingDeque:\n    def __init__(self, capacity):\n        self.items = [None] * capacity\n        self.head = 0\n        self.size = 0\n\n    def append(self, val):\n        self.items[(self.head + self.size) % len(self.items)] = val\n        self.size += 1\n\n    def appendleft(self, val):\n        self.head = (self.head - 1) % len(self.items)\n        self.items[self.head] = val\n        self.size += 1\n\n    def popleft(self):\n        val = self.items[self.head]\n        self.items[self.head] = None\n        self.head = (self.head + 1) % len(self.items)\n        self.size -= 1\n        return val\n\n    def pop(self):\n        last = (self.head + self.size - 1) % len(self.items)\n        val = self.items[last]\n        self.items[last] = None\n        self.size -= 1\n        return val\n\n    def rotate(self, k):\n        # TODO: move items from one end to the other, one at a time\n        pass\n\n    def in_order(self):\n        return [self.items[(self.head + k) % len(self.items)] for k in range(self.size)]\n\n\nd = RingDeque(int(input()))\nfor val in input().split():\n    d.append(val)\nk = int(input())\nd.rotate(k)\nprint(\"slots:\", d.items)\nprint(\"head:\", d.head)\nprint(\"in order:\", \" \".join(d.in_order()))\n",
+        "solution": "class RingDeque:\n    def __init__(self, capacity):\n        self.items = [None] * capacity\n        self.head = 0\n        self.size = 0\n\n    def append(self, val):\n        self.items[(self.head + self.size) % len(self.items)] = val\n        self.size += 1\n\n    def appendleft(self, val):\n        self.head = (self.head - 1) % len(self.items)\n        self.items[self.head] = val\n        self.size += 1\n\n    def popleft(self):\n        val = self.items[self.head]\n        self.items[self.head] = None\n        self.head = (self.head + 1) % len(self.items)\n        self.size -= 1\n        return val\n\n    def pop(self):\n        last = (self.head + self.size - 1) % len(self.items)\n        val = self.items[last]\n        self.items[last] = None\n        self.size -= 1\n        return val\n\n    def rotate(self, k):\n        for step in range(k):\n            self.appendleft(self.pop())\n        for step in range(-k):\n            self.append(self.popleft())\n\n    def in_order(self):\n        return [self.items[(self.head + k) % len(self.items)] for k in range(self.size)]\n\n\nd = RingDeque(int(input()))\nfor val in input().split():\n    d.append(val)\nk = int(input())\nd.rotate(k)\nprint(\"slots:\", d.items)\nprint(\"head:\", d.head)\nprint(\"in order:\", \" \".join(d.in_order()))\n",
+        "tests": [
+          {
+            "stdin": "6\na b c d\n1\n",
+            "output": "slots: ['a', 'b', 'c', None, None, 'd']\nhead: 5\nin order: d a b c"
+          },
+          {
+            "stdin": "6\na b c d\n-2\n",
+            "output": "slots: [None, None, 'c', 'd', 'a', 'b']\nhead: 2\nin order: c d a b"
+          },
+          {
+            "stdin": "3\nx y z\n4\n",
+            "output": "slots: ['x', 'y', 'z']\nhead: 2\nin order: z x y"
+          },
+          {
+            "stdin": "8\n1 2 3 4 5\n-7\n",
+            "output": "slots: ['4', '5', '1', '2', None, None, None, '3']\nhead: 7\nin order: 3 4 5 1 2"
+          }
+        ],
+        "hints": [
+          "One step to the right is `self.appendleft(self.pop())`.",
+          "One step to the left is `self.append(self.popleft())`.",
+          "`range(k)` is empty when `k` is 0 or negative, and `range(-k)` is empty when `k` is 0 or positive, so two plain loops cover every case."
+        ]
+      }
+    },
+    {
+      "title": "The end you take from sets the order",
+      "body": "A search keeps a collection of the places it has found and not yet explored, called the **frontier**. Its loop is always the same: take a place from the frontier, look at its neighbors, and add the ones not seen before.\n\nWhich end it takes from decides the shape of the whole search.\n\n- Take the **oldest** place, as a queue does with `popleft`, and the search finishes everything one step away before anything two steps away. That is breadth-first search, and it is why the first time it reaches a place is by a shortest path.\n- Take the **newest** place, as a stack does with `pop`, and the search follows its latest find as far as it goes before it comes back. That is depth-first search.\n\nWith a deque as the frontier, the two differ by one call. The `seen` set, the neighbors, and the test for stopping stay the same.\n\nBoth visit every place once and look at every link once, so they cost the same time. They differ in the order of the visits and in how large the frontier gets. The Graphs section comes back to both with full costs.",
+      "example": {
+        "title": "One loop, two orders",
+        "prompt": "Explore the pages of a small site from its home page with one function, taking from the frontier oldest first and then newest first, and print the order of the visits and the largest frontier.",
+        "code": "from collections import deque\n\nlinks = {\n    \"home\": [\"news\", \"shop\", \"help\"],\n    \"news\": [\"sport\", \"world\"],\n    \"shop\": [\"cart\", \"home\"],\n    \"world\": [\"asia\", \"news\"],\n}\n\n\ndef explore(start, newest_first):\n    frontier = deque([start])\n    seen = {start}\n    order = []\n    largest = 1\n    while frontier:\n        page = frontier.pop() if newest_first else frontier.popleft()\n        order.append(page)\n        for nxt in links.get(page, []):\n            if nxt not in seen:\n                seen.add(nxt)\n                frontier.append(nxt)\n        largest = max(largest, len(frontier))\n    return order, largest\n\n\nfor newest_first in [False, True]:\n    order, largest = explore(\"home\", newest_first)\n    name = \"newest first\" if newest_first else \"oldest first\"\n    print(f\"{name}: {' '.join(order)} | largest frontier {largest}\")\n",
+        "output": "oldest first: home news shop help sport world cart asia | largest frontier 4\nnewest first: home help shop cart news world asia sport | largest frontier 3",
+        "explanation": "The one line that differs is the pop. `frontier.popleft()` takes the oldest page and `frontier.pop()` takes the newest.\n\nOldest first visits `home`, then its three links, `news`, `shop`, and `help`, and only then the pages two clicks away, with `asia` last at three clicks. The site is visited level by level.\n\nNewest first goes from `home` to the last link it found, `help`, then `shop` and its `cart`. Then it follows `news` down through `world` to `asia` before it comes back for `sport`.\n\nBoth visit all eight pages once. The links back to `home` and to `news` are skipped, because those pages are already in `seen`. The largest frontier is 4 pages for the queue and 3 for the stack."
+      },
+      "practice": {
+        "title": "Explore both ways",
+        "prompt": "Write the search loop, with a deque as the frontier and a flag that picks the end to take from.\n\nThe first input line is the place to start. The second holds links like `a>b`, which means `a` leads to `b`.\n\n1. While the frontier is not empty, take a place: with `frontier.pop()` when `newest_first` is true, and with `frontier.popleft()` otherwise. Append it to `order`.\n2. For each place it leads to, in the order given, skip it if it is in `seen`. Otherwise add it to `seen` and append it to the frontier.\n3. After those neighbors are added, raise `largest` to the length of the frontier if that is larger.\n\nThe starter builds `links` and prints both searches.\n\nInput:\n\n```text\na\na>b a>c b>d b>e c>f f>a\n```\n\nExpected output:\n\n```text\noldest first: a b c d e f | largest frontier 3\nnewest first: a c f b e d | largest frontier 2\n```",
+        "starter": "from collections import deque\n\nstart = input()\nlinks = {}\nfor pair in input().split():\n    a, b = pair.split(\">\")\n    if a not in links:\n        links[a] = []\n    links[a].append(b)\n\n\ndef explore(start, newest_first):\n    frontier = deque([start])\n    seen = {start}\n    order = []\n    largest = 1\n    # TODO: take places from the frontier until it is empty, adding the unseen neighbors\n    return order, largest\n\n\nfor newest_first in [False, True]:\n    order, largest = explore(start, newest_first)\n    name = \"newest first\" if newest_first else \"oldest first\"\n    print(f\"{name}: {' '.join(order)} | largest frontier {largest}\")\n",
+        "solution": "from collections import deque\n\nstart = input()\nlinks = {}\nfor pair in input().split():\n    a, b = pair.split(\">\")\n    if a not in links:\n        links[a] = []\n    links[a].append(b)\n\n\ndef explore(start, newest_first):\n    frontier = deque([start])\n    seen = {start}\n    order = []\n    largest = 1\n    while frontier:\n        place = frontier.pop() if newest_first else frontier.popleft()\n        order.append(place)\n        for nxt in links.get(place, []):\n            if nxt not in seen:\n                seen.add(nxt)\n                frontier.append(nxt)\n        largest = max(largest, len(frontier))\n    return order, largest\n\n\nfor newest_first in [False, True]:\n    order, largest = explore(start, newest_first)\n    name = \"newest first\" if newest_first else \"oldest first\"\n    print(f\"{name}: {' '.join(order)} | largest frontier {largest}\")\n",
+        "tests": [
+          {
+            "stdin": "a\na>b a>c b>d b>e c>f f>a\n",
+            "output": "oldest first: a b c d e f | largest frontier 3\nnewest first: a c f b e d | largest frontier 2"
+          },
+          {
+            "stdin": "hub\nhub>n1 hub>n2 hub>n3 hub>n4 hub>n5 n1>hub\n",
+            "output": "oldest first: hub n1 n2 n3 n4 n5 | largest frontier 5\nnewest first: hub n5 n4 n3 n2 n1 | largest frontier 5"
+          },
+          {
+            "stdin": "x\ny>z\n",
+            "output": "oldest first: x | largest frontier 1\nnewest first: x | largest frontier 1"
+          },
+          {
+            "stdin": "s\ns>a a>b b>c c>d d>s s>t\n",
+            "output": "oldest first: s a t b c d | largest frontier 2\nnewest first: s t a b c d | largest frontier 2"
+          }
+        ],
+        "hints": [
+          "The take is one line: `place = frontier.pop() if newest_first else frontier.popleft()`.",
+          "A place with no links is not a key of the dict, so loop over `links.get(place, [])`.",
+          "Add a place to `seen` when you put it in the frontier, not when you take it out. Then it can never be added twice."
+        ]
+      }
+    }
+  ],
+  "recap": "- A deque adds and removes at both ends: `append`, `pop`, `appendleft`, and `popleft`, all O(1). A stack and a queue are each a deque with some operations left unused.\n- A doubly linked list with sentinels is a deque. A dynamic array and a singly linked list each have one slow operation.\n- A ring is a deque too. The head moves back with `(head - 1) % capacity` to add at the front.\n- Python's `collections.deque` is a linked list of small arrays. Its ends are O(1) and its middle is O(n).\n- In a search, taking the oldest place from the frontier gives breadth-first order, and taking the newest gives depth-first order."
+}

@@ -1,0 +1,117 @@
+{
+  "id": "building-strings",
+  "title": "Building Strings",
+  "section": "Strings",
+  "summary": "Count the characters copied when a string grows by adding, see why collecting pieces and joining once is O(n), and keep long text in pieces.",
+  "intro": "Programs build strings all the time: a line of a report, a file to save, a page to send. A string can't grow, so every way of building one copies characters, and how you build it decides whether the work is O(n) or O(n²). This lesson counts the copies.",
+  "steps": [
+    {
+      "title": "Adding copies everything so far",
+      "body": "`a + b` makes a new string as long as both together and copies both into it. One `+` is cheap. The trouble is a loop that keeps adding to the same string:\n\n```python\nresult = \"\"\nfor piece in [\"ab\", \"cd\", \"ef\"]:\n    result = result + piece  # copies all of result, then piece\nprint(result)                # abcdef\n```\n\nEach pass copies everything built so far. With n pieces of one character each, the copies are 1 + 2 + ... + n, the triangle sum from Counting Steps. That is O(n²) characters copied to build a string of length n.\n\nCPython, the usual Python, often avoids this copy. When no other name refers to the string, `result += piece` can extend it in place, so timing this loop may not show the O(n²). Do not count on it. It stops working when the string has a second name, or is stored in a list, a dict, or an attribute. It never applies when the new piece goes in front, as in `result = piece + result`. The count in this part is what the loop costs whenever the shortcut does not apply.",
+      "example": {
+        "title": "Counting the copies",
+        "prompt": "Build a string by adding one piece at a time, and count the characters each `+` copies, for 10, 1,000, and 10,000 pieces.",
+        "code": "def build_by_adding(pieces):\n    result = \"\"\n    copied = 0\n    for piece in pieces:\n        copied += len(result) + len(piece)\n        result = result + piece\n    return result, copied\n\n\nfor n in [10, 1000, 10_000]:\n    result, copied = build_by_adding([\"x\"] * n)\n    print(f\"{n:,} pieces: length {len(result):,}, characters copied {copied:,}\")\n",
+        "output": "10 pieces: length 10, characters copied 55\n1,000 pieces: length 1,000, characters copied 500,500\n10,000 pieces: length 10,000, characters copied 50,005,000",
+        "explanation": "Before each `+`, the function adds up what that `+` has to copy: the whole of `result` and the new piece.\n\nFor 10 pieces the copies are 1 + 2 + ... + 10, which is 55. For 1,000 pieces they are 500,500, and for 10,000 pieces 50,005,000. The string got 10 times longer each time and the copying got 100 times bigger, which is the mark of O(n²) from the doubling test in Big-O.\n\nThe finished string is only n characters long. Almost all of the copying went into strings that were thrown away one pass later."
+      },
+      "practice": {
+        "title": "Newest first",
+        "prompt": "A feed shows the newest entry first, so each new entry is put in front of the text built so far. Count what that copies.\n\nThe input is one line of entries, oldest first.\n\n1. In `build_feed`, loop over the entries. Before each change, add the length of `feed` and the length of the entry to `copied`.\n2. Put the entry in front: `feed = entry + feed`.\n\nThe starter prints the feed, its length, and the characters copied.\n\nInput:\n\n```text\n[mon] [tue] [wed]\n```\n\nExpected output:\n\n```text\nfeed: [wed][tue][mon]\nlength: 15\ncharacters copied: 30\n```",
+        "starter": "def build_feed(entries):\n    feed = \"\"\n    copied = 0\n    # TODO: put each entry in front of the feed, counting what each + copies\n    return feed, copied\n\n\nentries = input().split()\nfeed, copied = build_feed(entries)\nprint(\"feed:\", feed)\nprint(\"length:\", len(feed))\nprint(\"characters copied:\", copied)\n",
+        "solution": "def build_feed(entries):\n    feed = \"\"\n    copied = 0\n    for entry in entries:\n        copied += len(feed) + len(entry)\n        feed = entry + feed\n    return feed, copied\n\n\nentries = input().split()\nfeed, copied = build_feed(entries)\nprint(\"feed:\", feed)\nprint(\"length:\", len(feed))\nprint(\"characters copied:\", copied)\n",
+        "tests": [
+          {
+            "stdin": "[mon] [tue] [wed]\n",
+            "output": "feed: [wed][tue][mon]\nlength: 15\ncharacters copied: 30"
+          },
+          {
+            "stdin": "a. b. c. d. e. f. g. h. i. j. k. l. m. n. o. p. q. r. s. t.\n",
+            "output": "feed: t.s.r.q.p.o.n.m.l.k.j.i.h.g.f.e.d.c.b.a.\nlength: 40\ncharacters copied: 420"
+          },
+          {
+            "stdin": "[only]\n",
+            "output": "feed: [only]\nlength: 6\ncharacters copied: 6"
+          }
+        ],
+        "hints": [
+          "Count before you change `feed`, while `len(feed)` is still the length the `+` has to copy.",
+          "The order of the `+` puts the new entry first: `feed = entry + feed`."
+        ]
+      }
+    },
+    {
+      "title": "Collect, then join",
+      "body": "The fix is to wait. Append each piece to a list, then build the string once with `join`. An `append` is amortized O(1) and copies no characters, only a reference to the piece.\n\n```python\nparts = []\nfor n in range(1, 4):\n    parts.append(f\"row{n}\")\nprint(\",\".join(parts))  # row1,row2,row3\n```\n\n`join` can do what the loop could not, because it sees every piece before it starts. It adds up the lengths, makes one string of exactly that size, and copies each piece into its place. Every character is copied once, so a string of length n costs O(n) to build.\n\nThis is the same idea as removing many items in one pass, from Inserting and Deleting. A structure that can't be extended in place makes small repeated changes expensive, and the fix is to do the building once.\n\nA fixed number of `+` is fine. `first + \" \" + last` copies a few characters, once. So is an f-string. The pattern to look for is a string that grows inside a loop.",
+      "example": {
+        "title": "Join by hand",
+        "prompt": "Write join_by_hand(parts, sep), which measures the result, fills one block of that size, and counts the characters it copies. Compare it with adding the same pieces one at a time.",
+        "code": "def join_by_hand(parts, sep):\n    total = sum([len(part) for part in parts]) + len(sep) * (len(parts) - 1)\n    block = [\"\"] * total\n    write = 0\n    for k, part in enumerate(parts):\n        piece = part if k == 0 else sep + part\n        for ch in piece:\n            block[write] = ch\n            write += 1\n    return \"\".join(block), write\n\n\ndef copies_by_adding(parts, sep):\n    copied = 0\n    length = 0\n    for k, part in enumerate(parts):\n        length += len(part) if k == 0 else len(sep) + len(part)\n        copied += length\n    return copied\n\n\ntext, copied = join_by_hand([\"2026\", \"12\", \"15\"], \"-\")\nprint(text, \"copied\", copied, \"the same as join:\", text == \"-\".join([\"2026\", \"12\", \"15\"]))\n\nfor n in [10, 1000, 10_000]:\n    parts = [\"ab\"] * n\n    text, copied = join_by_hand(parts, \",\")\n    print(f\"{n:,} pieces: join copies {copied:,}, adding copies {copies_by_adding(parts, ','):,}\")\n",
+        "output": "2026-12-15 copied 10 the same as join: True\n10 pieces: join copies 29, adding copies 155\n1,000 pieces: join copies 2,999, adding copies 1,500,500\n10,000 pieces: join copies 29,999, adding copies 150,005,000",
+        "explanation": "`join_by_hand` works in three steps. It adds up the lengths of the parts and of the separators between them. It makes a block of exactly that many slots. Then it copies each character into the next free slot, with `write` tracking where that is. The list stands in for the block of memory that the real `join` fills directly.\n\nThe date is 10 characters long and 10 characters were copied. That holds at every size: the copies of a join equal the length of its result.\n\n`copies_by_adding` counts what a loop of `+` would copy for the same result: the running length after every piece. For 10,000 pieces of `ab` with commas, the join copies 29,999 characters and the loop copies 150,005,000."
+      },
+      "practice": {
+        "title": "A stock report",
+        "prompt": "Build a report with one line per item, using a list and one `join`, and compare its copies with a loop of `+`.\n\nThe input is one line of names and counts in turn, like `apple 3 pear 12`.\n\n1. For each name and count, append a line like `apple: 3` to `parts`.\n2. Build `report` by joining the parts with `\"\\n\"`.\n3. Print the report. Then print `join copied:` and the length of the report, and `adding would copy:` and what `copies_by_adding(parts, \"\\n\")` returns.\n\nThe starter reads the tokens and has `copies_by_adding` from the example.\n\nInput:\n\n```text\napple 3 pear 12 fig 7\n```\n\nExpected output:\n\n```text\napple: 3\npear: 12\nfig: 7\njoin copied: 24\nadding would copy: 49\n```",
+        "starter": "def copies_by_adding(parts, sep):\n    copied = 0\n    length = 0\n    for k, part in enumerate(parts):\n        length += len(part) if k == 0 else len(sep) + len(part)\n        copied += length\n    return copied\n\n\ntokens = input().split()\nparts = []\n# TODO: append one \"name: count\" line per item, then join once and print the three results\n",
+        "solution": "def copies_by_adding(parts, sep):\n    copied = 0\n    length = 0\n    for k, part in enumerate(parts):\n        length += len(part) if k == 0 else len(sep) + len(part)\n        copied += length\n    return copied\n\n\ntokens = input().split()\nparts = []\nfor i in range(0, len(tokens), 2):\n    parts.append(f\"{tokens[i]}: {tokens[i + 1]}\")\nreport = \"\\n\".join(parts)\nprint(report)\nprint(\"join copied:\", len(report))\nprint(\"adding would copy:\", copies_by_adding(parts, \"\\n\"))\n",
+        "tests": [
+          {
+            "stdin": "apple 3 pear 12 fig 7\n",
+            "output": "apple: 3\npear: 12\nfig: 7\njoin copied: 24\nadding would copy: 49"
+          },
+          {
+            "stdin": "bolt 100 nut 250 washer 75 screw 900 nail 40 hook 6 pin 1200 clip 33\n",
+            "output": "bolt: 100\nnut: 250\nwasher: 75\nscrew: 900\nnail: 40\nhook: 6\npin: 1200\nclip: 33\njoin copied: 76\nadding would copy: 345"
+          },
+          {
+            "stdin": "kiwi 1\n",
+            "output": "kiwi: 1\njoin copied: 7\nadding would copy: 7"
+          }
+        ],
+        "hints": [
+          "The names are at the even indexes: `for i in range(0, len(tokens), 2):`, with the count at `tokens[i + 1]`.",
+          "`\"\\n\".join(parts)` puts a line break between the parts and none after the last one.",
+          "A join copies each character once, so its count is `len(report)`."
+        ]
+      }
+    },
+    {
+      "title": "Keep long text in pieces",
+      "body": "An edit in the middle of a string copies the whole string. For one line of text that is nothing. For a document of a million characters, every key pressed would copy a million characters.\n\nSo programs that edit long text do not keep it as one string. The simplest way to split it is a list of lines. An edit builds a new string for one line and writes it into that line's slot, which is O(1). The cost of the edit is the length of the line, not the length of the document.\n\n```python\nlines = [\"first line\", \"secnd line\", \"third line\"]\nlines[1] = lines[1][:3] + \"o\" + lines[1][3:]  # copies 11 characters, not 33\nprint(lines[1])                               # second line\n```\n\nThe whole text is built once, with `\"\\n\".join(lines)`, when it has to be saved or shown.\n\nThe list still has the costs of an array. A new line in the middle shifts every reference after it. That is one step per line and not one per character, but it grows with the document. The next section starts on linked structures, which insert without shifting.",
+      "example": {
+        "title": "Typing into a document",
+        "prompt": "Type a word into the middle of a document held as one string, then into the same document held as a list of lines, and count the characters copied by each.",
+        "code": "def type_into_string(doc, at, text):\n    copied = 0\n    for ch in text:\n        doc = doc[:at] + ch + doc[at:]\n        copied += len(doc)\n        at += 1\n    return doc, copied\n\n\ndef type_into_lines(lines, row, col, text):\n    copied = 0\n    for ch in text:\n        lines[row] = lines[row][:col] + ch + lines[row][col:]\n        copied += len(lines[row])\n        col += 1\n    return copied\n\n\nfor count in [10, 1000]:\n    lines = [\"all work and no play\"] * count\n    row = count // 2\n    doc = \"\\n\".join(lines)\n    at = row * 21 + 8\n    doc, slow = type_into_string(doc, at, \" hard\")\n    fast = type_into_lines(lines, row, 8, \" hard\")\n    same = doc == \"\\n\".join(lines)\n    print(f\"{count:,} lines: one string copied {slow:,}, lines copied {fast}, same text {same}\")\nprint(lines[row])\n",
+        "output": "10 lines: one string copied 1,060, lines copied 115, same text True\n1,000 lines: one string copied 105,010, lines copied 115, same text True\nall work hard and no play",
+        "explanation": "Both functions type the five characters of ` hard` one key at a time, after the word `work` in the middle line. Each line is 20 characters plus a line break, so in the single string that spot is at `row * 21 + 8`.\n\n`type_into_string` builds a new document for every key. With 10 lines it copies about 210 characters per key, and with 1,000 lines about 21,000 per key: 105,010 characters for one short word.\n\n`type_into_lines` builds a new string for the one line being edited, 21 to 25 characters per key, 115 in all. That count is the same for 10 lines and for 1,000. Joining the lines gives the same text as the single string in both runs."
+      },
+      "practice": {
+        "title": "Fixing one line",
+        "prompt": "Type some missing letters into one line of a document, and count the characters copied. The starter's `type_into_string` does it on the document as one string.\n\nThe first input line is the document, with `|` between its lines. The second holds the row and the column to type at. The third is the text to type.\n\n1. In `type_into_lines`, loop over the characters of `text`.\n2. Build a new string for `lines[row]` only, with the character put in at `col`, and store it back in `lines[row]`.\n3. Add the new length of that line to `copied`, and add 1 to `col`.\n\nThe starter prints the fixed line and both counts.\n\nInput:\n\n```text\ndear team|the lnch is on friday|thanks\n1 5\nau\n```\n\nExpected output:\n\n```text\nline: the launch is on friday\none string copied: 79\nlist of lines copied: 45\n```",
+        "starter": "def type_into_string(doc, at, text):\n    copied = 0\n    for ch in text:\n        doc = doc[:at] + ch + doc[at:]\n        copied += len(doc)\n        at += 1\n    return doc, copied\n\n\ndef type_into_lines(lines, row, col, text):\n    copied = 0\n    # TODO: put each character into lines[row] at col, counting the characters copied\n    return copied\n\n\nlines = input().split(\"|\")\nrow, col = [int(x) for x in input().split()]\ntext = input()\n\nat = sum([len(line) + 1 for line in lines[:row]]) + col\ndoc, slow = type_into_string(\"\\n\".join(lines), at, text)\nfast = type_into_lines(lines, row, col, text)\nprint(\"line:\", lines[row])\nprint(\"one string copied:\", slow)\nprint(\"list of lines copied:\", fast)\n",
+        "solution": "def type_into_string(doc, at, text):\n    copied = 0\n    for ch in text:\n        doc = doc[:at] + ch + doc[at:]\n        copied += len(doc)\n        at += 1\n    return doc, copied\n\n\ndef type_into_lines(lines, row, col, text):\n    copied = 0\n    for ch in text:\n        lines[row] = lines[row][:col] + ch + lines[row][col:]\n        copied += len(lines[row])\n        col += 1\n    return copied\n\n\nlines = input().split(\"|\")\nrow, col = [int(x) for x in input().split()]\ntext = input()\n\nat = sum([len(line) + 1 for line in lines[:row]]) + col\ndoc, slow = type_into_string(\"\\n\".join(lines), at, text)\nfast = type_into_lines(lines, row, col, text)\nprint(\"line:\", lines[row])\nprint(\"one string copied:\", slow)\nprint(\"list of lines copied:\", fast)\n",
+        "tests": [
+          {
+            "stdin": "dear team|the lnch is on friday|thanks\n1 5\nau\n",
+            "output": "line: the launch is on friday\none string copied: 79\nlist of lines copied: 45"
+          },
+          {
+            "stdin": "a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p\n15 1\nython\n",
+            "output": "line: python\none string copied: 170\nlist of lines copied: 20"
+          },
+          {
+            "stdin": "helo\n0 3\nl\n",
+            "output": "line: hello\none string copied: 5\nlist of lines copied: 5"
+          }
+        ],
+        "hints": [
+          "The new line is `lines[row][:col] + ch + lines[row][col:]`. Assign it back to `lines[row]`.",
+          "Count `len(lines[row])` after the assignment, so the new character is included.",
+          "Add 1 to `col` after each character, or the letters go in backward."
+        ]
+      }
+    }
+  ],
+  "recap": "- `a + b` copies both strings into a new one. A string that grows by `+` inside a loop copies the triangle sum: O(n²) characters for a result of length n.\n- CPython often extends a string in place when nothing else refers to it, so a timing may hide this. The shortcut is not something to rely on.\n- Collect the pieces in a list and call `join` once. It measures first and copies every character once: O(n).\n- A fixed number of `+`, or an f-string, is fine. Look for strings that grow inside loops.\n- Keep long text that gets edited as a list of lines, so an edit copies one line and not the whole text."
+}

@@ -1,0 +1,122 @@
+{
+  "id": "queues",
+  "title": "Queues",
+  "section": "Stacks and Queues",
+  "summary": "Build a queue three ways with no shifting: a moving head index, a ring buffer that reuses its slots, and two stacks with an amortized O(1) dequeue.",
+  "intro": "A queue serves items in the order they arrived. You have used `deque` for that, and Inserting and Deleting showed why a list is the wrong tool: `pop(0)` shifts everything. This lesson builds a queue three ways with no shifting. Each one shows a different idea: an index that moves, an array that wraps around, and a pair of stacks.",
+  "steps": [
+    {
+      "title": "First in, first out",
+      "body": "A **queue** adds at the back and removes at the front. `enqueue` joins the back and `dequeue` takes the front, so the oldest item is always the next one out: first in, first out. Print jobs, requests to a server, and the frontier of a breadth-first search are queues.\n\nThe two ends are the difficulty. An array is cheap at its back only, and a queue works at both.\n\nA linked list with a head and a tail is one answer. Its `push_back` is the enqueue and its `pop_front` is the dequeue, both O(1). That is the class from the Linked Lists section, unchanged.\n\nAn array can do it too, by not removing anything. Keep an index, `head`, of the front item. To dequeue, read `items[head]` and add 1 to `head`. Nothing shifts, so it is O(1).\n\nThe slots before `head` are dead. They still take up room and are never used again, so a queue that runs for a long time grows without limit, even if only a few items are ever waiting at once.",
+      "example": {
+        "title": "A queue with a moving head",
+        "prompt": "Write IndexQueue, a queue on a list where dequeue moves an index forward, and watch its dead slots pile up during a long run that never has more than two items waiting.",
+        "code": "class IndexQueue:\n    def __init__(self):\n        self.items = []\n        self.head = 0\n\n    def enqueue(self, val):\n        self.items.append(val)\n\n    def dequeue(self):\n        if self.head == len(self.items):\n            raise IndexError(\"dequeue from an empty queue\")\n        val = self.items[self.head]\n        self.head += 1\n        return val\n\n    def __len__(self):\n        return len(self.items) - self.head\n\n\nq = IndexQueue()\nfor job in [\"essay\", \"photo\", \"slides\"]:\n    q.enqueue(job)\nprint(\"served:\", q.dequeue(), q.dequeue())\nq.enqueue(\"poster\")\nprint(\"waiting:\", len(q), \"| dead slots:\", q.head, \"| slots used:\", len(q.items))\n\nbusy = IndexQueue()\nmost = 0\nfor minute in range(10_000):\n    busy.enqueue(minute)\n    busy.enqueue(minute)\n    most = max(most, len(busy))\n    busy.dequeue()\n    busy.dequeue()\nprint(f\"never more than {most} waiting, but {len(busy.items):,} slots used\")\n",
+        "output": "served: essay photo\nwaiting: 2 | dead slots: 2 | slots used: 4\nnever more than 2 waiting, but 20,000 slots used",
+        "explanation": "`enqueue` appends, and `dequeue` returns the item at `head` and moves `head` one slot on. The number waiting is the length of the list minus `head`. The queue is empty when `head` has reached the end of the list.\n\nThe jobs come out in the order they went in: `essay`, then `photo`. Nothing was shifted to serve them. After `poster` joins, two jobs are waiting in a list that uses four slots, and the first two slots are dead.\n\nThe second queue shows the cost. Two items arrive and two are served, 10,000 times over. No more than 2 items are ever waiting, and the list ends up 20,000 slots long, every one of them dead."
+      },
+      "practice": {
+        "title": "Clear out the dead slots",
+        "prompt": "Stop the dead slots from piling up. When there are more dead slots than waiting items, throw the dead ones away by slicing the list.\n\nThe input is one line of tokens. A token like `+ana` joins the queue. A `-` serves the front.\n\n1. In `dequeue`, raise `IndexError(\"dequeue from an empty queue\")` if nothing is waiting. Otherwise read the front item and add 1 to `self.head`.\n2. Then, if `self.head` is greater than the number still waiting, replace `self.items` with the slice from `self.head` on, add the length of that slice to `self.copied`, and set `self.head` to 0.\n3. Return the item.\n\nThe starter prints who is served, then how many are waiting, the slots used, and the items copied.\n\nInput:\n\n```text\n+a +b +c - - +d +e - -\n```\n\nExpected output:\n\n```text\nserved a\nserved b\nserved c\nserved d\nwaiting: 1\nslots used: 1\nitems copied: 2\n```",
+        "starter": "class IndexQueue:\n    def __init__(self):\n        self.items = []\n        self.head = 0\n        self.copied = 0\n\n    def enqueue(self, val):\n        self.items.append(val)\n\n    def __len__(self):\n        return len(self.items) - self.head\n\n    def dequeue(self):\n        # TODO: serve the front item, and drop the dead slots when they outnumber the waiting items\n        raise IndexError(\"dequeue from an empty queue\")\n\n\nq = IndexQueue()\nfor token in input().split():\n    if token == \"-\":\n        try:\n            print(\"served\", q.dequeue())\n        except IndexError:\n            print(\"nobody waiting\")\n    else:\n        q.enqueue(token[1:])\nprint(\"waiting:\", len(q))\nprint(\"slots used:\", len(q.items))\nprint(\"items copied:\", q.copied)\n",
+        "solution": "class IndexQueue:\n    def __init__(self):\n        self.items = []\n        self.head = 0\n        self.copied = 0\n\n    def enqueue(self, val):\n        self.items.append(val)\n\n    def __len__(self):\n        return len(self.items) - self.head\n\n    def dequeue(self):\n        if self.head == len(self.items):\n            raise IndexError(\"dequeue from an empty queue\")\n        val = self.items[self.head]\n        self.head += 1\n        if self.head > len(self):\n            self.items = self.items[self.head:]\n            self.copied += len(self.items)\n            self.head = 0\n        return val\n\n\nq = IndexQueue()\nfor token in input().split():\n    if token == \"-\":\n        try:\n            print(\"served\", q.dequeue())\n        except IndexError:\n            print(\"nobody waiting\")\n    else:\n        q.enqueue(token[1:])\nprint(\"waiting:\", len(q))\nprint(\"slots used:\", len(q.items))\nprint(\"items copied:\", q.copied)\n",
+        "tests": [
+          {
+            "stdin": "+a +b +c - - +d +e - -\n",
+            "output": "served a\nserved b\nserved c\nserved d\nwaiting: 1\nslots used: 1\nitems copied: 2"
+          },
+          {
+            "stdin": "- +x - -\n",
+            "output": "nobody waiting\nserved x\nnobody waiting\nwaiting: 0\nslots used: 0\nitems copied: 0"
+          },
+          {
+            "stdin": "+1 +2 +3 +4 +5 +6 +7 +8 - - - - - - - -\n",
+            "output": "served 1\nserved 2\nserved 3\nserved 4\nserved 5\nserved 6\nserved 7\nserved 8\nwaiting: 0\nslots used: 0\nitems copied: 4"
+          }
+        ],
+        "hints": [
+          "The number waiting is `len(self)`, which the class already works out as `len(self.items) - self.head`.",
+          "Read the item before you slice. After the slice the front item is gone from the list.",
+          "A slice only happens after more than half of the list is dead, so it copies fewer items than the dequeues that came before it. That keeps dequeue O(1) amortized."
+        ]
+      }
+    },
+    {
+      "title": "The ring buffer",
+      "body": "The dead slots at the front of the array are free space. A **ring buffer** reuses them. It is an array of fixed capacity treated as a circle: after the last slot comes slot 0 again.\n\n```diagram ring-buffer\nFive items were enqueued and two dequeued. The next item wraps around into slot 0.\n```\n\nThe queue keeps `head`, the index of the front item, and `size`, the number of items. The next free slot is `(head + size) % capacity`. The `%` does the wrapping: one past the last slot comes out as 0.\n\n- **enqueue** writes at `(head + size) % capacity` and adds 1 to `size`.\n- **dequeue** reads `items[head]`, moves `head` to `(head + 1) % capacity`, and subtracts 1 from `size`.\n\nNothing shifts and no slot is wasted. Both operations are O(1), and the memory is one block that never grows. That is why ring buffers sit behind keyboards, sound cards, and network connections.\n\nA fixed capacity means the ring can be full. Then it has three choices: refuse the new item, overwrite the oldest one, or move everything to a bigger array as a dynamic array does.",
+      "example": {
+        "title": "A ring of five slots",
+        "prompt": "Write RingQueue on a fixed array of five slots, and print the array as items are enqueued and dequeued so the wrap is visible.",
+        "code": "class RingQueue:\n    def __init__(self, capacity):\n        self.items = [None] * capacity\n        self.head = 0\n        self.size = 0\n\n    def enqueue(self, val):\n        if self.size == len(self.items):\n            raise IndexError(\"the queue is full\")\n        self.items[(self.head + self.size) % len(self.items)] = val\n        self.size += 1\n\n    def dequeue(self):\n        if self.size == 0:\n            raise IndexError(\"dequeue from an empty queue\")\n        val = self.items[self.head]\n        self.items[self.head] = None\n        self.head = (self.head + 1) % len(self.items)\n        self.size -= 1\n        return val\n\n\nq = RingQueue(5)\nfor val in [\"a\", \"b\", \"c\", \"d\", \"e\"]:\n    q.enqueue(val)\nprint(q.items, \"head\", q.head)\nprint(\"served:\", q.dequeue(), q.dequeue())\nprint(q.items, \"head\", q.head)\nq.enqueue(\"f\")\nq.enqueue(\"g\")\nprint(q.items, \"head\", q.head)\nserved = []\nwhile q.size > 0:\n    served.append(q.dequeue())\nprint(\"served in order:\", \" \".join(served), \"| head\", q.head)\n",
+        "output": "['a', 'b', 'c', 'd', 'e'] head 0\nserved: a b\n[None, None, 'c', 'd', 'e'] head 2\n['f', 'g', 'c', 'd', 'e'] head 2\nserved in order: c d e f g | head 2",
+        "explanation": "After five enqueues the ring is full, with `a` at the head in slot 0. Two dequeues serve `a` and `b` and move the head to slot 2. That is the state in the diagram: slots 0 and 1 are free again.\n\nThe next free slot is (2 + 3) % 5, which is 0. So `f` goes into slot 0 and `g` into slot 1, and the array reads `f g c d e` while the queue's order is still `c d e f g`. The front is wherever `head` says it is, not at index 0.\n\nServing the rest walks the head from slot 2 to slot 4, wraps to 0, and stops at 2 again. The items come out in arrival order. `dequeue` writes `None` into the slot it frees only to make the printout clear."
+      },
+      "practice": {
+        "title": "Keep the last readings",
+        "prompt": "A sensor log keeps only the newest readings. Write a ring that overwrites its oldest item when it is full, which is what `deque(maxlen=k)` does.\n\nThe first input line is the capacity. The second holds the readings, in the order they arrive.\n\n1. In `add`, write the value at `(self.head + self.size) % capacity`. When the ring is full, that slot is the head, the oldest item.\n2. If the ring was not full, add 1 to `self.size`. If it was full, move `self.head` forward by one slot instead, wrapping with `%`.\n3. In `in_order`, return the items from oldest to newest: the item at `(self.head + k) % capacity` for each `k` below `self.size`.\n\nThe starter prints the raw slots, the head, and the readings in order.\n\nInput:\n\n```text\n3\n10 20 30 40 50\n```\n\nExpected output:\n\n```text\nslots: [40, 50, 30]\nhead: 2\noldest to newest: [30, 40, 50]\n```",
+        "starter": "class RecentRing:\n    def __init__(self, capacity):\n        self.items = [None] * capacity\n        self.head = 0\n        self.size = 0\n\n    def add(self, val):\n        # TODO: write at the next free slot, or over the oldest item when full\n        pass\n\n    def in_order(self):\n        # TODO: return the items from oldest to newest\n        return []\n\n\nring = RecentRing(int(input()))\nfor val in input().split():\n    ring.add(int(val))\nprint(\"slots:\", ring.items)\nprint(\"head:\", ring.head)\nprint(\"oldest to newest:\", ring.in_order())\n",
+        "solution": "class RecentRing:\n    def __init__(self, capacity):\n        self.items = [None] * capacity\n        self.head = 0\n        self.size = 0\n\n    def add(self, val):\n        capacity = len(self.items)\n        self.items[(self.head + self.size) % capacity] = val\n        if self.size < capacity:\n            self.size += 1\n        else:\n            self.head = (self.head + 1) % capacity\n\n    def in_order(self):\n        capacity = len(self.items)\n        return [self.items[(self.head + k) % capacity] for k in range(self.size)]\n\n\nring = RecentRing(int(input()))\nfor val in input().split():\n    ring.add(int(val))\nprint(\"slots:\", ring.items)\nprint(\"head:\", ring.head)\nprint(\"oldest to newest:\", ring.in_order())\n",
+        "tests": [
+          {
+            "stdin": "3\n10 20 30 40 50\n",
+            "output": "slots: [40, 50, 30]\nhead: 2\noldest to newest: [30, 40, 50]"
+          },
+          {
+            "stdin": "4\n1 2\n",
+            "output": "slots: [1, 2, None, None]\nhead: 0\noldest to newest: [1, 2]"
+          },
+          {
+            "stdin": "1\n7 8 9\n",
+            "output": "slots: [9]\nhead: 0\noldest to newest: [9]"
+          },
+          {
+            "stdin": "5\n1 2 3 4 5 6 7 8 9 10 11 12\n",
+            "output": "slots: [11, 12, 8, 9, 10]\nhead: 2\noldest to newest: [8, 9, 10, 11, 12]"
+          }
+        ],
+        "hints": [
+          "Check whether the ring is full with `self.size < capacity` after the write. The write index is the same formula in both cases.",
+          "When the ring is full, `(self.head + self.size) % capacity` is `self.head` itself, so the write lands on the oldest item.",
+          "`in_order` is a comprehension over `range(self.size)` that reads `self.items[(self.head + k) % capacity]`."
+        ]
+      }
+    },
+    {
+      "title": "A queue from two stacks",
+      "body": "There is a third way, with no index arithmetic and no links. Use two stacks, an `inbox` and an `outbox`.\n\n- **enqueue** pushes onto `inbox`.\n- **dequeue** pops from `outbox`. If `outbox` is empty, it first moves everything across: pop each item from `inbox` and push it onto `outbox`.\n\nMoving one stack onto another reverses it. The oldest item, at the bottom of `inbox`, ends up on top of `outbox`, which is where a queue needs it.\n\nOne dequeue can be slow. With n items in `inbox`, the move takes n pops and n pushes. So count per item, as in Counting Work per Item. Every item is pushed onto `inbox` once, moved across once, and popped from `outbox` once. That is four stack operations in its whole life, so n items cost at most 4n operations however the enqueues and dequeues are mixed.\n\nEach operation is O(1) amortized, the same kind of average as `append` on a dynamic array. And with two lists as the stacks, the queue uses only `append` and `pop()`, the two cheap operations of an array.",
+      "example": {
+        "title": "Inbox and outbox",
+        "prompt": "Write TwoStackQueue with a counter of stack operations, serve a short line, then run 1,000 and 100,000 items through it and find the most expensive single dequeue.",
+        "code": "class TwoStackQueue:\n    def __init__(self):\n        self.inbox = []\n        self.outbox = []\n        self.ops = 0\n\n    def enqueue(self, val):\n        self.inbox.append(val)\n        self.ops += 1\n\n    def dequeue(self):\n        if not self.outbox:\n            while self.inbox:\n                self.outbox.append(self.inbox.pop())\n                self.ops += 2\n        if not self.outbox:\n            raise IndexError(\"dequeue from an empty queue\")\n        self.ops += 1\n        return self.outbox.pop()\n\n\nq = TwoStackQueue()\nfor val in [\"a\", \"b\", \"c\"]:\n    q.enqueue(val)\nprint(\"served:\", q.dequeue(), \"| inbox\", q.inbox, \"| outbox\", q.outbox)\nq.enqueue(\"d\")\nprint(\"served:\", q.dequeue(), q.dequeue(), q.dequeue(), \"| operations\", q.ops)\n\nfor n in [1000, 100_000]:\n    q = TwoStackQueue()\n    for val in range(n):\n        q.enqueue(val)\n    worst = 0\n    for val in range(n):\n        before = q.ops\n        q.dequeue()\n        worst = max(worst, q.ops - before)\n    print(f\"n={n:,}: {q.ops:,} operations, {q.ops / (2 * n)} per call, costliest dequeue {worst:,}\")\n",
+        "output": "served: a | inbox [] | outbox ['c', 'b']\nserved: b c d | operations 16\nn=1,000: 4,000 operations, 2.0 per call, costliest dequeue 2,001\nn=100,000: 400,000 operations, 2.0 per call, costliest dequeue 200,001",
+        "explanation": "The first dequeue finds `outbox` empty, so it moves `c`, `b`, and `a` across. That reverses them: `a` is now on top of `outbox`, and it is served. `d` then goes into `inbox`, while `b` and `c` are served from `outbox` with no move. Only when `outbox` runs dry does `d` cross over. The four items come out in arrival order, for 16 operations in all.\n\nThe larger runs enqueue n items and then dequeue them all. The first dequeue moves the whole inbox, 200,001 operations when n is 100,000. Every dequeue after it is a single pop.\n\nThe total is exactly 4n, so each of the 2n calls costs 2 operations on average. One call was very slow, and the average did not move."
+      },
+      "practice": {
+        "title": "Write the dequeue",
+        "prompt": "Write `dequeue` for the queue made of two stacks, counting stack operations.\n\nThe input is one line of tokens. A token like `+ana` joins the queue. A `-` serves the front.\n\n1. If `self.outbox` is empty, move every item across: pop from `self.inbox`, push onto `self.outbox`, and add 2 to `self.ops` for each item.\n2. If `self.outbox` is still empty, raise `IndexError(\"dequeue from an empty queue\")`.\n3. Otherwise add 1 to `self.ops`, and pop and return the top of `self.outbox`.\n\nThe starter prints who is served, or `nobody waiting` when the dequeue raises, then both stacks and the operation count.\n\nInput:\n\n```text\n+a +b +c - +d - - -\n```\n\nExpected output:\n\n```text\nserved a\nserved b\nserved c\nserved d\ninbox: []\noutbox: []\nstack operations: 16\n```",
+        "starter": "class TwoStackQueue:\n    def __init__(self):\n        self.inbox = []\n        self.outbox = []\n        self.ops = 0\n\n    def enqueue(self, val):\n        self.inbox.append(val)\n        self.ops += 1\n\n    def dequeue(self):\n        # TODO: refill the outbox from the inbox when it is empty, then pop from the outbox\n        raise IndexError(\"dequeue from an empty queue\")\n\n\nq = TwoStackQueue()\nfor token in input().split():\n    if token == \"-\":\n        try:\n            print(\"served\", q.dequeue())\n        except IndexError:\n            print(\"nobody waiting\")\n    else:\n        q.enqueue(token[1:])\nprint(\"inbox:\", q.inbox)\nprint(\"outbox:\", q.outbox)\nprint(\"stack operations:\", q.ops)\n",
+        "solution": "class TwoStackQueue:\n    def __init__(self):\n        self.inbox = []\n        self.outbox = []\n        self.ops = 0\n\n    def enqueue(self, val):\n        self.inbox.append(val)\n        self.ops += 1\n\n    def dequeue(self):\n        if not self.outbox:\n            while self.inbox:\n                self.outbox.append(self.inbox.pop())\n                self.ops += 2\n        if not self.outbox:\n            raise IndexError(\"dequeue from an empty queue\")\n        self.ops += 1\n        return self.outbox.pop()\n\n\nq = TwoStackQueue()\nfor token in input().split():\n    if token == \"-\":\n        try:\n            print(\"served\", q.dequeue())\n        except IndexError:\n            print(\"nobody waiting\")\n    else:\n        q.enqueue(token[1:])\nprint(\"inbox:\", q.inbox)\nprint(\"outbox:\", q.outbox)\nprint(\"stack operations:\", q.ops)\n",
+        "tests": [
+          {
+            "stdin": "+a +b +c - +d - - -\n",
+            "output": "served a\nserved b\nserved c\nserved d\ninbox: []\noutbox: []\nstack operations: 16"
+          },
+          {
+            "stdin": "- +x - -\n",
+            "output": "nobody waiting\nserved x\nnobody waiting\ninbox: []\noutbox: []\nstack operations: 4"
+          },
+          {
+            "stdin": "+1 +2 - +3 +4 - +5\n",
+            "output": "served 1\nserved 2\ninbox: ['3', '4', '5']\noutbox: []\nstack operations: 11"
+          }
+        ],
+        "hints": [
+          "Only move items when `self.outbox` is empty. Moving while it still holds items would put newer items on top of older ones.",
+          "The move is `while self.inbox:` with `self.outbox.append(self.inbox.pop())` inside.",
+          "Check for an empty queue after the move, not before. An empty `outbox` does not mean an empty queue."
+        ]
+      }
+    }
+  ],
+  "recap": "- A queue adds at the back and removes at the front, first in, first out. A list's `pop(0)` makes that O(n).\n- A linked list with a head and a tail is a queue: `push_back` and `pop_front` are both O(1).\n- A moving head index makes dequeue O(1) on an array, but the slots behind it are wasted unless they are cleared out.\n- A ring buffer reuses them. The next free slot is `(head + size) % capacity`, and the memory never grows.\n- Two stacks make a queue. Each item is pushed and popped at most twice, so every operation is O(1) amortized."
+}
