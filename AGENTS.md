@@ -143,9 +143,10 @@ before committing it.
   `main` wherever it sits (`javaEntry` in `lib/source-file.mjs`, compiled by
   `scripts/piston-extras/java/run` when it isn't first), JavaScript with a
   top-level await runs as a module, and ES modules (those, and TypeScript)
-  get `require()`. C and C++ link with `-pthread` (C++ also with `-lrt` and
-  `-ldl`, `scripts/piston-extras/gcc/compile`), so `std::thread`, mutexes,
-  atomics, `shm_open`, and `dlopen` run. C++ is GCC 15.2, not Piston's gcc
+  get `require()`. C and C++ link with `-pthread` (C++ also with `-lrt`,
+  `-ldl`, and `-lstdc++exp`, `scripts/piston-extras/gcc/compile`), so
+  `std::thread`, mutexes, atomics, `shm_open`, `dlopen`, and
+  `std::stacktrace` run. C++ is GCC 15.2, not Piston's gcc
   10.2 (which has no C++23 and stays for C): `scripts/setup-piston.mjs`
   unpacks xPack's build, pinned by checksum, into the gcc package's folder
   (`hu-gcc15`), and the compile script uses it when it's there. C++ builds

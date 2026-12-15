@@ -154,10 +154,15 @@ C++23 print with: `std::cout` prints doubles with 6 significant digits by
 default, so use `std::fixed << std::setprecision(n)` when decimals matter.
 Never print pointer values (addresses change every run). `sizeof` results
 are stable here (x86-64 Linux: `int` 4, `long` 8, `long long` 8, pointers
-8, `std::string` 32). Programs link with `-pthread`, `-lrt`, and `-ldl`,
-so `shm_open` and `dlopen` link too, and `std::thread`, `std::jthread`,
-`std::mutex`, `std::condition_variable`, and `std::atomic` all work (14
-hardware threads).
+8, `std::string` 32). Programs link with `-pthread`, `-lrt`, `-ldl`, and
+`-lstdc++exp`, so `shm_open`, `dlopen`, and `std::stacktrace` link too, and
+`std::thread`, `std::jthread`, `std::mutex`, `std::condition_variable`, and
+`std::atomic` all work (14 hardware threads). At `-O0`, g++ 15's library
+checks an index: `v[v.size()]` on a `std::vector`, `std::string`,
+`std::array`, or `std::span` aborts with exit code 134 and
+`Assertion '__n < this->size()' failed`, where older compilers read past the
+end quietly. A build with `// -O2` has no such check, so a lesson that shows
+an out-of-bounds read going unnoticed says which build it means.
 
 The sandbox here is x86-64 emulated on an Apple Silicon Mac, so its cache
 line acts like 128 bytes and every time measured in it is rough. Times and
